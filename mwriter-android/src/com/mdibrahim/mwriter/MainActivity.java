@@ -30,6 +30,9 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.widget.AbsListView;
+import android.widget.BaseAdapter;
+import android.widget.ListView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -53,7 +56,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.1.0";
     static final int RED = Color.rgb(230, 57, 70);
     static final int CARD = Color.rgb(20, 20, 20);
     static final int FIELD = Color.rgb(32, 32, 32);
@@ -61,6 +64,7 @@ public class MainActivity extends Activity {
     static final int RC_SONGS = 41, RC_COVER = 42;
 
     static class Song {
+        long id;
         Uri uri;
         String name;
         String title = "", artist = "";
@@ -292,8 +296,19 @@ public class MainActivity extends Activity {
         setContentView(frame);
         frame.setOnApplyWindowInsetsListener((v, ins) -> { v.setPadding(0, ins.getSystemWindowInsetTop(), 0, ins.getSystemWindowInsetBottom()); return ins; });
         refreshList();
+        if (hasPerm()) loadLibrary(); else askPerm();
         ui.postDelayed(() -> doCheck(), 3000);
     }
+
+    EditText searchBox;
+    ListView listView;
+    BaseAdapter adapter;
+    final List<Song> shown = new ArrayList<>();
+    final android.util.LruCache<Long, Bitmap> thumbs = new android.util.LruCache<>(300);
+    final java.util.Set<Long> thumbTried = new java.util.HashSet<>();
+    final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+    TextView permBtnInfo;
+    Button permBtn;
 
     void buildList() {
         listScreen = new LinearLayout(this);
@@ -303,36 +318,35 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.VERTICAL);
         head.setPadding(dp(20), dp(18), dp(20), dp(8));
         head.addView(text("M Writer", Color.WHITE, 26, true));
-        TextView sub = text("Edit song cover, title, artist, lyrics and file name", DIM, 12.5f, false);
-        head.addView(sub);
+        head.addView(text("Edit song cover, title, artist, lyrics and file name", DIM, 12.5f, false));
         listScreen.addView(head);
 
-        LinearLayout btns = new LinearLayout(this);
-        btns.setPadding(dp(16), dp(6), dp(16), dp(8));
-        btns.setGravity(Gravity.CENTER_VERTICAL);
-        Button add = pill("Add songs", true);
-        add.setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("audio/*");
-            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            startActivityForResult(i, RC_SONGS);
+        searchBox = field("Search songs", false);
+        searchBox.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            public void afterTextChanged(android.text.Editable e) { refreshList(); }
         });
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.setMargins(dp(16), dp(4), dp(16), dp(6));
+        listScreen.addView(searchBox, sp);
+
+        LinearLayout btns = new LinearLayout(this);
+        btns.setPadding(dp(16), dp(2), dp(16), dp(6));
+        btns.setGravity(Gravity.CENTER_VERTICAL);
         selAllBtn = pill("Select all", false);
         selAllBtn.setOnClickListener(v -> {
-            boolean all = true;
-            for (Song s : songs) if (!s.sel) all = false;
-            for (Song s : songs) s.sel = !all;
+            boolean all = !shown.isEmpty();
+            for (Song s : shown) if (!s.sel) all = false;
+            for (Song s : shown) s.sel = !all;
             refreshList();
         });
-        Button clear = pill("Clear list", false);
-        clear.setOnClickListener(v -> { songs.clear(); refreshList(); });
+        Button reload = pill("Refresh", false);
+        reload.setOnClickListener(v -> loadLibrary());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMargins(0, 0, dp(8), 0);
-        btns.addView(add, lp);
         btns.addView(selAllBtn, lp);
-        btns.addView(clear);
+        btns.addView(reload);
         listScreen.addView(btns);
 
         countTv = text("", DIM, 12, false);
@@ -340,16 +354,30 @@ public class MainActivity extends Activity {
         listScreen.addView(countTv);
 
         FrameLayout mid = new FrameLayout(this);
-        ScrollView sv = new ScrollView(this);
-        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        listBox = new LinearLayout(this);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        listBox.setPadding(dp(14), dp(2), dp(14), dp(100));
-        sv.addView(listBox);
-        mid.addView(sv, new FrameLayout.LayoutParams(-1, -1));
-        emptyTv = text("No songs yet.\nTap \"Add songs\" and pick MP3 files.", DIM, 14, false);
+        listView = new ListView(this);
+        listView.setDivider(null);
+        listView.setSelector(android.R.color.transparent);
+        listView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        listView.setPadding(dp(14), dp(2), dp(14), dp(100));
+        listView.setClipToPadding(false);
+        adapter = new BaseAdapter() {
+            public int getCount() { return shown.size(); }
+            public Object getItem(int i) { return shown.get(i); }
+            public long getItemId(int i) { return shown.get(i).id; }
+            public View getView(int i, View cv, ViewGroup p) { return row(shown.get(i)); }
+        };
+        listView.setAdapter(adapter);
+        mid.addView(listView, new FrameLayout.LayoutParams(-1, -1));
+        emptyTv = text("", DIM, 14, false);
         emptyTv.setGravity(Gravity.CENTER);
+        emptyTv.setPadding(dp(30), 0, dp(30), 0);
         mid.addView(emptyTv, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        permBtn = pill("Allow access to music", true);
+        permBtn.setOnClickListener(v -> askPerm());
+        permBtn.setVisibility(View.GONE);
+        FrameLayout.LayoutParams pb = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
+        pb.setMargins(0, dp(90), 0, 0);
+        mid.addView(permBtn, pb);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
@@ -369,18 +397,81 @@ public class MainActivity extends Activity {
         listScreen.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
+    int selCount() { int n = 0; for (Song x : songs) if (x.sel) n++; return n; }
+
+    void updateBar() {
+        int n = selCount();
+        countTv.setText(songs.isEmpty() ? "" : songs.size() + " songs, " + n + " selected. Tap a song to select it.");
+        bottomBar.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+        editSelBtn.setText(n == 1 ? "Edit 1 song" : "Edit " + n + " songs");
+    }
+
     void refreshList() {
-        listBox.removeAllViews();
-        int sel = 0;
-        for (Song s : songs) if (s.sel) sel++;
-        emptyTv.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
-        countTv.setText(songs.isEmpty() ? "" : songs.size() + " songs, " + sel + " selected. Tap a song to select it.");
-        bottomBar.setVisibility(sel > 0 ? View.VISIBLE : View.GONE);
-        editSelBtn.setText(sel == 1 ? "Edit 1 song" : "Edit " + sel + " songs");
-        boolean all = !songs.isEmpty();
-        for (Song s : songs) if (!s.sel) all = false;
+        String q = searchBox == null ? "" : searchBox.getText().toString().trim().toLowerCase(Locale.getDefault());
+        shown.clear();
+        for (Song s : songs) {
+            if (q.isEmpty() || s.title.toLowerCase(Locale.getDefault()).contains(q) || s.artist.toLowerCase(Locale.getDefault()).contains(q) || s.name.toLowerCase(Locale.getDefault()).contains(q)) shown.add(s);
+        }
+        if (!hasPerm()) emptyTv.setText("M Writer needs permission to see the music on your phone.");
+        else if (songs.isEmpty()) emptyTv.setText(loading ? "Loading songs..." : "No MP3 songs found on this phone.");
+        else if (shown.isEmpty()) emptyTv.setText("No songs match your search.");
+        emptyTv.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
+        permBtn.setVisibility(hasPerm() ? View.GONE : View.VISIBLE);
+        updateBar();
+        boolean all = !shown.isEmpty();
+        for (Song s : shown) if (!s.sel) all = false;
         selAllBtn.setText(all ? "Select none" : "Select all");
-        for (final Song s : songs) listBox.addView(row(s));
+        adapter.notifyDataSetChanged();
+    }
+
+    boolean loading;
+
+    String readPerm() { return android.os.Build.VERSION.SDK_INT >= 33 ? android.Manifest.permission.READ_MEDIA_AUDIO : android.Manifest.permission.READ_EXTERNAL_STORAGE; }
+
+    boolean hasPerm() { return checkSelfPermission(readPerm()) == android.content.pm.PackageManager.PERMISSION_GRANTED; }
+
+    void askPerm() {
+        if (android.os.Build.VERSION.SDK_INT < 29) requestPermissions(new String[]{readPerm(), android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 7);
+        else requestPermissions(new String[]{readPerm()}, 7);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
+        super.onRequestPermissionsResult(rc, p, g);
+        if (rc == 7) { if (hasPerm()) loadLibrary(); else refreshList(); }
+    }
+
+    void loadLibrary() {
+        if (!hasPerm()) { refreshList(); return; }
+        loading = true;
+        refreshList();
+        new Thread(() -> {
+            final List<Song> out = new ArrayList<>();
+            try (Cursor c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    new String[]{android.provider.MediaStore.Audio.Media._ID, android.provider.MediaStore.Audio.Media.TITLE, android.provider.MediaStore.Audio.Media.ARTIST, android.provider.MediaStore.Audio.Media.DISPLAY_NAME, android.provider.MediaStore.Audio.Media.MIME_TYPE},
+                    "(" + android.provider.MediaStore.Audio.Media.MIME_TYPE + "='audio/mpeg' OR " + android.provider.MediaStore.Audio.Media.DISPLAY_NAME + " LIKE '%.mp3') AND " + android.provider.MediaStore.Audio.Media.DURATION + ">1000",
+                    null, "title COLLATE NOCASE ASC")) {
+                while (c != null && c.moveToNext()) {
+                    Song s = new Song();
+                    s.id = c.getLong(0);
+                    s.uri = android.content.ContentUris.withAppendedId(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, s.id);
+                    s.title = c.getString(1) == null ? "" : c.getString(1);
+                    String ar = c.getString(2);
+                    s.artist = (ar == null || ar.equals("<unknown>")) ? "" : ar;
+                    s.name = c.getString(3) == null ? ("song" + s.id + ".mp3") : c.getString(3);
+                    out.add(s);
+                }
+            } catch (Exception ignored) {}
+            ui.post(() -> {
+                java.util.Set<Long> sel = new java.util.HashSet<>();
+                for (Song s : songs) if (s.sel) sel.add(s.id);
+                for (Song s : out) if (sel.contains(s.id)) s.sel = true;
+                songs.clear();
+                songs.addAll(out);
+                loading = false;
+                refreshList();
+            });
+        }, "library").start();
     }
 
     View row(final Song s) {
@@ -394,10 +485,26 @@ public class MainActivity extends Activity {
         final Check ck = new Check(this);
         ck.set(s.sel, false);
         r.addView(ck);
-        ImageView iv = new ImageView(this);
+        final ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setImageBitmap(s.thumb != null ? s.thumb : placeholder);
         roundClip(iv, 10);
+        Bitmap cached = thumbs.get(s.id);
+        iv.setImageBitmap(cached != null ? cached : placeholder);
+        iv.setTag(s.id);
+        if (cached == null && thumbTried.add(s.id)) {
+            pool.execute(() -> {
+                try {
+                    Id3.Info i = Id3.readTag(getContentResolver(), s.uri);
+                    if (i.cover != null) {
+                        final Bitmap bm = decode(i.cover, 100);
+                        if (bm != null) {
+                            thumbs.put(s.id, bm);
+                            ui.post(() -> { if (iv.getTag() != null && iv.getTag().equals(s.id)) iv.setImageBitmap(bm); });
+                        }
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(52), dp(52));
         ip.setMargins(dp(10), 0, dp(12), 0);
         r.addView(iv, ip);
@@ -420,20 +527,14 @@ public class MainActivity extends Activity {
         ed.setTextSize(12.5f);
         ed.setOnClickListener(v -> { List<Song> one = new ArrayList<>(); one.add(s); openEditor(one); });
         r.addView(ed);
-        r.setOnClickListener(v -> {
-            s.sel = !s.sel;
-            ck.set(s.sel, true);
-            int n = 0;
-            for (Song x : songs) if (x.sel) n++;
-            countTv.setText(songs.size() + " songs, " + n + " selected. Tap a song to select it.");
-            bottomBar.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
-            editSelBtn.setText(n == 1 ? "Edit 1 song" : "Edit " + n + " songs");
-        });
+        r.setOnClickListener(v -> { s.sel = !s.sel; ck.set(s.sel, true); updateBar(); });
         pressify(r);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, dp(4), 0, dp(4));
-        r.setLayoutParams(lp);
-        return r;
+        AbsListView.LayoutParams lp = new AbsListView.LayoutParams(-1, -2);
+        FrameLayout w = new FrameLayout(this);
+        w.setPadding(0, dp(4), 0, dp(4));
+        w.addView(r, new FrameLayout.LayoutParams(-1, -2));
+        w.setLayoutParams(lp);
+        return w;
     }
 
     void buildEditor() {
@@ -623,36 +724,22 @@ public class MainActivity extends Activity {
 
     // ---------------- results ----------------
 
+    static final int RC_WRITE = 43;
+    Id3.Edit pBase;
+    boolean pPattern;
+    String pTyped;
+    List<Song> pList;
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == RC_WRITE) {
+            if (res == RESULT_OK) doSave();
+            else Toast.makeText(this, "Not saved. Android needs your OK to change the songs.", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (res != RESULT_OK || data == null) return;
-        if (req == RC_SONGS) {
-            final List<Uri> uris = new ArrayList<>();
-            ClipData cd = data.getClipData();
-            if (cd != null) for (int i = 0; i < cd.getItemCount(); i++) uris.add(cd.getItemAt(i).getUri());
-            else if (data.getData() != null) uris.add(data.getData());
-            final int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            new Thread(() -> {
-                int skipped = 0;
-                for (Uri u : uris) {
-                    try { getContentResolver().takePersistableUriPermission(u, flags); } catch (Exception ignored) {}
-                    boolean dup = false;
-                    for (Song s : songs) if (s.uri.equals(u)) dup = true;
-                    if (dup) continue;
-                    String name = displayName(u);
-                    String type = getContentResolver().getType(u);
-                    if (!name.toLowerCase(Locale.US).endsWith(".mp3") && !"audio/mpeg".equals(type)) { skipped++; continue; }
-                    Song s = new Song();
-                    s.uri = u; s.name = name;
-                    loadInfo(s);
-                    final Song fs = s;
-                    ui.post(() -> { songs.add(fs); refreshList(); });
-                }
-                final int sk = skipped;
-                if (sk > 0) ui.post(() -> Toast.makeText(this, sk + " file(s) skipped. Only MP3 is supported.", Toast.LENGTH_LONG).show());
-            }, "add").start();
-        } else if (req == RC_COVER && data.getData() != null) {
+        if (req == RC_COVER && data.getData() != null) {
             final Uri u = data.getData();
             new Thread(() -> {
                 try {
@@ -685,15 +772,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    void loadInfo(Song s) {
-        try {
-            Id3.Info i = Id3.readTag(getContentResolver(), s.uri);
-            s.title = i.title; s.artist = i.artist;
-            s.thumb = i.cover != null ? decode(i.cover, 100) : null;
-            s.error = null;
-        } catch (Exception e) { s.error = "Could not read this file"; }
-    }
-
     // ---------------- save ----------------
 
     void save() {
@@ -708,12 +786,30 @@ public class MainActivity extends Activity {
         }
         base.coverMode = coverMode;
         base.cover = newCover;
-        final boolean pattern = !single && renameToggle.on;
-        final String typedName = single ? clean(fName.getText().toString()) : null;
+        pBase = base;
+        pPattern = !single && renameToggle.on;
+        pTyped = single ? clean(fName.getText().toString()) : null;
+        pList = new ArrayList<>(editing);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            try {
+                List<Uri> uris = new ArrayList<>();
+                for (Song s : pList) uris.add(s.uri);
+                android.app.PendingIntent pi = android.provider.MediaStore.createWriteRequest(getContentResolver(), uris);
+                startIntentSenderForResult(pi.getIntentSender(), RC_WRITE, null, 0, 0, 0);
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not ask for permission: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        } else doSave();
+    }
 
+    void doSave() {
+        final boolean single = pList.size() == 1;
+        final Id3.Edit base = pBase;
+        final boolean pattern = pPattern;
+        final String typedName = pTyped;
+        final List<Song> list = pList;
         final AlertDialog d = new AlertDialog.Builder(this).setTitle("Saving...").setView(new ProgressBar(this)).setCancelable(false).create();
         d.show();
-        final List<Song> list = new ArrayList<>(editing);
         new Thread(() -> {
             int ok = 0;
             List<String> errs = new ArrayList<>();
@@ -729,30 +825,35 @@ public class MainActivity extends Activity {
                     Id3.write(getContentResolver(), s.uri, getCacheDir(), e);
                     ok++;
                 } catch (Exception ex) {
-                    errs.add(s.name + ": " + (ex.getMessage() == null ? "failed" : ex.getMessage()));
+                    errs.add(s.name + ": " + (ex.getMessage() == null ? "could not write" : ex.getMessage()));
                     s.error = "Save failed";
                     continue;
                 }
-                // rename
+                s.error = null;
+                if (e.title != null) s.title = e.title;
+                if (e.artist != null) s.artist = e.artist;
+                thumbs.remove(s.id);
+                thumbTried.remove(s.id);
                 String want = null;
                 if (single) { if (typedName != null && !typedName.isEmpty() && !typedName.equals(baseName(s.name))) want = typedName + extOf(s.name); }
                 else if (pattern) {
-                    String tt = e.title != null ? e.title : s.title;
-                    String aa = e.artist != null ? e.artist : s.artist;
-                    String n = aa.isEmpty() ? tt : (tt.isEmpty() ? aa : aa + " - " + tt);
+                    String n = s.artist.isEmpty() ? s.title : (s.title.isEmpty() ? s.artist : s.artist + " - " + s.title);
                     n = clean(n);
                     if (!n.isEmpty()) want = n + extOf(s.name);
                 }
-                if (want != null && !want.equals(s.name)) {
+                android.content.ContentValues cv = new android.content.ContentValues();
+                if (!s.title.isEmpty()) cv.put(android.provider.MediaStore.Audio.Media.TITLE, s.title);
+                if (!s.artist.isEmpty()) cv.put(android.provider.MediaStore.Audio.Media.ARTIST, s.artist);
+                if (want != null && !want.equals(s.name)) cv.put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, want);
+                if (cv.size() > 0) {
                     try {
-                        Uri nu = DocumentsContract.renameDocument(getContentResolver(), s.uri, want);
-                        if (nu != null) { s.uri = nu; s.name = displayName(nu); }
-                        else errs.add(s.name + ": tags saved, but this folder does not allow renaming");
+                        getContentResolver().update(s.uri, cv, null, null);
+                        if (cv.containsKey(android.provider.MediaStore.Audio.Media.DISPLAY_NAME)) s.name = want;
                     } catch (Exception ex) {
-                        errs.add(s.name + ": tags saved, but could not rename (" + (ex.getMessage() == null ? "not allowed" : ex.getMessage()) + ")");
+                        if (cv.containsKey(android.provider.MediaStore.Audio.Media.DISPLAY_NAME))
+                            errs.add(s.name + ": tags saved, but could not rename (" + (ex.getMessage() == null ? "not allowed" : ex.getMessage()) + ")");
                     }
                 }
-                loadInfo(s);
             }
             final int fok = ok;
             final List<String> ferrs = errs;
