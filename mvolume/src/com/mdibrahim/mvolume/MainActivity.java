@@ -42,7 +42,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.1.0";
     static final int RED = Color.rgb(230, 57, 70);
     static final int CARD = Color.rgb(20, 20, 20);
     static final int DIM = Color.rgb(150, 150, 150);
@@ -435,17 +435,12 @@ public class MainActivity extends Activity {
         // test player
         LinearLayout test = card();
         test.addView(text("Test with a song", Color.WHITE, 16, false));
-        testName = text("Pick an audio file to hear the equalizer working.", DIM, 12, false);
+        testName = text("Pick a song from your phone to hear the equalizer working.", DIM, 12, false);
         testName.setPadding(0, dp(4), 0, dp(10));
         test.addView(testName);
         LinearLayout trow = new LinearLayout(this);
         Button pick = pill("Choose song", false);
-        pick.setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("audio/*");
-            startActivityForResult(i, RC_PICK);
-        });
+        pick.setOnClickListener(v -> pickSong());
         testBtn = pill("Play", true);
         testBtn.setOnClickListener(v -> toggleTest());
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
@@ -543,7 +538,6 @@ public class MainActivity extends Activity {
         ui.postDelayed(this::updateStatus, 600);
     }
 
-    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] g) { super.onRequestPermissionsResult(rc, p, g); }
 
     void paramsChanged() {
         Engine.bass = dBass.val;
@@ -592,25 +586,87 @@ public class MainActivity extends Activity {
 
     // ---------------- test player ----------------
 
+    String readPerm() { return android.os.Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE; }
+
+    void pickSong() {
+        if (checkSelfPermission(readPerm()) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{readPerm()}, 9);
+            return;
+        }
+        new Thread(() -> {
+            final java.util.List<long[]> ids = new java.util.ArrayList<>();
+            final java.util.List<String> names = new java.util.ArrayList<>();
+            try (android.database.Cursor c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    new String[]{android.provider.MediaStore.Audio.Media._ID, android.provider.MediaStore.Audio.Media.TITLE, android.provider.MediaStore.Audio.Media.ARTIST},
+                    android.provider.MediaStore.Audio.Media.DURATION + ">1000", null, "title COLLATE NOCASE ASC")) {
+                while (c != null && c.moveToNext()) {
+                    String ar = c.getString(2);
+                    String t = c.getString(1) == null ? "Unknown" : c.getString(1);
+                    ids.add(new long[]{c.getLong(0)});
+                    names.add((ar == null || ar.equals("<unknown>")) ? t : t + " - " + ar);
+                }
+            } catch (Exception ignored) {}
+            ui.post(() -> showSongDialog(ids, names));
+        }, "songs").start();
+    }
+
     @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        super.onActivityResult(req, res, data);
-        if (req == RC_PICK && res == RESULT_OK && data != null && data.getData() != null) {
-            stopTest();
-            try {
-                mp = new MediaPlayer();
-                mp.setDataSource(this, data.getData());
-                mp.prepare();
-                mp.setLooping(true);
-                testSession = mp.getAudioSessionId();
-                boolean ok = Engine.attach(testSession);
-                testName.setText(ok ? "Ready. Move the sliders while it plays." : "Ready, but this phone refused the effect on the player.");
-                mp.start();
-                testBtn.setText("Pause");
-            } catch (Exception e) {
-                testName.setText("Could not play that file.");
-                mp = null;
-            }
+    public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
+        super.onRequestPermissionsResult(rc, p, g);
+        if (rc == 9 && g.length > 0 && g[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) pickSong();
+    }
+
+    void showSongDialog(final java.util.List<long[]> ids, final java.util.List<String> names) {
+        if (names.isEmpty()) { Toast.makeText(this, "No songs found on this phone", Toast.LENGTH_LONG).show(); return; }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(8), dp(16), 0);
+        final android.widget.EditText q = new android.widget.EditText(this);
+        q.setHint("Search");
+        q.setSingleLine(true);
+        box.addView(q);
+        final android.widget.ListView lv = new android.widget.ListView(this);
+        box.addView(lv, new LinearLayout.LayoutParams(-1, dp(380)));
+        final java.util.List<Integer> idx = new java.util.ArrayList<>();
+        final java.util.List<String> shown = new java.util.ArrayList<>();
+        final android.widget.ArrayAdapter<String> ad = new android.widget.ArrayAdapter<>(this, android.R.layout.simple_list_item_1, shown);
+        lv.setAdapter(ad);
+        final Runnable fill = () -> {
+            String k = q.getText().toString().trim().toLowerCase(Locale.getDefault());
+            idx.clear(); shown.clear();
+            for (int i = 0; i < names.size(); i++) if (k.isEmpty() || names.get(i).toLowerCase(Locale.getDefault()).contains(k)) { idx.add(i); shown.add(names.get(i)); }
+            ad.notifyDataSetChanged();
+        };
+        fill.run();
+        q.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            public void afterTextChanged(android.text.Editable e) { fill.run(); }
+        });
+        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Choose a song").setView(box).setNegativeButton("Cancel", null).create();
+        lv.setOnItemClickListener((pa, v, pos, id) -> {
+            dlg.dismiss();
+            int i = idx.get(pos);
+            startTest(android.content.ContentUris.withAppendedId(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, ids.get(i)[0]), names.get(i));
+        });
+        dlg.show();
+    }
+
+    void startTest(Uri u, String name) {
+        stopTest();
+        try {
+            mp = new MediaPlayer();
+            mp.setDataSource(this, u);
+            mp.prepare();
+            mp.setLooping(true);
+            testSession = mp.getAudioSessionId();
+            boolean ok = Engine.attach(testSession);
+            testName.setText((ok ? "Playing: " : "Effect refused on the player: ") + name);
+            mp.start();
+            testBtn.setText("Pause");
+        } catch (Exception e) {
+            testName.setText("Could not play that song.");
+            mp = null;
         }
     }
 
