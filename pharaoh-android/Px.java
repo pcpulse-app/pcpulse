@@ -142,6 +142,17 @@ public class Px {
         textShadow(s, cx, y, col, shadow, size, Paint.Align.CENTER);
     }
 
+    /** outlined centered text: dark stroke around every letter so it reads over any art */
+    public void textOutlineC(String s, float cx, float y, int col, int outline, float size) {
+        float o = Math.max(1, size / 7);
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx == 0 && dy == 0) continue;
+                text(s, cx + dx * o, y + dy * o, outline, size, Paint.Align.CENTER);
+            }
+        text(s, cx, y, col, size, Paint.Align.CENTER);
+    }
+
     public float textWidth(String s, float size) {
         p.setTextSize(size);
         p.setTextAlign(Paint.Align.LEFT);
