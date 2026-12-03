@@ -181,6 +181,7 @@ public class Game {
         for (int[] it : lv.items) picks.add(new Pick(it[0], it[1], it[2]));
         px = 3 * Level.TILE;
         py = 15 * Level.TILE;
+        g.zoom = 2f;   // the camera math below must not depend on render() having run first
         camY = Math.max(0, py - (Px.VH / g.zoom) * 0.60f);
         safeX = px;
         safeY = py;
@@ -251,14 +252,14 @@ public class Game {
         if (target > max) target = max;
         camX = target;
         if (camX < 0) camX = 0;
-        g.camX = Math.round(camX);
+        g.camX = camX;   // fractional camera: rounding it to world pixels made the whole world judder
         float viewH = Px.VH / g.zoom;
         float targetY = py - viewH * 0.60f;
         float maxY = lv.heightPx() - viewH;
         if (targetY < 0) targetY = 0;
         if (targetY > maxY) targetY = maxY;
         camY += (targetY - camY) * Math.min(1, dt * 6);
-        g.camY = Math.round(camY);
+        g.camY = camY;
         // falling in a pit
         if (py > Level.ROWS * Level.TILE + 40) fallOut();
         // reached the exit
@@ -1482,7 +1483,7 @@ public class Game {
     // =================================================================
     public void touch(int phase, int id, float x, float y) {
         if (g.scale <= 0) return;
-        float vx = (x - g.ox) / g.scale, vy = (y - g.oy) / g.scale;
+        float vx = (x - g.ox) / g.sf, vy = (y - g.oy) / g.sf;
         if (phase == 0) {
             tapDown(vx, vy);
             assign(id, vx, vy);
