@@ -79,7 +79,7 @@
 
   <div id="listSec" style="display:none">
     <h4 class="sec" id="listTitle"></h4>
-    <div class="hint">Type and brand are guessed from the device address. Click a device for details.</div>
+    <div class="hint">Type, brand and model are guesses, not read from the device. Click a device for details.</div>
     <div id="list"></div>
   </div>
 
@@ -167,12 +167,12 @@ function renderList(devs) {
   const el = document.getElementById('list');
   el.innerHTML = '';
   devs.forEach((d) => {
-    const title = d.self ? 'Your device' : (d.gate ? 'Router' : (d.vendor || d.host || 'Unknown device'));
+    const title = d.self ? 'Your device' : (d.gate ? 'Router' : (d.model || d.vendor || d.host || 'Unknown device'));
     const div = document.createElement('div');
     div.className = 'dev';
     div.innerHTML = ICONS[d.cat] + '<div class="tt"><b></b><span></span></div><div class="ip"></div>';
     div.querySelector('b').textContent = title;
-    div.querySelector('span').textContent = d.type;
+    div.querySelector('span').textContent = d.self && d.model ? d.model : (d.gate ? 'Your router' : d.type);
     div.querySelector('.ip').textContent = d.ip;
     div.onclick = () => openDev(d);
     el.appendChild(div);
@@ -194,9 +194,10 @@ function openDev(d) {
   const m = document.getElementById('modal');
   m.innerHTML = '<div class="grip"></div>';
   const h = document.createElement('h2');
-  h.textContent = d.self ? 'Your device' : (d.gate ? 'Router' : (d.vendor || 'Unknown device'));
+  h.textContent = d.self ? 'Your device' : (d.gate ? 'Router' : (d.model || d.vendor || 'Unknown device'));
   m.appendChild(h);
   m.appendChild(frow('Type (guess)', d.type));
+  if (d.model) m.appendChild(frow('Model (guess)', d.model));
   m.appendChild(frow('Brand', d.vendor || 'Unknown'));
   m.appendChild(frow('IP address', d.ip));
   m.appendChild(frow('MAC address', d.mac || 'Not available'));
