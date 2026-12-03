@@ -10,4 +10,4 @@
 - Layout: fixed 360x640 design space scaled to the device. Home = header plate with arch + lattice pattern + chapter list (badge, title, dhikr count); read screen = one card per dhikr with the counter, repeat chip, gold frame and corner stars when complete. Portrait only, immersive, LTR layout direction with hand-made RTL placement.
 - Update check: GitHub releases with prefix `hisn-android-v`, `VERSION = 1.0.0`, installer through `content://com.mdibrahim.hisn.apk/update.apk`.
 - The PNGs in `shots/` are rendered by a Java Canvas shim, not by a device. Nothing in this app has been run on a real phone.
-- Release: tag `hisn-android-v1.0.0`, asset `Hisn-1.0.0.apk`.
+- Release: tag `hisn-android-v1.0.0`, asset `Hisn-1.0.0.apk`, 726689 bytes, sha256 d065f9f1bd77ae7156d1757cc9de3e74b92e1c9435c5e34040c538435e5ad709, sources at 77082116b298cee12d0b84dd37920b3db833e019, repo latest still v1.4.
