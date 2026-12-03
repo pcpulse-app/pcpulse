@@ -200,6 +200,24 @@ public class Px {
         return p.measureText(s);
     }
 
+    /** how many wrapped lines para() would draw for this text, so a caller can centre the block */
+    public int paraLines(String s, float maxW, float size) {
+        String[] words = s.split(" ");
+        StringBuilder line = new StringBuilder();
+        int n = 0;
+        for (String w : words) {
+            String tryLine = line.length() == 0 ? w : line + " " + w;
+            if (textWidth(tryLine, size) > maxW && line.length() > 0) {
+                n++;
+                line = new StringBuilder(w);
+            } else {
+                line = new StringBuilder(tryLine);
+            }
+        }
+        if (line.length() > 0) n++;
+        return n;
+    }
+
     /** draws text wrapped to a max width, returns the y after the last line */
     public float para(String s, float x, float y, float maxW, int col, float size, float lh) {
         String[] words = s.split(" ");
