@@ -36,7 +36,7 @@ public class T {
         ok(NetCore.guessCat("Microsoft", "DESKTOP-ABC") == NetCore.CAT_COMPUTER, "cat windows");
         ok(NetCore.guessCat("Espressif", null) == NetCore.CAT_IOT, "cat iot");
         ok(NetCore.guessCat(null, null) == NetCore.CAT_UNKNOWN, "cat unknown");
-        ok("آيفون / آيباد".equals(NetCore.typeName(NetCore.CAT_PHONE, "Apple", "iPhone")), "typename iphone");
+        ok("iPhone / iPad".equals(NetCore.typeName(NetCore.CAT_PHONE, "Apple", "iPhone")), "typename iphone");
 
         ok(Math.abs(NetCore.distFromRssi(-40) - 1f) < 0.01f, "dist 1m " + NetCore.distFromRssi(-40));
         ok(Math.abs(NetCore.distFromRssi(-70) - 10f) < 0.1f, "dist 10m " + NetCore.distFromRssi(-70));
