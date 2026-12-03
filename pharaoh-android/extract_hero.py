@@ -5,7 +5,8 @@ import sys, os
 
 SRC = '/downloads/image-6dfdcb37.png'
 OUT = os.path.expanduser('~/build/pharaoh/assets')
-TARGET_H = int(sys.argv[1]) if len(sys.argv) > 1 else 24
+TARGET_H = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+PALETTE = int(sys.argv[2]) if len(sys.argv) > 2 else 16
 OUTLINE = (0x12, 0x0C, 0x10)
 
 im = Image.open(SRC).convert('RGBA')
@@ -83,7 +84,14 @@ for name, p in poses.items():
     al = arr[..., 3:4]
     arr[..., :3] = np.where(al > 0, arr[..., :3] * 255.0 / np.maximum(al, 1e-6), 0)
     arr[..., 3] = np.where(arr[..., 3] >= 70, 255, 0)
-    scaled[name] = dict(img=np.clip(arr, 0, 255).astype(np.uint8), feet=p['feet'] * f)
+    arr = np.clip(arr, 0, 255)
+    # snap to a small palette: the game draws the sprite 2x, so flat colours read better than gradients
+    rgb = Image.fromarray(arr[..., :3].astype(np.uint8), 'RGB')
+    q = rgb.quantize(colors=PALETTE, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
+    qa = np.asarray(q).astype(np.float32)
+    out = np.dstack([qa, arr[..., 3]]).astype(np.uint8)
+    out[out[..., 3] == 0] = 0
+    scaled[name] = dict(img=out, feet=p['feet'] * f)
 
 cw = max(s['img'].shape[1] for s in scaled.values()) + 4
 ch = max(s['img'].shape[0] for s in scaled.values()) + 4
