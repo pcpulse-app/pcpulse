@@ -1,7 +1,9 @@
-M wifi 1.0.0
+M wifi 1.0.3
 
-- يعرض كل الأجهزة المتصلة بالراوتر: IP، عنوان MAC، الماركة (من قاعدة IEEE الرسمية)، اسم الجهاز، والنوع تخمينًا (موبايل / كمبيوتر / تلفزيون / جهاز ذكي).
-- كرت جهازك: عنوان IP، اسم الشبكة، قوة الإشارة، والمسافة التقريبية من الراوتر.
-- الحظر: من صفحة الراوتر (التطبيق يفتحها وينسخ لك عنوان MAC). أندرويد لا يسمح لأي تطبيق بطرد جهاز بنفسه.
-- أيقونة التطبيق اللي بعتها، وخلفية بيضا وأحمر وأسود.
-- يعمل بدون إنترنت. لم يُجرَّب على جهاز حقيقي.
+- English interface throughout.
+- Shows every device on the router: IP, MAC address, brand from the official IEEE list, device name, and a guessed type.
+- Your device card: IP, network name, signal, and the approximate distance to the router.
+- Fixed: the device card text no longer overlaps, and long values shrink to fit.
+- Fixed: discovery now probes every address directly (ping and common service ports), so devices show up even when Android hides the ARP table.
+- Blocking happens in the router page (the app opens it and copies the MAC for you).
+- Your icon, white/red/black colors. Works without internet. Not tested on a real device.
