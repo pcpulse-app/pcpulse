@@ -33,7 +33,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.4";
+    static final String VERSION = "1.0.5";
     final Handler ui = new Handler(Looper.getMainLooper());
     Game game;
     GameView view;
@@ -119,6 +119,96 @@ public class MainActivity extends Activity {
                     android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_run.png"), null, o),
                     android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_attack.png"), null, o),
                     android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_jump.png"), null, o));
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            String[][] files = new String[15][];
+            files[0] = new String[]{"mon_scarab_fly.png", "mon_scarab_fly.png", "mon_scarab_fly.png", "mon_scarab_dead.png"};
+            files[1] = new String[]{"mon_mummy_idle.png", "mon_mummy_walk.png", "mon_mummy_attack.png", "mon_mummy_dead.png"};
+            files[4] = new String[]{"mon_cat_idle.png", "mon_cat_walk.png", "mon_cat_attack.png", "mon_cat_dead.png"};
+            files[13] = new String[]{"mon_croc_idle.png", "mon_croc_walk.png", "mon_croc_attack.png", "mon_croc_dead.png"};
+            files[7] = new String[]{"prop_jar1.png", "prop_jar2.png", "prop_jar3.png", "prop_jar4.png"};
+            files[14] = new String[]{"mon_priest_idle.png", "mon_priest_walk.png", "mon_priest_attack.png", "mon_priest_dead.png"};
+            android.graphics.Bitmap[][] mon = new android.graphics.Bitmap[15][];
+            for (int i = 0; i < files.length; i++) {
+                if (files[i] == null) continue;
+                android.graphics.Bitmap[] poses = new android.graphics.Bitmap[4];
+                for (int k = 0; k < 4; k++)
+                    poses[k] = android.graphics.BitmapFactory.decodeStream(getAssets().open(files[i][k]), null, o);
+                mon[i] = poses;
+            }
+            Art.setMonsters(mon);
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            android.graphics.Bitmap[] bg = new android.graphics.Bitmap[10];
+            for (int i = 0; i < 10; i++) {
+                try { bg[i] = android.graphics.BitmapFactory.decodeStream(getAssets().open("bg_level" + (i + 1) + ".jpg"), null, o); }
+                catch (Exception ignored) {}
+            }
+            Art.setBackgrounds(bg);
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            Art.setProps(
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_coin.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_diamond.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_scroll.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_chest.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_sarc.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_papyrus.png"), null, o));
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            android.graphics.Bitmap[] intro = new android.graphics.Bitmap[6];
+            for (int i = 0; i < 6; i++) {
+                try { intro[i] = android.graphics.BitmapFactory.decodeStream(getAssets().open("intro_" + (i + 1) + ".jpg"), null, o); }
+                catch (Exception ignored) {}
+            }
+            Art.setIntro(intro);
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            android.graphics.Bitmap[] bs = new android.graphics.Bitmap[7];
+            for (int i = 0; i < 7; i++) bs[i] = android.graphics.BitmapFactory.decodeStream(getAssets().open("boss_" + (i + 1) + ".png"), null, o);
+            Art.setBoss(bs);
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            Art.setSword(android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_sword.png"), null, o));
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            Art.setTorch(android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_torch.png"), null, o));
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            Art.setPillar(android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_pillar.png"), null, o));
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            String[] bn = {"atk", "jump", "left", "right"};
+            android.graphics.Bitmap[] bb = new android.graphics.Bitmap[4];
+            for (int i = 0; i < 4; i++) bb[i] = android.graphics.BitmapFactory.decodeStream(getAssets().open("btn_" + bn[i] + ".png"), null, o);
+            Art.setButtons(bb);
         } catch (Exception ignored) {}
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
