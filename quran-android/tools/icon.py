@@ -1,37 +1,56 @@
-import math, os
-from PIL import Image, ImageDraw
-SS=2; S=432*SS; U=S/432.0; C=S//2
-BG=(255,253,247); TEAL=(14,90,79); TEAL_D=(9,62,55); GOLD=(200,162,74); CREAM=(248,243,230)
-def star(d,cx,cy,R,r,col,n=8,rot=-math.pi/2):
-    pts=[]
-    for i in range(n*2):
-        a=rot+math.pi*i/n; rr=R if i%2==0 else r
-        pts.append((cx+math.cos(a)*rr,cy+math.sin(a)*rr))
-    d.polygon(pts,fill=col)
-def art(d,cx,cy,k):
-    u=U*k
-    # open book
-    for side in (-1,1):
-        x0=cx; x1=cx+side*92*u
-        pts=[(x0,cy-34*u),(x0+side*46*u,cy-52*u),(x1,cy-40*u),(x1,cy+52*u),(x0+side*46*u,cy+64*u),(x0,cy+46*u)]
-        d.polygon(pts,fill=TEAL)
-        pts2=[(x0+side*6*u,cy-28*u),(x0+side*46*u,cy-45*u),(x1-side*7*u,cy-34*u),(x1-side*7*u,cy+44*u),(x0+side*46*u,cy+57*u),(x0+side*6*u,cy+40*u)]
-        d.polygon(pts2,fill=CREAM)
-        for i in range(4):
-            yy=cy-16*u+i*17*u
-            d.line([(x0+side*16*u,yy),(x0+side*38*u,yy+ (-5*u))],fill=TEAL,width=int(3*u))
-            d.line([(x0+side*38*u,yy-5*u),(x1-side*18*u,yy-1*u)],fill=TEAL,width=int(3*u))
-    d.rectangle([cx-2.5*u,cy-36*u,cx+2.5*u,cy+48*u],fill=TEAL_D)
-    star(d,cx,cy-88*u,26*u,13*u,GOLD)
-    star(d,cx,cy-88*u,12*u,6*u,CREAM)
-fg=Image.new("RGBA",(S,S),(0,0,0,0)); art(ImageDraw.Draw(fg),C,C+14*U,0.9)
-fg.resize((432,432),Image.LANCZOS).save("shots/icon_fg_432.png")
-for k,px in {"mdpi":108,"hdpi":162,"xhdpi":216,"xxhdpi":324,"xxxhdpi":432}.items():
-    os.makedirs("res/mipmap-"+k,exist_ok=True)
-    fg.resize((px,px),Image.LANCZOS).save("res/mipmap-%s/ic_launcher_foreground.png"%k)
-big=Image.new("RGBA",(S,S),BG+(255,)); art(ImageDraw.Draw(big),C,C+14*U,1.15)
-big=big.resize((432,432),Image.LANCZOS)
-m=Image.new("L",(432,432),0); ImageDraw.Draw(m).rounded_rectangle([0,0,431,431],radius=92,fill=255); big.putalpha(m)
-for k,px in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
-    big.resize((px,px),Image.LANCZOS).save("res/mipmap-%s/ic_launcher.png"%k)
-big.resize((512,512),Image.LANCZOS).save("shots/icon_512.png")
+import os
+from PIL import Image, ImageFilter
+
+SRC = '/downloads/image-d3b1d58e.jpg'
+im = Image.open(SRC).convert('RGB')
+# green square bounds (detected): x 435..972, y 115..651
+sq = im.crop((435, 115, 973, 652)).resize((512, 512), Image.LANCZOS)
+
+# alpha: black canvas corners -> transparent (anti-aliased edge)
+g = sq.convert('L')
+mask = g.point(lambda v: 255 if v > 40 else 0, mode='L').filter(ImageFilter.GaussianBlur(1.2))
+sq = sq.convert('RGBA'); sq.putalpha(mask)
+
+# background color for adaptive icon: green just inside the gold border (avg of edge midpoints)
+px = sq.load()
+def avg(pts):
+    r = sum(px[x, y][0] for x, y in pts)//len(pts)
+    gg = sum(px[x, y][1] for x, y in pts)//len(pts)
+    b = sum(px[x, y][2] for x, y in pts)//len(pts)
+    return (r, gg, b)
+BG = avg([(256, 14), (256, 497), (14, 256), (497, 256)])
+print('adaptive bg', '#%02X%02X%02X' % BG)
+
+# legacy launcher icons: full-bleed rounded square, transparent corners
+for k, p in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+    os.makedirs("res/mipmap-"+k, exist_ok=True)
+    sq.resize((p, p), Image.LANCZOS).save("res/mipmap-%s/ic_launcher.png" % k)
+
+# adaptive foreground: square scaled into the safe zone (center ~67% of 432)
+FG = 432; INNER = 292
+fg = Image.new("RGBA", (FG, FG), (0, 0, 0, 0))
+small = sq.resize((INNER, INNER), Image.LANCZOS)
+fg.paste(small, ((FG-INNER)//2, (FG-INNER)//2), small)
+for k, p in {"mdpi":108,"hdpi":162,"xhdpi":216,"xxhdpi":324,"xxxhdpi":432}.items():
+    fg.resize((p, p), Image.LANCZOS).save("res/mipmap-%s/ic_launcher_foreground.png" % k)
+
+# previews
+sq.resize((512, 512), Image.LANCZOS).save("shots/icon_512.png")
+# launcher preview: his square + circle-masked adaptive render on a dark wall
+W, H = 1080, 640
+wall = Image.new("RGB", (W, H), (24, 26, 30))
+def circle(im512):
+    m = Image.new("L", (512, 512), 0)
+    from PIL import ImageDraw
+    ImageDraw.Draw(m).ellipse([0, 0, 511, 511], fill=255)
+    out = Image.new("RGBA", (512, 512), BG + (255,))
+    f = fg.resize((512, 512), Image.LANCZOS)
+    out.paste(f, (0, 0), f)
+    out.putalpha(m)
+    return out
+sq2 = sq.resize((400, 400), Image.LANCZOS)
+ci = circle(fg).resize((400, 400), Image.LANCZOS)
+wall.paste(sq2, (90, 120), sq2)
+wall.paste(ci, (590, 120), ci)
+wall.save("shots/icon_preview.png")
+print('done')
