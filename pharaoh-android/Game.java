@@ -1106,15 +1106,26 @@ public class Game {
                 default: Art.torch(g, x, y, time); break;
             }
         }
-        // exit door
+        // exit gate: his temple gate, passage centred on the entry zone, base on the ground line
         if (lv.index < 9) {
             float ex = lv.exitX, ey = lv.exitY;
-            g.rect(ex, ey, 16, 64, 0xFF120C10);
-            g.rect(ex + 2, ey + 2, 12, 60, 0xFF3A2A20);
-            for (int i = 0; i < 5; i++) g.rect(ex + 4, ey + 6 + i * 11, 8, 2, Art.GOLD_D);
-            g.rectA(ex - 6, ey - 6, 28, 76, Art.GOLD_L, 30 + (int) (Math.sin(time * 3) * 15));
-            if (Art.PROP_CHEST != null)
-                g.spr(Art.PROP_CHEST, ex - 34, ey + 64 - Art.PROP_CHEST.getHeight(), Art.PROP_CHEST.getWidth(), Art.PROP_CHEST.getHeight(), false);
+            float ground = ey + 64;
+            if (Art.GATE != null) {
+                int gw = Art.GATE.getWidth(), gh = Art.GATE.getHeight();
+                float gx = ex + 8 - (gw - 1) / 2f;   // passage is dead centre of the art
+                float gy = ground - gh;              // base sits on the ground line, like the old door
+                g.spr(Art.GATE, gx, gy, gw, gh, false);
+                if (Art.PROP_CHEST != null)
+                    g.spr(Art.PROP_CHEST, gx - Art.PROP_CHEST.getWidth() - 6, ground - Art.PROP_CHEST.getHeight(),
+                          Art.PROP_CHEST.getWidth(), Art.PROP_CHEST.getHeight(), false);
+            } else {
+                g.rect(ex, ey, 16, 64, 0xFF120C10);
+                g.rect(ex + 2, ey + 2, 12, 60, 0xFF3A2A20);
+                for (int i = 0; i < 5; i++) g.rect(ex + 4, ey + 6 + i * 11, 8, 2, Art.GOLD_D);
+                g.rectA(ex - 6, ey - 6, 28, 76, Art.GOLD_L, 30 + (int) (Math.sin(time * 3) * 15));
+                if (Art.PROP_CHEST != null)
+                    g.spr(Art.PROP_CHEST, ex - 34, ey + 64 - Art.PROP_CHEST.getHeight(), Art.PROP_CHEST.getWidth(), Art.PROP_CHEST.getHeight(), false);
+            }
         }
         // picks
         for (Pick p : picks) {
@@ -1437,7 +1448,35 @@ public class Game {
         return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
     }
 
+    /** title, start/settings buttons, coin and jewel counters, credit: shared by both backdrops */
+    void menuUi() {
+        // title
+        g.textShadowC(Story.TITLE, Px.VW / 2f, 58, Art.GOLD_L, 0xFF3A1A10, 30);
+        g.textC(Story.SUBTITLE, Px.VW / 2f, 76, Art.TAN, 10);
+        // buttons
+        g.ui(R_START[0], R_START[1], R_START[2], R_START[3], 0xFF3A1A1A);
+        g.uiFrame(R_START[0], R_START[1], R_START[2], R_START[3], Art.GOLD, 2);
+        g.textShadowC(Story.START, Px.VW / 2f, R_START[1] + 18, Art.GOLD_L, 0xFF3A1A10, 14);
+        button(R_SET[0], R_SET[1], R_SET[2], R_SET[3], Story.SETTINGS);
+        g.textC(Story.LEVEL + " " + Math.min(unlocked, 10) + " من 10", Px.VW / 2f, 196, Art.TAN_L, 10);
+        Art.coinIcon(g, Px.VW / 2f - 44, 214, 2f, time);
+        g.text(String.valueOf(coins), Px.VW / 2f - 34, 218, Art.GOLD_L, 11, Paint.Align.LEFT);
+        Art.jewelIcon(g, Px.VW / 2f + 16, 214, 2f);
+        g.text(String.valueOf(jewels), Px.VW / 2f + 26, 218, 0xFF9BF0FF, 11, Paint.Align.LEFT);
+        g.textC(Story.CREDIT, Px.VW / 2f, 258, 0xFF9A8470, 8);
+    }
+
     void renderMenu() {
+        if (Art.MENU_BG != null) {
+            // his temple hall, full bleed: covers the whole surface including the letterbox, nearest, cover-cropped
+            g.fullBleed(Art.MENU_BG);
+            // keep the title and the bottom row readable without hiding the scene: dark only at the two ends
+            g.bandDev(0, g.oy + Math.round(96 * g.sf), 150, 0);
+            g.bandDev(g.oy + Math.round(158 * g.sf), g.devH, 0, 160);
+            g.clipVirtual();
+            menuUi();
+            return;
+        }
         // desert night backdrop
         for (int i = 0; i < 27; i++) g.ui(0, i * 10, Px.VW, 10, Px.mix(0xFF1A0E1E, 0xFF5A2A22, i / 26f));
         for (int i = 0; i < 40; i++) {
@@ -1461,20 +1500,7 @@ public class Game {
             float dy = 120 + (i * 37 % 80);
             g.uiA(dx, dy, 1, 1, Art.SAND, 80);
         }
-        // title
-        g.textShadowC(Story.TITLE, Px.VW / 2f, 58, Art.GOLD_L, 0xFF3A1A10, 30);
-        g.textC(Story.SUBTITLE, Px.VW / 2f, 76, Art.TAN, 10);
-        // buttons
-        g.ui(R_START[0], R_START[1], R_START[2], R_START[3], 0xFF3A1A1A);
-        g.uiFrame(R_START[0], R_START[1], R_START[2], R_START[3], Art.GOLD, 2);
-        g.textShadowC(Story.START, Px.VW / 2f, R_START[1] + 18, Art.GOLD_L, 0xFF3A1A10, 14);
-        button(R_SET[0], R_SET[1], R_SET[2], R_SET[3], Story.SETTINGS);
-        g.textC(Story.LEVEL + " " + Math.min(unlocked, 10) + " من 10", Px.VW / 2f, 196, Art.TAN_L, 10);
-        Art.coinIcon(g, Px.VW / 2f - 44, 214, 2f, time);
-        g.text(String.valueOf(coins), Px.VW / 2f - 34, 218, Art.GOLD_L, 11, Paint.Align.LEFT);
-        Art.jewelIcon(g, Px.VW / 2f + 16, 214, 2f);
-        g.text(String.valueOf(jewels), Px.VW / 2f + 26, 218, 0xFF9BF0FF, 11, Paint.Align.LEFT);
-        g.textC(Story.CREDIT, Px.VW / 2f, 258, 0xFF9A8470, 8);
+        menuUi();
     }
 
     void renderLevelSel() {
