@@ -209,7 +209,7 @@ public class Ui {
             g.rect(0, y, Px.VW, ROW, odd ? Art.PAPER : Art.WHITE);
             g.line(76, y + ROW - 0.5f, Px.VW - 12, y + ROW - 0.5f, Art.LINE, 0.8f);
             Art.badge(g, Px.VW - 34, y + ROW / 2, 15.5f, ar(i + 1), true);
-            g.ktextR(Data.TITLES[i], Px.VW - 62, y + 27, 14.5f, Art.INK);
+            g.ktextFitR(Data.TITLES[i], Px.VW - 62, y + 27, 14.5f, Px.VW - 62 - 30, Art.INK);
             int n = Data.ITEMS[i].length;
             g.textR(ar(n) + " " + (n == 1 ? "ذكر" : "أذكار"), Px.VW - 62, y + 45, 10f, Art.MUTED);
             // chevron pointing left (forward in RTL)
