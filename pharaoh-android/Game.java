@@ -609,6 +609,45 @@ public class Game {
         if (want != e.dir) { e.dir = want; e.faceDwell = 0.28f; }
     }
 
+    /** real ground (not a floating one-way ledge) under the tile one step ahead of the monster */
+    boolean groundAhead(Ent e) {
+        int c = (int) Math.floor((e.x + e.dir * 9) / Level.TILE);
+        int r = (int) Math.floor((e.y + 2) / Level.TILE);
+        byte b = lv.at(c, r);
+        return b == Level.SOLID || b == Level.STONE2;
+    }
+
+    /** standing on something solid or on a ledge: anything but empty air */
+    boolean supported(Ent e) {
+        int c = (int) Math.floor(e.x / Level.TILE);
+        int r = (int) Math.floor((e.y + 2) / Level.TILE);
+        byte b = lv.at(c, r);
+        return b == Level.SOLID || b == Level.STONE2 || b == Level.PLAT;
+    }
+
+    /** put a monster down on the surface it just landed on: the first solid row its feet touch.
+     *  The old line snapped to the row the feet were inside, which during a fast fall is the row
+     *  ABOVE the surface, so a leaping monster came to rest a whole tile up in the air. */
+    void land(Ent e) {
+        int r0 = (int) Math.floor(e.y / Level.TILE);
+        int r = lv.firstSolidRow(e.x - 1, 2, r0, r0 + 1);   // the column under its centre, nothing else
+        if (r < 0) return;
+        e.y = r * Level.TILE;
+        e.onGround = true;
+        e.vy = 0;
+    }
+
+    /** gravity for every monster that does not fly, run whether or not it is awake: an enemy that
+     *  is off screen must still finish its fall instead of freezing in the air where it jumped */
+    void settle(Ent e, float dt) {
+        if (e.type == 0 || e.type == 5 || e.type == 8 || e.type == 9 || e.type == 12) return;
+        if (!supported(e)) e.onGround = false;
+        if (e.onGround) return;
+        e.vy += 900 * dt;
+        e.y += e.vy * dt;
+        if (lv.boxHits(e.x - 6, e.y, 12, 2)) land(e);
+    }
+
     void updateEnts(float dt) {
         for (int i = ents.size() - 1; i >= 0; i--) {
             Ent e = ents.get(i);
@@ -625,7 +664,11 @@ public class Game {
             float adx = Math.abs(distX);
             boolean active = adx < 190;
             e.t += dt;
-            if (!active) continue;
+            if (!active) {
+                // out of range: still finish the fall, so no enemy can hang in mid-air off screen
+                settle(e, dt);
+                continue;
+            }
             float ex0 = e.x;
 
             switch (e.type) {
@@ -637,14 +680,17 @@ public class Game {
                     break;
                 case 1: // mummy: slow chase, swings when he is in reach and holds the swing
                     if (adx < 150) face(e, dt);
-                    e.x += e.dir * 34 * dt;
+                    if (groundAhead(e)) e.x += e.dir * 34 * dt; else e.dir = -e.dir;
                     if (lv.boxHits(e.x + e.dir * 8, e.y - e.h, 2, e.h - 2)) e.dir = -e.dir;
                     if (adx < 24) e.atkWin = 0.45f;
                     break;
                 case 2: { // scorpion: charge
                     if (adx < 110 && Math.abs(distY) < 30) e.state = 1;
-                    if (e.state == 1) { if (Math.abs(distX) > 7) e.dir = distX > 0 ? 1 : -1; e.x += e.dir * 96 * dt; }
-                    else e.x += e.dir * 26 * dt;
+                    if (e.state == 1) {
+                        if (Math.abs(distX) > 7) e.dir = distX > 0 ? 1 : -1;
+                        if (groundAhead(e)) e.x += e.dir * 96 * dt; else e.state = 0;   // stop at a ledge
+                    } else if (groundAhead(e)) e.x += e.dir * 26 * dt;
+                    else e.dir = -e.dir;
                     if (lv.boxHits(e.x + 8, e.y - e.h, 2, e.h)) e.state = 0;
                     break;
                 }
@@ -667,18 +713,11 @@ public class Game {
                             e.vy = -230;
                             e.vx = e.dir * 110;
                             e.onGround = false;
-                        } else {
+                        } else if (groundAhead(e)) {
                             e.x += e.dir * 42 * dt;
-                        }
+                        } else e.dir = -e.dir;
                     } else {
-                        e.vy += 900 * dt;
-                        e.x += e.vx * dt;
-                        e.y += e.vy * dt;
-                        if (lv.boxHits(e.x - 6, e.y, 12, 2)) {
-                            e.y = (float) (Math.floor(e.y / Level.TILE) * Level.TILE);
-                            e.onGround = true;
-                            e.vy = 0;
-                        }
+                        e.x += e.vx * dt;              // the fall itself is settle()'s job
                     }
                     break;
                 }
@@ -689,7 +728,7 @@ public class Game {
                     break;
                 case 6: // guard: patrol toward player
                     if (adx < 150) face(e, dt);
-                    e.x += e.dir * 30 * dt;
+                    if (groundAhead(e)) e.x += e.dir * 30 * dt; else e.dir = -e.dir;
                     if (lv.boxHits(e.x + e.dir * 8, e.y - e.h, 2, e.h - 2)) e.dir = -e.dir;
                     break;
                 case 7: { // jar: 3-way orbs
@@ -721,7 +760,7 @@ public class Game {
                     else if (e.state == 1) {
                         e.timer -= dt;
                         if (e.timer <= 0) { e.state = 0; e.timer = 2.2f; }
-                        e.x += (distX > 0 ? 1 : -1) * 30 * dt;
+                        if (groundAhead(e)) e.x += (distX > 0 ? 1 : -1) * 30 * dt;
                     }
                     break;
                 case 11: { // fire spirit: hops and leaves fire
@@ -735,14 +774,7 @@ public class Game {
                             shots.add(new Shot(e.x, e.y - 2, 0, 0, 2, 0));
                         }
                     } else {
-                        e.vy += 800 * dt;
-                        e.x += e.vx * dt;
-                        e.y += e.vy * dt;
-                        if (lv.boxHits(e.x - 6, e.y, 12, 2)) {
-                            e.y = (float) (Math.floor(e.y / Level.TILE) * Level.TILE);
-                            e.onGround = true;
-                            e.vy = 0;
-                        }
+                        e.x += e.vx * dt;              // the fall itself is settle()'s job
                     }
                     break;
                 }
@@ -760,13 +792,8 @@ public class Game {
                     }
                     e.timer -= dt;
                     if (!e.onGround) {
-                        e.vy += 900 * dt;
-                        e.y += e.vy * dt;
-                        e.x += (distX > 0 ? 1 : -1) * 40 * dt;
-                        if (lv.boxHits(e.x - 8, e.y, 16, 2) || e.y > Level.ROWS * Level.TILE) {
-                            e.onGround = true;
-                            e.vy = 0;
-                        }
+                        e.x += (distX > 0 ? 1 : -1) * 40 * dt;   // the fall itself is settle()'s job
+                        if (e.y > Level.ROWS * Level.TILE) { e.onGround = true; e.vy = 0; }
                     }
                     break;
                 }
@@ -786,6 +813,10 @@ public class Game {
                     break;
                 }
             }
+            // 1.0.10: one gravity for every monster that does not fly, run here for awake monsters
+            // and for out-of-range ones above. A monster only counts as standing if the column under
+            // its centre is solid, so it can no longer rest on the tile next door and hang in the air.
+            settle(e, dt);
             // step clock: the walk cycle advances with ground covered, so a blocked or crawling
             // monster does not windmill its legs in place
             e.gait += Math.abs(e.x - ex0) / 10f;
@@ -909,12 +940,13 @@ public class Game {
     // =================================================================
     static class Boss {
         float x, y, vx, vy;
-        int hp = 130, maxHp = 130, phase = 1;
+        int hp = 90, maxHp = 90, phase = 1;
         float t = 0, timer = 2f, flash = 0;
         boolean grounded = true;
         int act = 0;
         int face = -1;
         float atk = 0, lastX = 0, walkT = 0;
+        int pending = -1;      // the attack he is winding up, -1 when none
     }
 
     static class Ent {
@@ -1003,7 +1035,7 @@ public class Game {
         vib(25);
         for (int i = 0; i < 8; i++)
             parts.add(new Part(boss.x + rnd.nextFloat() * 20 - 10, boss.y - 10 - rnd.nextFloat() * 30, rnd.nextFloat() * 120 - 60, -rnd.nextFloat() * 100, 0.5f, Art.BLOOD, 2));
-        if (boss.hp <= 40 && boss.phase < 2) {
+        if (boss.hp <= 30 && boss.phase < 2) {
             boss.phase = 2;
             g.shake = 12;
             sfx(Sound.ROAR);
@@ -1037,33 +1069,39 @@ public class Game {
         float dx = px - b.x;
         if (b.atk > 0) b.atk -= dt;
         b.face = dx >= 0 ? 1 : -1;
-        if (Math.abs(dx) > 26) b.x += (dx > 0 ? 1 : -1) * (b.phase == 2 ? 34 : 22) * dt;
+        if (b.atk <= 0 && Math.abs(dx) > 26) b.x += (dx > 0 ? 1 : -1) * (b.phase == 2 ? 28 : 18) * dt;
         b.x = Math.max(lv.arenaX + 30, Math.min(lv.widthPx() - 30, b.x));
-        if (b.timer <= 0) {
-            b.atk = 0.55f;
-            b.timer = b.phase == 2 ? 1.5f : 2.2f;
-            int pick = rnd.nextInt(b.phase == 2 ? 4 : 3);
+        // 1.0.10: a real wind-up. The attack used to fire on the same frame the timer ran out, so
+        // there was nothing to react to; now he stops, holds the attack pose for 0.45 s and only then
+        // strikes, and he attacks less often.
+        if (b.pending >= 0 && b.atk <= 0.35f) {
+            int pick = b.pending;
+            b.pending = -1;
             if (pick == 0) { // sandstorm fan
-                for (int k = -2; k <= 2; k++)
-                    shots.add(new Shot(b.x, b.y - 26, k * 46, -40, 1, 1));
+                for (int k = -1; k <= 1; k++)                    // 3 orbs, not 5: the fan had no gap to stand in
+                    shots.add(new Shot(b.x, b.y - 26, k * 52, -40, 1, 1));
                 sfx(Sound.SHOT);
                 b.act = 1;
             } else if (pick == 1) { // slam shockwave
-                shots.add(new Shot(b.x - 10, b.y - 4, -150, 0, 2, 1));
-                shots.add(new Shot(b.x + 10, b.y - 4, 150, 0, 2, 1));
+                shots.add(new Shot(b.x - 10, b.y - 4, -120, 0, 2, 1));
+                shots.add(new Shot(b.x + 10, b.y - 4, 120, 0, 2, 1));
                 g.shake = 10;
                 sfx(Sound.BOSS_HIT);
                 b.act = 2;
             } else if (pick == 2) { // summon jackals
-                addEnt(4, b.x - 34, b.y);
-                addEnt(4, b.x + 34, b.y);
+                addEnt(4, b.x + (dx > 0 ? -34 : 34), b.y);   // one jackal, on his far side
                 sfx(Sound.ROAR);
                 b.act = 3;
             } else { // dash
-                b.x += (dx > 0 ? 1 : -1) * 60;
+                b.x += (dx > 0 ? 1 : -1) * 40;
                 b.act = 4;
                 g.shake = 6;
             }
+        }
+        if (b.timer <= 0 && b.pending < 0 && b.atk <= 0) {
+            b.atk = 0.80f;                                  // 0.45 s of tell, then the strike
+            b.timer = b.phase == 2 ? 2.2f : 2.9f;            // and he swings less often
+            b.pending = rnd.nextInt(b.phase == 2 ? 4 : 3);
         }
         if (invuln <= 0 && Math.abs(b.x - px) < 20 && Math.abs((b.y - 20) - (py - 8)) < 26) hurt(1, false);
     }
@@ -1315,9 +1353,25 @@ public class Game {
                         if (((c * 7) % 5) == 0) g.rect(x + 2, y + 1, 2, 1, Px.mul(base, 1.1f));
                     }
                 } else if (t == Level.PLAT) {
-                    g.rect(x, y, 16, 5, Px.mul(stone, 1.1f));
-                    g.rect(x, y + 5, 16, 2, Px.mul(stone, 0.6f));
-                    g.rect(x + 2, y + 2, 3, 1, Px.mul(stone, 1.3f));
+                    // 1.0.10: the one-way ledge is a stone slab, not a flat grey bar. It used to be
+                    // three plain fills with no texture at all, which read on a phone as an untextured
+                    // grey rectangle floating in the air. Now it has the same lit top lip, brick body
+                    // and dark underside as the solid blocks around it, so it reads as built stone.
+                    int pb = Px.mul(stone, 0.96f);
+                    g.rect(x, y, 16, 16, pb);                                 // the slab is a whole tile tall
+                    g.rect(x, y, 16, 2, Px.mul(stone, 1.52f));                // sunlit top lip
+                    g.rect(x, y + 2, 16, 1, Px.mul(stone, 1.16f));            // lip shadow line
+                    g.rect(x, y + 12, 16, 3, Px.mul(stone, 0.60f));           // shadowed underside
+                    g.rect(x, y + 15, 16, 1, Px.mul(stone, 0.42f));           // dark bottom edge
+                    g.rect(x, y + 16, 16, 1, 0x50000000);                     // cast shadow in the air below
+                    if (((c + r) & 1) == 0) {                                 // brick seam, like the ground
+                        g.rect(x + 7, y + 4, 1, 8, Px.mul(stone, 0.74f));
+                        g.rect(x + 3, y + 9, 10, 1, Px.mul(stone, 0.74f));
+                    } else {
+                        g.rect(x + 3, y + 4, 10, 1, Px.mul(stone, 0.74f));
+                        g.rect(x + 11, y + 5, 1, 7, Px.mul(stone, 0.74f));
+                    }
+                    if (((c * 5) % 7) == 0) g.rect(x + 2, y + 3, 3, 1, Px.mul(stone, 1.34f));   // chipped edge
                 } else if (t == Level.SPIKE) {
                     for (int k = 0; k < 4; k++) {
                         g.rect(x + k * 4, y + 10, 3, 6, Art.GREY_L);
