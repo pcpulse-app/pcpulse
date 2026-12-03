@@ -33,7 +33,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.7";
+    static final String VERSION = "1.0.8";
     final Handler ui = new Handler(Looper.getMainLooper());
     Game game;
     GameView view;
@@ -160,6 +160,10 @@ public class MainActivity extends Activity {
                 catch (Exception ignored) {}
             }
             Art.setBackgrounds(bg);
+            try { Art.setMenuBg(android.graphics.BitmapFactory.decodeStream(getAssets().open("menu_bg.png"), null, o)); }
+            catch (Exception e) { Art.setMenuBg(null); }
+            try { Art.setGate(android.graphics.BitmapFactory.decodeStream(getAssets().open("gate.png"), null, o)); }
+            catch (Exception e) { Art.setGate(null); }
         } catch (Exception ignored) {}
         try {
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
