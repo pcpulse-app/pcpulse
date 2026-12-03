@@ -101,17 +101,17 @@ public class Net implements Ui.Backend {
         cancel();
         worker = new Thread(() -> {
             try {
-                l.progress("بنقرا إعدادات الشبكة…", 0.02f);
+                l.progress("Reading network settings…", 0.02f);
                 int[] on = ownNet();
-                if (on == null) { l.error("مش متصل بشبكة واي فاي"); return; }
+                if (on == null) { l.error("Not connected to Wi-Fi"); return; }
                 String ownIp = NetCore.ip(on[0]);
                 String gate = gatewayIp();
                 List<String> hosts = NetCore.subnetHosts(on[0], on[1]);
-                l.progress("بننادي على كل الأجهزة…", 0.08f);
+                l.progress("Calling every device…", 0.08f);
 
                 NetCore.udpBlast(hosts);
                 sleep(900);
-                l.progress("بنقرا جدول الشبكة…", 0.35f);
+                l.progress("Reading the network table…", 0.35f);
                 Map<String, String> arp = NetCore.parseArp(or(NetCore.readArpFile()));
 
                 // second round for stragglers, only if the first found little
@@ -120,11 +120,33 @@ public class Net implements Ui.Backend {
                     sleep(900);
                     arp = NetCore.parseArp(or(NetCore.readArpFile()));
                 }
-                l.progress("بنجيب الأسماء والتفاصيل…", 0.6f);
+                l.progress("Looking for devices…", 0.45f);
 
+                // ARP can be unreadable on Android 10+; probe every host directly instead
                 final Map<String, String> fArp = arp;
-                final ArrayList<String> ips = new ArrayList<String>(fArp.keySet());
-                if (!ips.contains(ownIp)) ips.add(ownIp);
+                final java.util.List<String> all = hosts;
+                final java.util.Set<String> live = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<String>());
+                for (String ip : fArp.keySet()) live.add(ip);
+                final java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
+                final java.util.concurrent.atomic.AtomicInteger pi = new java.util.concurrent.atomic.AtomicInteger();
+                ArrayList<Thread> pts = new ArrayList<Thread>();
+                for (int t = 0; t < 48; t++) {
+                    Thread th = new Thread(() -> {
+                        int i;
+                        while ((i = pi.getAndIncrement()) < all.size()) {
+                            String ip = all.get(i);
+                            if (!fArp.containsKey(ip) && probe(ip)) live.add(ip);
+                            int n = done.incrementAndGet();
+                            if (n % 16 == 0) l.progress("Looking for devices…", 0.45f + 0.3f * n / all.size());
+                        }
+                    });
+                    th.start(); pts.add(th);
+                }
+                for (Thread th : pts) th.join();
+                live.add(ownIp);
+
+                l.progress("Getting names and details…", 0.8f);
+                final ArrayList<String> ips = new ArrayList<String>(live);
                 final java.util.concurrent.atomic.AtomicInteger idx = new java.util.concurrent.atomic.AtomicInteger();
                 final ArrayList<Ui.Dev> sync = new ArrayList<Ui.Dev>();
                 ArrayList<Thread> ts = new ArrayList<Thread>();
@@ -138,11 +160,11 @@ public class Net implements Ui.Backend {
                             d.mac = fArp.get(ip);
                             d.host = NetCore.hostname(ip);
                             d.vendor = NetCore.vendor(d.mac);
-                            if (d.vendor == null && d.mac != null && NetCore.locallyAdministered(d.mac)) d.vendor = "عنوان عشوائي (Private)";
+                            if (d.vendor == null && d.mac != null && NetCore.locallyAdministered(d.mac)) d.vendor = "Private address";
                             d.self = ip.equals(ownIp);
                             d.gate = gate != null && ip.equals(gate);
-                            d.cat = d.gate ? NetCore.CAT_ROUTER : NetCore.guessCat(d.vendor, d.host);
-                            d.type = d.gate ? "الراوتر" : (d.self ? "جهازك" : NetCore.typeName(d.cat, d.vendor, d.host));
+                            d.cat = d.gate ? NetCore.CAT_ROUTER : (d.self ? NetCore.CAT_PHONE : NetCore.guessCat(d.vendor, d.host));
+                            d.type = d.gate ? "Router" : (d.self ? "Your device" : NetCore.typeName(d.cat, d.vendor, d.host));
                             synchronized (sync) { sync.add(d); }
                         }
                     });
@@ -159,7 +181,7 @@ public class Net implements Ui.Backend {
                 l.progress("", 1f);
                 l.done(devs);
             } catch (Exception e) {
-                l.error("حصلت مشكلة أثناء الفحص");
+                l.error("Something went wrong during the scan");
             }
         }, "scan");
         worker.start();
@@ -169,6 +191,26 @@ public class Net implements Ui.Backend {
         Thread t = worker;
         if (t != null) t.interrupt();
         worker = null;
+    }
+
+    static final int[] PORTS = {80, 443, 22, 445, 62078, 5555, 8080, 53, 9100};
+
+    /** a host counts as present if it answers ping or any common service port */
+    static boolean probe(String ip) {
+        if (NetCore.ping(ip, 350)) return true;
+        for (int port : PORTS) {
+            java.net.Socket s = new java.net.Socket();
+            try {
+                s.connect(new java.net.InetSocketAddress(ip, port), 220);
+                return true;
+            } catch (java.net.ConnectException e) {
+                return true;   // refused = the host answered
+            } catch (Exception ignored) {
+            } finally {
+                try { s.close(); } catch (Exception ignored) {}
+            }
+        }
+        return false;
     }
 
     static String or(String s) { return s == null ? "" : s; }
