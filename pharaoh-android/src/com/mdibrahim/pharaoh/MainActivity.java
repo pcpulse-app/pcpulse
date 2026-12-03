@@ -33,7 +33,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.0.1";
     final Handler ui = new Handler(Looper.getMainLooper());
     Game game;
     GameView view;
@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
 
             public void music(boolean on) {
                 try {
-                    if (on) {
+                    if (on && Sound.loop.length > 0) {
                         Sound.build();
                         if (musTrack == null) {
                             musTrack = new AudioTrack.Builder()
