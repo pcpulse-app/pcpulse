@@ -94,8 +94,12 @@ public class Level {
         L.theme = index;
         L.seed = 1000 + index * 7919;
         Random rnd = new Random(L.seed);
-        int base = 520 + index * 70;
-        L.cols = base + rnd.nextInt(40);
+        // 1.0.8: one level is about a minute, not three. The player runs at a measured 104 px/s,
+        // so the length is solved from the target time: pure running 41s on level 1 rising to 53s
+        // on level 10. A normal player adds ~10% for jumps and fights, which keeps every level
+        // inside the 45-60s window without guessing.
+        float targetSec = 41f + 12f * index / 9f;
+        L.cols = 8 + Math.round(targetSec * 104f / TILE) + rnd.nextInt(10);
         L.t = new byte[L.cols * ROWS];
 
         int ground = 15;
@@ -284,6 +288,13 @@ public class Level {
         }
         L.placeTorches();
 
+        // ---- 1.0.8: the two hearts and the papyrus are per-level promises, so put back any that
+        // the safety passes dropped (a heart could land on a pit or a spike and be removed) ----
+        int heartsNow = 0, papsNow = 0;
+        for (int[] it : L.items) { if (it[0] == 2) heartsNow++; else if (it[0] == 3) papsNow++; }
+        for (int k = heartsNow; k < 2; k++) if (!L.placePickup(2)) break;
+        if (papsNow == 0) L.placePickup(3);
+
         // ---- final pass: no coin may overlap anything (tiles, decor, enemies, door, chest, other pickups) ----
         for (int pass = 0; pass < 3; pass++)
             for (int i = L.items.size() - 1; i >= 0; i--) {
@@ -294,6 +305,25 @@ public class Level {
                 if (coinProblem(L, it) != null) L.items.remove(i);
             }
         return L;
+    }
+
+    /** put a pickup on the first flat, walkable column nearest the middle of the level */
+    boolean placePickup(int kind) {
+        int mid = cols / 2;
+        for (int d = 0; d < cols; d++) {
+            for (int s = 0; s <= 1; s++) {
+                int c = s == 0 ? mid + d : mid - d;
+                if (c < 30 || c > cols - 40) continue;
+                int sr = surfaceRow(c);
+                if (sr < 4 || at(c, sr) == SPIKE) continue;
+                int r = sr - 1;                     // the empty row the player stands in
+                if (at(c, r) != EMPTY || at(c, r - 1) != EMPTY) continue;
+                if (surfaceRow(c - 1) != sr || surfaceRow(c + 1) != sr) continue;
+                items.add(new int[]{kind, c * TILE + 4, (r + 1) * TILE - 6});
+                return true;
+            }
+        }
+        return false;
     }
 
     /** every torch stands on the ground line under its own column; when that column is a pit, a spike, a
@@ -317,7 +347,7 @@ public class Level {
         if (at(c, sr - 1) != EMPTY || at(c, sr - 2) != EMPTY) return false;      // no headroom, or a wall/platform there
         if (surfaceRow(c - 1) != sr || surfaceRow(c + 1) != sr) return false;    // flat ground, never a ledge edge
         float x = c * TILE + TILE / 2f, y = sr * TILE;
-        if (ov(x - 8, y - 18, x + 8, y, exitX - 42, exitY - 8, exitX + 26, exitY + 72)) return false;
+        if (ov(x - 8, y - 18, x + 8, y, exitX - 90, exitY - 36, exitX + 66, exitY + 66)) return false;
         for (int[] d : decor)
             if (ov(x - 8, y - 18, x + 8, y, d[1] - 10, d[2] - 46, d[1] + 20, d[2])) return false;
         for (int[] e : enemies)
@@ -354,7 +384,7 @@ public class Level {
         }
         for (int[] e : L.enemies)
             if (ov(x0, y0, x1, y1, e[1] - 16, e[2] - 40, e[1] + 16, e[2] + 4)) return "enemy";
-        if (ov(x0, y0, x1, y1, L.exitX - 42, L.exitY - 8, L.exitX + 26, L.exitY + 72)) return "exit/chest";
+        if (ov(x0, y0, x1, y1, L.exitX - 90, L.exitY - 36, L.exitX + 66, L.exitY + 66)) return "exit/chest";
         for (int[] o : L.items)
             if (o != it && o[0] != it[0] && ov(x0, y0, x1, y1, o[1] - 8, o[2] - 12, o[1] + 8, o[2] + 8)) return "pickup";
         int col = it[1] / TILE, row = it[2] / TILE, drop = -1;
