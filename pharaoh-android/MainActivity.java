@@ -33,7 +33,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.3";
+    static final String VERSION = "1.0.4";
     final Handler ui = new Handler(Looper.getMainLooper());
     Game game;
     GameView view;
