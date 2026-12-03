@@ -35,6 +35,10 @@ public class Ui {
 
     public void setFonts(Typeface body, Typeface bodyBold, Typeface kufi, Typeface kufiReg, Typeface display) {
         g.naskh = body; g.naskhBold = bodyBold; g.kufi = kufi; g.kufiReg = kufiReg; g.amiri = display;
+        // set the paints now too: restore() wraps text before the first frame does
+        g.txt.setTypeface(body == null ? Typeface.DEFAULT : body);
+        g.txtK.setTypeface(kufi == null ? Typeface.DEFAULT_BOLD : kufi);
+        g.txtA.setTypeface(display == null ? Typeface.DEFAULT : display);
     }
 
     public void resize(int w, int h) { W = w; H = h; }
