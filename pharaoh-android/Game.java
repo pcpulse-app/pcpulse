@@ -182,7 +182,10 @@ public class Game {
         px = 3 * Level.TILE;
         py = 15 * Level.TILE;
         g.zoom = 2f;   // the camera math below must not depend on render() having run first
-        camY = Math.max(0, py - (Px.VH / g.zoom) * 0.60f);
+        // snap the camera exactly where updatePlay will hold it, so the level does not slide open
+        float vh0 = Px.VH / g.zoom;
+        float mxy0 = lv.heightPx() - vh0;
+        camY = Math.max(0, Math.min(mxy0, py - vh0 * 0.60f));
         safeX = px;
         safeY = py;
         pvx = 0;
@@ -198,7 +201,28 @@ public class Game {
     // =================================================================
     // update
     // =================================================================
-    public void update(float dt) {
+    // Fixed timestep. The physics used to run on whatever dt the device produced, so a 90 Hz or
+    // jittery display integrated gravity a different number of times per second and the jump height,
+    // landing snap and camera smoothing all drifted with the frame rate. Now the simulation always
+    // advances in exact 1/120 s steps no matter what the display does.
+    static final float STEP = 1f / 120f;
+    float acc = 0;
+    int stepsRun = 0;
+
+    public void update(float realDt) {
+        if (realDt < 0) realDt = 0;
+        if (realDt > 0.20f) realDt = 0.20f;      // a long stall must not teleport the world
+        acc += realDt;
+        int guard = 0;
+        while (acc >= STEP && guard++ < 12) {
+            step(STEP);
+            stepsRun++;
+            acc -= STEP;
+        }
+        if (acc > STEP * 12) acc = 0;            // drop the backlog instead of spiralling
+    }
+
+    void step(float dt) {
         if (dt > 0.05f) dt = 0.05f;
         time += dt;
         if (g.shake > 0) g.shake = Math.max(0, g.shake - dt * 30);
@@ -269,6 +293,12 @@ public class Game {
     }
 
     // ---------------- player ----------------
+    /** jump feel: clears 3.5 tiles, and a jump is never lost to a single unlucky frame */
+    static final float JUMP_V = -340f;
+    static final float COYOTE = 0.10f;
+    static final float JUMP_BUF = 0.12f;
+    float coyote = 0, jumpBuf = 0;
+
     void updatePlayer(float dt) {
         float speed = 104;
         boolean left = btn[0], right = btn[1];
@@ -277,9 +307,15 @@ public class Game {
         pvx = ax * speed;
         if (ax != 0) faceRight = ax > 0;
 
-        if (btn[2] && onGround && atkT <= 0.1f) {
-            pvy = -292;
+        if (btn[2]) jumpBuf = JUMP_BUF;
+        else if (jumpBuf > 0) jumpBuf -= dt;
+        if (onGround) coyote = COYOTE;
+        else if (coyote > 0) coyote -= dt;
+        if (jumpBuf > 0 && coyote > 0 && atkT <= 0.1f) {
+            pvy = JUMP_V;
             onGround = false;
+            coyote = 0;
+            jumpBuf = 0;
             sfx(Sound.JUMP);
             for (int i = 0; i < 5; i++) puff(px, py, Art.SAND);
         }
@@ -333,10 +369,10 @@ public class Game {
 
     void moveX(float dx) {
         float nx = px + dx;
-        if (!lv.boxHits(nx - 5, py - 15, 10, 15)) px = nx;
+        if (!lv.boxHitsNoPlat(nx - 5, py - 15, 10, 15)) px = nx;
         else {
             // try a small step up (stair assist)
-            if (onGround && !lv.boxHits(nx - 5, py - 15 - 6, 10, 15)) {
+            if (onGround && !lv.boxHitsNoPlat(nx - 5, py - 15 - 6, 10, 15)) {
                 px = nx;
                 py -= 6;
             } else {
@@ -347,9 +383,32 @@ public class Game {
         if (px > lv.widthPx() - 6) px = lv.widthPx() - 6;
     }
 
+    static boolean DBG = false;
+
     void moveY(float dy) {
         float ny = py + dy;
-        if (!lv.boxHits(px - 5, ny - 15, 10, 15)) {
+        if (DBG) System.out.println("   moveY in py=" + py + " dy=" + dy + " probe=" + lv.boxHits(px - 5, py, 10, 2)
+                + " bodyHit=" + lv.boxHits(px - 5, ny - 15, 10, 15));
+        // resting probe: the feet sit exactly on the surface, so gravity must not push the player
+        // a fraction of a pixel into the floor and back every frame (that flipped onGround and made
+        // the hero flicker between the idle and falling sprite, which is what looked like shaking)
+        if (dy > 0) {
+            int feetRow = (int) Math.floor(py / Level.TILE);
+            int hit = lv.firstSolidRow(px - 5, 10, feetRow, feetRow + 1);
+            // snap to the top of the tile that is actually there. Snapping to the top of the row the
+            // feet happen to be in teleported the player 15px up off every floating platform, so he
+            // bounced there forever instead of standing on it.
+            if (hit >= 0 && hit * Level.TILE - py <= 2f) {
+                py = hit * Level.TILE;
+                pvy = 0;
+                onGround = true;
+                return;
+            }
+        }
+        // rising: floating platforms are one-way, so they must not block the head
+        boolean blocked = dy < 0 ? lv.boxHitsNoPlat(px - 5, ny - 15, 10, 15)
+                                 : lv.boxHits(px - 5, ny - 15, 10, 15);
+        if (!blocked) {
             py = ny;
             if (dy > 0) onGround = false;
         } else {
@@ -362,10 +421,14 @@ public class Game {
                 py = (float) (Math.floor((py + dy) / Level.TILE) * Level.TILE);
                 onGround = true;
             } else {
-                py = (float) (Math.floor(py / Level.TILE) * Level.TILE + Level.TILE + 15);
+                // head hit a ceiling while rising: just stop. The old code recomputed the feet from the
+                // player's own row, which shoved him 31px DOWN, through the floor and into the earth below
+                // it (he then fell out of the level). Standing under a floating platform was enough to do it.
+                pvy = 0;
             }
             pvy = 0;
         }
+        if (DBG) System.out.println("   moveY out py=" + py + " gnd=" + onGround);
         if (onGround && !lv.boxHits(px - 5, py + 1, 10, 2)) {
             // walked off a ledge
             onGround = false;
