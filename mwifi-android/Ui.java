@@ -16,8 +16,17 @@ public class Ui {
     }
 
     public static class Own { public String ip, gate, ssid; public int rssi = -127, link = 0; }
+    static String titleOf(Dev d) {
+        if (d.self) return "Your device";
+        if (d.gate) return "Router";
+        if (d.model != null) return d.model;
+        if (d.vendor != null) return d.vendor;
+        if (d.host != null) return d.host;
+        return "Unknown device";
+    }
+
     public static class Dev {
-        public String ip, mac, vendor, host, type;
+        public String ip, mac, vendor, host, model, type;
         public boolean self, gate;
         public int cat;
     }
@@ -261,7 +270,7 @@ public class Ui {
         float hy = listHeadY() + sy;
         int n = devs.size();
         TF(n == 0 ? "No devices found" : "Devices on network: " + n, MARGIN, hy + 16, 16, Px.VW - 2 * MARGIN, INK);
-        T("Type and brand are guessed from the device address", MARGIN, hy + 34, 11, GRAY);
+        T("Type, brand and model are guesses, not read from the device", MARGIN, hy + 34, 11, GRAY);
         float y = listY() + sy;
         for (int i = 0; i < n; i++) {
             Dev d = devs.get(i);
@@ -273,9 +282,9 @@ public class Ui {
             drawDevIcon(MARGIN + 15 + 15, ry + (ROW - 8) / 2f, d);
             float tx = MARGIN + 15 + 38;
             float maxW = Px.VW - tx - MARGIN - 12;
-            String title = d.self ? "Your device" : (d.gate ? "Router" : (d.vendor != null ? d.vendor : (d.host != null ? d.host : "Unknown device")));
+            String title = titleOf(d);
             TF(title, tx, ry + 24, 15, maxW, INK);
-            TF(d.type, tx, ry + 41, 12, maxW, GRAY);
+            TF(d.self && d.model != null ? d.model : (d.gate ? "Your router" : d.type), tx, ry + 41, 12, maxW, GRAY);
             TR(d.ip, Px.VW - MARGIN - 12, ry + 56, 11.5f, INK);
         }
     }
@@ -337,10 +346,11 @@ public class Ui {
     void drawSheetInfo(float y, float ph) {
         Dev d = sel;
         float lx = MARGIN + 6;
-        String title = d.self ? "Your device" : (d.gate ? "Router" : (d.vendor != null ? d.vendor : "Unknown device"));
+        String title = titleOf(d);
         TF(title, lx, y + 6, 19, Px.VW - 2 * MARGIN - 12, INK);
         y += 26;
         y = field(lx, y, "Type (guess)", d.type);
+        if (d.model != null) y = field(lx, y, "Model (guess)", d.model);
         y = field(lx, y, "Brand", d.vendor != null ? d.vendor : "Unknown");
         y = field(lx, y, "IP address", d.ip);
         y = field(lx, y, "MAC address", d.mac != null ? d.mac : "Not available");
