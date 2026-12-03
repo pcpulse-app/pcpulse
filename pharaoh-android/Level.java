@@ -172,6 +172,38 @@ public class Level {
             lastTop = curTop;
         }
 
+        // ---- post-pass: floating platforms are solid now, so a platform must never sit over the
+        // run-up or the landing of a pit, step or spike notch: 16px of headroom under a platform
+        // leaves no jump, and a pit at the platform's edge would be an unjumpable life-trap.
+        // Trim platform tiles at the ledge column and its neighbours (the takeoff and landing spots),
+        // and drop the coins they carried.
+        boolean[] edge = new boolean[L.cols];
+        for (int c2 = 1; c2 < L.cols; c2++) {
+            int a = L.surfaceRow(c2 - 1), b = L.surfaceRow(c2);
+            boolean sa = a >= 0 && L.at(c2 - 1, a) != SPIKE, sb = b >= 0 && L.at(c2, b) != SPIKE;
+            if (a != b || !sa || !sb) edge[c2] = true;
+        }
+        ArrayList<int[]> trimmed = new ArrayList<int[]>();
+        for (int c2 = 0; c2 < L.cols; c2++) {
+            if (!edge[c2]) continue;
+            for (int q = c2 - 1; q <= c2 + 1; q++) {
+                if (q < 0 || q >= L.cols) continue;
+                for (int r = 0; r < ROWS; r++)
+                    if (L.at(q, r) == PLAT) { L.set(q, r, EMPTY); trimmed.add(new int[]{q, r}); }
+            }
+        }
+        for (int[] tr : trimmed)
+            for (int i = L.items.size() - 1; i >= 0; i--) {
+                int[] it = L.items.get(i);
+                if (it[0] != 0 || it[1] / TILE != tr[0]) continue;
+                if (it[2] < tr[1] * TILE - 10 || it[2] > tr[1] * TILE - 2) continue;
+                // the platform under this coin is gone: drop the coin to the ground below it if that
+                // spot is walkable, so the level keeps its coins instead of losing them
+                int sr = L.surfaceRow(tr[0]);
+                if (sr >= 0 && L.at(tr[0], sr) != SPIKE) it[2] = sr * TILE - 6;
+                else L.items.remove(i);
+            }
+
         // ---- enemies ----
         int count = 7 + index;
         int placed = 0, tries = 0;
@@ -234,9 +266,6 @@ public class Level {
             if (L.at(i, r) != EMPTY) continue;
             L.decor.add(new int[]{kind, i * TILE, (r + 1) * TILE, 1 + rnd.nextInt(2)});
         }
-        for (int i = 8; i < L.cols - 8; i += 9) {
-            L.decor.add(new int[]{6, i * TILE + 4, (ground - 5) * TILE, 1}); // torch on the wall
-        }
 
         // ---- exit ----
         int ex = L.cols - 8;
@@ -253,6 +282,8 @@ public class Level {
                 }
             }
         }
+        L.placeTorches();
+
         // ---- final pass: no coin may overlap anything (tiles, decor, enemies, door, chest, other pickups) ----
         for (int pass = 0; pass < 3; pass++)
             for (int i = L.items.size() - 1; i >= 0; i--) {
@@ -263,6 +294,35 @@ public class Level {
                 if (coinProblem(L, it) != null) L.items.remove(i);
             }
         return L;
+    }
+
+    /** every torch stands on the ground line under its own column; when that column is a pit, a spike, a
+     *  step edge, the exit or an enemy, it slides to the nearest column that has clear flat ground. */
+    private void placeTorches() {
+        for (int i = 8; i < cols - 8; i += 9) {
+            int pick = -1;
+            for (int d = 0; d <= 8 && pick < 0; d++) {
+                if (torchFits(i + d)) pick = i + d;
+                else if (d > 0 && torchFits(i - d)) pick = i - d;
+            }
+            if (pick < 0) continue; // no clear ground anywhere near: drop it rather than float it
+            decor.add(new int[]{6, pick * TILE + TILE / 2, surfaceRow(pick) * TILE, 1});
+        }
+    }
+
+    private boolean torchFits(int c) {
+        if (c < 4 || c >= cols - 4) return false;
+        int sr = surfaceRow(c);
+        if (sr < 1 || sr >= ROWS) return false;                                  // pit or spike: no ground
+        if (at(c, sr - 1) != EMPTY || at(c, sr - 2) != EMPTY) return false;      // no headroom, or a wall/platform there
+        if (surfaceRow(c - 1) != sr || surfaceRow(c + 1) != sr) return false;    // flat ground, never a ledge edge
+        float x = c * TILE + TILE / 2f, y = sr * TILE;
+        if (ov(x - 8, y - 18, x + 8, y, exitX - 42, exitY - 8, exitX + 26, exitY + 72)) return false;
+        for (int[] d : decor)
+            if (ov(x - 8, y - 18, x + 8, y, d[1] - 10, d[2] - 46, d[1] + 20, d[2])) return false;
+        for (int[] e : enemies)
+            if (ov(x - 8, y - 18, x + 8, y, e[1] - 16, e[2] - 40, e[1] + 16, e[2] + 4)) return false;
+        return true;
     }
 
     private static boolean ov(float ax0, float ay0, float ax1, float ay1, float bx0, float by0, float bx1, float by1) {
@@ -286,9 +346,9 @@ public class Level {
                 case 0: if (ov(x0, y0, x1, y1, dx - 3, dy - 22, dx + 16, dy)) return "jar"; break;
                 case 1: if (ov(x0, y0, x1, y1, dx - 3, dy - 46, dx + 20, dy)) return "sarcophagus"; break;
                 case 2: if (ov(x0, y0, x1, y1, dx - 10, dy - 46, dx + 18, dy)) return "column"; break;
-                case 3: if (ov(x0, y0, x1, y1, dx - 3, dy - 10, dx + 16, dy)) return "rock"; break;
-                case 4: if (ov(x0, y0, x1, y1, dx - 3, dy - 14, dx + 22, dy)) return "rock"; break;
-                case 6: if (ov(x0, y0, x1, y1, dx - 6, dy - 4, dx + 12, dy + 20)) return "torch"; break;
+                case 3: if (ov(x0, y0, x1, y1, dx - 1, dy - 9, dx + 15, dy)) return "treasure"; break;
+                case 4: if (ov(x0, y0, x1, y1, dx - 1, dy - 13, dx + 21, dy)) return "treasure"; break;
+                case 6: if (ov(x0, y0, x1, y1, dx - 8, dy - 16, dx + 8, dy)) return "torch"; break;
                 default: break;
             }
         }
@@ -316,6 +376,24 @@ public class Level {
             case 7: return 0xFF7E3E3E;
             case 8: return 0xFF33415C;
             default: return 0xFFC9A46A;
+        }
+    }
+
+    /** floor colour: each level's ground takes its own backdrop palette, lifted just enough to
+     *  separate the walkable surface from the wall behind it. */
+    public static int ground(int theme) {
+        switch (theme) {
+            case 0: return 0xFF4E5872;   // level 1: cold blue hall
+            case 1: return 0xFF9A6A34;   // level 2: golden wall
+            case 2: return 0xFF8E6234;   // level 3: pale hieroglyph wall
+            case 3: return 0xFF96603A;   // level 4: warm sphinx hall
+            case 4: return 0xFF77604A;   // level 5: grey-brown door
+            case 5: return 0xFF96602F;   // level 6
+            case 6: return 0xFF9A6032;   // level 7
+            case 7: return 0xFF9C6E33;   // level 8
+            case 8: return 0xFF6E4A30;   // level 9: darkest hall
+            case 9: return 0xFFB07A34;   // level 10: bright amber door
+            default: return 0xFF9A6A34;
         }
     }
 
