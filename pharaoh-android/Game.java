@@ -50,7 +50,7 @@ public class Game {
     // ---------------- player ----------------
     float px, py, pvx, pvy;
     boolean onGround, faceRight = true;
-    int hearts = 3, maxHearts = 3;
+    int hearts = 5, maxHearts = 5;
     int pose = 0;
     float animT = 0;
     float atkCd = 0, atkT = 0, combo = 0, comboT = 0;
@@ -71,6 +71,8 @@ public class Game {
     final ArrayList<Shot> shots = new ArrayList<Shot>();
     Boss boss;
     boolean bossDead = false;
+    Boss bossBody;
+    float bossDieT = 0;
     float levelTime = 0;
     float winT = 0;
     float deadT = 0;
@@ -171,11 +173,13 @@ public class Game {
         shots.clear();
         boss = null;
         bossDead = false;
+        bossBody = null;
+        bossDieT = 0;
         runCoins = 0;
         runJewels = 0;
         levelHadPap = false;
-        hearts = 3;
-        maxHearts = 3;
+        hearts = 5;
+        maxHearts = 5;
         hasKhopesh = idx > 0;
         for (int[] e : lv.enemies) addEnt(e[0], e[1], e[2]);
         for (int[] it : lv.items) picks.add(new Pick(it[0], it[1], it[2]));
@@ -264,6 +268,11 @@ public class Game {
         updatePlayer(dt);
         updateEnts(dt);
         updateBoss(dt);
+        if (bossDieT > 0) {
+            bossDieT -= dt;
+            invuln = Math.max(invuln, 0.5f);
+            if (bossDieT <= 0) { state = ENDING; endPanel = 0; endT = 0; }
+        }
         updateShots(dt);
         updatePicks(dt);
         updateParts(dt);
@@ -443,14 +452,14 @@ public class Game {
         int dmg = combo == 2 ? 4 : 2;
         boolean any = false;
         for (Ent e : ents) {
-            if (e.dead) continue;
+            if (e.dead || e.dying > 0) continue;
             if (hx < e.x + e.w / 2 && hx + hw > e.x - e.w / 2 && hy < e.y && hy + hh > e.y - e.h) {
                 hurtEnt(e, dmg, faceRight ? 1 : -1);
                 any = true;
             }
         }
         if (boss != null && !bossDead) {
-            if (hx < boss.x + 17 && hx + hw > boss.x - 17 && hy < boss.y && hy + hh > boss.y - 40) {
+            if (hx < boss.x + 18 && hx + hw > boss.x - 18 && hy < boss.y && hy + hh > boss.y - 44) {
                 hurtBoss(dmg);
                 any = true;
             }
@@ -520,6 +529,10 @@ public class Game {
         e.x = x;
         e.y = y;
         e.homeX = x;
+        e.homeY = y;
+        if (type == 7) e.variant = rnd.nextInt(4); // 4 canopic jar heads
+        if (type == 0) e.homeY = y - 12;   // scarab hovers a tile above its spawn
+        if (type == 5) e.homeY = y - 24;   // vulture cruises above the ground line
         e.dir = rnd.nextBoolean() ? 1 : -1;
         e.w = 14;
         e.h = 14;
@@ -557,7 +570,10 @@ public class Game {
         e.awake = 3;
         sfx(Sound.HIT);
         if (e.hp <= 0) {
-            e.dead = true;
+            // types with a sprite sheet get a short death pose before removal
+            if (e.type == 0 || e.type == 1 || e.type == 4 || e.type == 13 || e.type == 14) {
+                if (Art.MON != null && e.type < Art.MON.length && Art.MON[e.type] != null) { e.dying = 0.9f; } else e.dead = true;
+            } else e.dead = true;
             for (int i = 0; i < 10; i++)
                 parts.add(new Part(e.x, e.y - 8, (float) (rnd.nextDouble() * 140 - 70), (float) (-rnd.nextDouble() * 120), 0.6f, Art.RED_D, 2));
             if (rnd.nextInt(100) < 55) picks.add(new Pick(0, e.x, e.y - 10));
@@ -570,6 +586,12 @@ public class Game {
         for (int i = ents.size() - 1; i >= 0; i--) {
             Ent e = ents.get(i);
             if (e.dead) { ents.remove(i); continue; }
+            if (e.dying > 0) {
+                e.dying -= dt;
+                e.t += dt;
+                if (e.dying <= 0) ents.remove(i);
+                continue;
+            }
             if (e.flash > 0) e.flash -= dt;
             if (e.awake > 0) e.awake -= dt;
             float distX = px - e.x, distY = (py - 8) - (e.y - e.h / 2);
@@ -579,11 +601,11 @@ public class Game {
             if (!active) continue;
 
             switch (e.type) {
-                case 0: // scarab: patrol
+                case 0: // scarab: flying patrol, hovers over its spawn point
                     e.x += e.dir * 34 * dt;
                     if (e.dir > 0 && lv.boxHits(e.x + 7, e.y - e.h, 2, e.h - 2)) e.dir = -1;
                     if (e.dir < 0 && lv.boxHits(e.x - 9, e.y - e.h, 2, e.h - 2)) e.dir = 1;
-                    if (!lv.solidAt((int) ((e.x + e.dir * 10) / Level.TILE), (int) ((e.y + 2) / Level.TILE))) e.dir = -e.dir;
+                    e.y = e.homeY + (float) Math.sin(e.t * 3) * 4;
                     break;
                 case 1: // mummy: slow chase
                     if (adx < 120) e.dir = distX > 0 ? 1 : -1;
@@ -854,12 +876,15 @@ public class Game {
         float t = 0, timer = 2f, flash = 0;
         boolean grounded = true;
         int act = 0;
+        int face = -1;
+        float atk = 0, lastX = 0, walkT = 0;
     }
 
     static class Ent {
         int type, hp, dir = 1, state = 0;
-        float x, y, w = 14, h = 14, vx, vy, speed = 0, homeX, homeY, t = 0, timer = 1.5f, flash = 0, knock = 0, awake = 0;
+        float x, y, w = 14, h = 14, vx, vy, speed = 0, homeX, homeY, t = 0, timer = 1.5f, flash = 0, knock = 0, awake = 0, dying = 0;
         boolean dead = false, fly = false, burrow = false, onGround = true;
+        int variant = 0;
     }
 
     static class Pick {
@@ -944,7 +969,10 @@ public class Game {
         }
         if (boss.hp <= 0) {
             bossDead = true;
+            bossBody = boss;
+            bossDieT = (Art.BOSS != null) ? 1.8f : 0f;
             boss = null;
+            invuln = 3f;
             flashWhite = 1f;
             g.shake = 14;
             sfx(Sound.ROAR);
@@ -956,9 +984,11 @@ public class Game {
             jewels += 5;
             unlocked = 10;
             save();
-            state = ENDING;
-            endPanel = 0;
-            endT = 0;
+            if (bossDieT <= 0) {
+                state = ENDING;
+                endPanel = 0;
+                endT = 0;
+            }
         }
     }
 
@@ -969,9 +999,12 @@ public class Game {
         if (b.flash > 0) b.flash -= dt;
         b.timer -= dt;
         float dx = px - b.x;
+        if (b.atk > 0) b.atk -= dt;
+        b.face = dx >= 0 ? 1 : -1;
         if (Math.abs(dx) > 26) b.x += (dx > 0 ? 1 : -1) * (b.phase == 2 ? 34 : 22) * dt;
         b.x = Math.max(lv.arenaX + 30, Math.min(lv.widthPx() - 30, b.x));
         if (b.timer <= 0) {
+            b.atk = 0.55f;
             b.timer = b.phase == 2 ? 1.5f : 2.2f;
             int pick = rnd.nextInt(b.phase == 2 ? 4 : 3);
             if (pick == 0) { // sandstorm fan
@@ -1042,12 +1075,25 @@ public class Game {
             float x = d[1], y = d[2];
             if (x < camX - 40 || x > camX + Px.VW + 40) continue;
             switch (d[0]) {
-                case 0: Art.jar(g, x, y - 14, 0xFFB8894E); break;
-                case 1: Art.sarcophagus(g, x, y - 26, 0xFF8A6A46); break;
-                case 2: Art.column(g, x, y - 44, 44, Level.stone(theme)); break;
+                case 0:
+                    if (Art.MON != null && Art.MON.length > 7 && Art.MON[7] != null) {
+                        android.graphics.Bitmap jb = Art.MON[7][((int) (x / Level.TILE)) & 3];
+                        g.spr(jb, x, y - jb.getHeight(), jb.getWidth(), jb.getHeight(), false);
+                    } else Art.jar(g, x, y - 14, 0xFFB8894E);
+                    break;
+                case 1:
+                    if (Art.PROP_SARC != null)
+                        g.spr(Art.PROP_SARC, x, y - Art.PROP_SARC.getHeight(), Art.PROP_SARC.getWidth(), Art.PROP_SARC.getHeight(), false);
+                    else Art.sarcophagus(g, x, y - 26, 0xFF8A6A46);
+                    break;
+                case 2:
+                    if (Art.PROP_PILLAR != null)
+                        g.spr(Art.PROP_PILLAR, x + 6 - Art.PROP_PILLAR.getWidth() / 2, y - Art.PROP_PILLAR.getHeight(), Art.PROP_PILLAR.getWidth(), Art.PROP_PILLAR.getHeight(), false);
+                    else Art.column(g, x, y - 44, 44, Level.stone(theme));
+                    break;
                 case 3: Art.rock(g, x, y - 8, 12, 8, Px.mul(Level.stone(theme), 0.7f)); break;
                 case 4: Art.rock(g, x, y - 12, 18, 12, Px.mul(Level.stone(theme), 0.55f)); break;
-                case 5: Art.jar(g, x, y - 12, 0xFF6D5F8A); break;
+                case 5: break; // removed: the purple jar decor
                 default: Art.torch(g, x, y, time); break;
             }
         }
@@ -1058,6 +1104,8 @@ public class Game {
             g.rect(ex + 2, ey + 2, 12, 60, 0xFF3A2A20);
             for (int i = 0; i < 5; i++) g.rect(ex + 4, ey + 6 + i * 11, 8, 2, Art.GOLD_D);
             g.rectA(ex - 6, ey - 6, 28, 76, Art.GOLD_L, 30 + (int) (Math.sin(time * 3) * 15));
+            if (Art.PROP_CHEST != null)
+                g.spr(Art.PROP_CHEST, ex - 34, ey + 64 - Art.PROP_CHEST.getHeight(), Art.PROP_CHEST.getWidth(), Art.PROP_CHEST.getHeight(), false);
         }
         // picks
         for (Pick p : picks) {
@@ -1077,10 +1125,20 @@ public class Game {
             if (e.type == 9) {
                 g.uiA(0, 0, 0, 0, 0, 0);
             }
-            Art.mon(g, e.type, g.snapX(e.x), g.snapY(e.y), e.w, e.h, e.t, e.dir < 0, e.flash > 0 ? 1 : 0);
+            Art.mon(g, e.type, g.snapX(e.x), g.snapY(e.y), e.w, e.h, e.t, e.dir < 0, e.flash > 0 ? 1 : 0, monPose(e));
         }
         // boss
-        if (boss != null) Art.boss(g, g.snapX(boss.x), g.snapY(boss.y), boss.t, boss.act, boss.flash > 0 ? 1 : 0);
+        if (boss != null) {
+            if (Art.BOSS != null) {
+                int bi;
+                if (boss.atk > 0) bi = boss.face > 0 ? 5 : 4;
+                else if (Math.abs(px - boss.x) > 26) bi = ((int) (boss.t * 5) & 1) == 0 ? (boss.face > 0 ? 3 : 2) : (boss.face > 0 ? 0 : 1);
+                else bi = boss.face > 0 ? 0 : 1;
+                Art.bossSpr(g, g.snapX(boss.x), g.snapY(boss.y), bi, boss.flash > 0);
+            } else Art.boss(g, g.snapX(boss.x), g.snapY(boss.y), boss.t, boss.act, boss.flash > 0 ? 1 : 0);
+        } else if (bossBody != null && Art.BOSS != null) {
+            Art.bossSpr(g, g.snapX(bossBody.x), g.snapY(bossBody.y), 6, bossDieT > 1.6f);
+        }
         // shots
         for (Shot s : shots) {
             if (s.kind == 1) { g.rect(s.x - 2, s.y - 2, 4, 4, Art.CYAN); g.rectA(s.x - 5, s.y - 5, 10, 10, Art.CYAN, 90); }
@@ -1100,8 +1158,29 @@ public class Game {
         for (Text t : texts) g.textShadowC(t.s, (t.x - camX) * g.zoom, t.y * g.zoom, t.col, 0xFF120C10, 9);
     }
 
+    /** pose index for sprite monsters: 0 idle, 1 walk, 2 attack, 3 dead */
+    int monPose(Ent e) {
+        if (e.dying > 0) return 3;
+        switch (e.type) {
+            case 0: return 0;                              // scarab: always the fly pose
+            case 1: return Math.abs(px - e.x) < 20 ? 2 : 1; // mummy: shuffle, swing when close
+            case 4: return e.onGround ? 1 : 2;             // cat: walk, leap = attack pose
+            case 13: return e.onGround ? 0 : 2;            // croc: idle, lunge = attack pose
+            case 7: return e.variant;                     // canopic jar: 4 head variants
+            case 14: return e.timer > 2.1f ? 2 : 0;        // priest: raise staff right after casting
+            default: return 0;
+        }
+    }
+
     void drawBackdrop(int theme) {
-        if (theme == 9) { // outside the pyramid: night sky, stars, pyramid silhouette
+        if (Art.BG != null && theme >= 0 && theme < Art.BG.length && Art.BG[theme] != null) {
+            android.graphics.Bitmap bg = Art.BG[theme];
+            int bw = bg.getWidth();
+            float off = (camX * 0.45f) % bw;
+            if (off < 0) off += bw;
+            for (float bx = -off; bx < Px.VW; bx += bw) g.uiSpr(bg, bx, 0, bw, Px.VH);
+            for (int i = 0; i < 8; i++) g.uiA(0, Px.VH - 40 + i * 5, Px.VW, 5, 0xFF000000, 20 + i * 6); // floor vignette keeps tiles readable
+        } else if (theme == 9) { // outside the pyramid: night sky, stars, pyramid silhouette
             for (int i = 0; i < 60; i++) {
                 float sx = (i * 137 % 480);
                 float sy = (i * 71 % 150);
@@ -1225,6 +1304,12 @@ public class Game {
     }
 
     void drawBtn(float x, float y, float r, int idx, boolean down, String icon) {
+        if (Art.BTN != null) { // the user's own button art, whole button
+            int k = icon.equals("atk") ? 0 : icon.equals("jump") ? 1 : icon.equals("left") ? 2 : 3;
+            android.graphics.Bitmap b = down ? Art.BTN_D[k] : Art.BTN[k];
+            g.uiSpr(b, x - r, y - r, r * 2, r * 2);
+            return;
+        }
         int fill = down ? 0xCC5A2A2A : 0x99140E14;
         g.p.setColor(fill);
         g.ui(x - r, y - r, r * 2, r * 2, fill);
@@ -1248,7 +1333,8 @@ public class Game {
             }
             g.ui(x - 1, y - 2, 3, 9, c);
         } else {
-            Art.attackIcon(g, x, y + 2, 1.4f, down);
+            if (Art.PROP_SWORD != null) Art.swordIcon(g, x, y, 32, down);
+            else Art.attackIcon(g, x, y + 2, 1.4f, down);
         }
     }
 
@@ -1304,10 +1390,14 @@ public class Game {
         g.camX = 0; g.camY = 0; g.zoom = 1f;
         g.uiA(0, 0, Px.VW, Px.VH, 0xFF000000, 190);
         float x = 60, y = 34, w = 360, h = 202;
-        g.ui(x, y, w, h, 0xFFE8D7A8);
-        g.uiFrame(x, y, w, h, 0xFF8A6A3A, 3);
-        g.ui(x, y, w, 3, 0xFFC9B383);
-        g.ui(x, y + h - 3, w, 3, 0xFFC9B383);
+        if (Art.PROP_PAPYRUS != null) {
+            g.uiSpr(Art.PROP_PAPYRUS, x - 12, y - 10, w + 24, h + 20);
+        } else {
+            g.ui(x, y, w, h, 0xFFE8D7A8);
+            g.uiFrame(x, y, w, h, 0xFF8A6A3A, 3);
+            g.ui(x, y, w, 3, 0xFFC9B383);
+            g.ui(x, y + h - 3, w, 3, 0xFFC9B383);
+        }
         g.textC(Story.PAPYRUS_FOUND, Px.VW / 2f, y + 22, 0xFF5A3A1A, 12);
         g.para(paperText, x + w - 20, y + 44, w - 40, 0xFF3A2410, 9, 13);
         g.textC(Story.TAP, Px.VW / 2f, y + h - 10, 0xFF8A6A3A, 8);
@@ -1426,17 +1516,23 @@ public class Game {
 
     // ---------------- intro cutscene ----------------
     void renderIntro() {
-        drawScene(cutScene);
+        if (Art.INTRO != null && cutScene >= 0 && cutScene < Art.INTRO.length && Art.INTRO[cutScene] != null) {
+            g.uiSpr(Art.INTRO[cutScene], 0, 0, Px.VW, Px.VH);
+        } else {
+            drawScene(cutScene);
+        }
         String[] lines = Story.INTRO_TEXT[cutScene];
-        g.uiA(0, 208, Px.VW, 62, 0xFF000000, 170);
-        float y = 226;
+        int n = 0;
+        for (String s2 : lines) if (s2.length() > 0) n++;
+        float y = 216 + (4 - n) * 6.5f;
         for (String s : lines) {
             if (s.length() > 0) {
+                float w = g.textWidth(s, 9);
+                g.uiA(Px.VW / 2f - w / 2 - 5, y - 9, w + 10, 12, 0xFF241408, 215); // tight dark-brown backing per line
                 g.textC(s, Px.VW / 2f, y, Art.TAN_L, 9);
                 y += 13;
             }
         }
-        if (cutScene == 5) g.textC(Story.TO_BE_CONTINUED, Px.VW / 2f, 200, Art.GOLD_L, 9);
         g.textC(Story.TAP, Px.VW - 40, 262, 0xFF7A6A70, 8);
     }
 
@@ -1498,15 +1594,12 @@ public class Game {
                 Art.hero(g, 240, 218, 5, time, false, 0);
                 break;
             }
-            case 4: // black
-                break;
             default: { // ancient egypt, bright temple
                 for (int i = 0; i < 27; i++) g.ui(0, i * 10, Px.VW, 10, Px.mix(0xFF1E3A5A, 0xFFE0C083, i / 26f));
                 g.ui(200, 30, 60, 60, 0xFFFFE07A);
                 for (int i = 0; i < 6; i++) g.ui(40 + i * 70, 70, 26, 140, 0xFFC9A46A);
                 g.ui(0, 190, Px.VW, 40, 0xFFE0C083);
                 Art.hero(g, 240, 196, 0, time, false, 0);
-                g.textC(Story.FAINT_TEXT, Px.VW / 2f, 60, 0xFF3A2410, 10);
                 break;
             }
         }
