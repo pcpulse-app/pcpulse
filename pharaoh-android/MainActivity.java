@@ -33,7 +33,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.5";
+    static final String VERSION = "1.0.7";
     final Handler ui = new Handler(Looper.getMainLooper());
     Game game;
     GameView view;
@@ -129,8 +129,8 @@ public class MainActivity extends Activity {
             files[1] = new String[]{"mon_mummy_idle.png", "mon_mummy_walk.png", "mon_mummy_attack.png", "mon_mummy_dead.png"};
             files[4] = new String[]{"mon_cat_idle.png", "mon_cat_walk.png", "mon_cat_attack.png", "mon_cat_dead.png"};
             files[13] = new String[]{"mon_croc_idle.png", "mon_croc_walk.png", "mon_croc_attack.png", "mon_croc_dead.png"};
-            files[7] = new String[]{"prop_jar1.png", "prop_jar2.png", "prop_jar3.png", "prop_jar4.png"};
             files[14] = new String[]{"mon_priest_idle.png", "mon_priest_walk.png", "mon_priest_attack.png", "mon_priest_dead.png"};
+            files[7] = new String[]{"mon_snake_idle.png", "mon_snake_walk.png", "mon_snake_strike.png", "mon_snake_dead.png"};
             android.graphics.Bitmap[][] mon = new android.graphics.Bitmap[15][];
             for (int i = 0; i < files.length; i++) {
                 if (files[i] == null) continue;
@@ -140,6 +140,15 @@ public class MainActivity extends Activity {
                 mon[i] = poses;
             }
             Art.setMonsters(mon);
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            android.graphics.Bitmap[] jars = new android.graphics.Bitmap[4];
+            for (int i = 0; i < 4; i++)
+                jars[i] = android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_jar" + (i + 1) + ".png"), null, o);
+            Art.setJars(jars);
         } catch (Exception ignored) {}
         try {
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
@@ -200,6 +209,13 @@ public class MainActivity extends Activity {
             o.inScaled = false;
             o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
             Art.setPillar(android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_pillar.png"), null, o));
+        } catch (Exception ignored) {}
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+            Art.setTreasure(android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_treasure_s.png"), null, o),
+                            android.graphics.BitmapFactory.decodeStream(getAssets().open("prop_treasure_b.png"), null, o));
         } catch (Exception ignored) {}
         try {
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
