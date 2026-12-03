@@ -45,6 +45,95 @@ public class NetCore {
         return null;
     }
 
+    // ---------------- model database (assets/models.dat: count, codeLen[], codes, offsets[], names)
+    static int[] mlen; static byte[] mcodes; static int[] moff; static byte[] mblob; static String[] mcodeStr;
+
+    public static synchronized void loadModels(InputStream in) throws IOException {
+        if (mcodeStr != null) return;
+        DataInputStream d = new DataInputStream(new BufferedInputStream(in));
+        int n = d.readInt();
+        mlen = new int[n]; moff = new int[n];
+        for (int i = 0; i < n; i++) mlen[i] = d.readInt();
+        int total = 0;
+        for (int i = 0; i < n; i++) total += mlen[i];
+        mcodes = new byte[total];
+        d.readFully(mcodes);
+        for (int i = 0; i < n; i++) moff[i] = d.readInt();
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] b = new byte[8192]; int r;
+        while ((r = d.read(b)) != -1) bos.write(b, 0, r);
+        mblob = bos.toByteArray();
+        mcodeStr = new String[n];
+        int p = 0;
+        for (int i = 0; i < n; i++) { mcodeStr[i] = new String(mcodes, p, mlen[i], java.nio.charset.StandardCharsets.US_ASCII); p += mlen[i]; }
+    }
+
+    static String modelName(int i) {
+        int s = moff[i], e = s;
+        while (e < mblob.length && mblob[e] != 0) e++;
+        return new String(mblob, s, e - s, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    public static String codeModel(String code) {
+        if (mcodeStr == null || code == null) return null;
+        int lo = 0, hi = mcodeStr.length - 1;
+        while (lo <= hi) {
+            int m = (lo + hi) >>> 1;
+            int c = mcodeStr[m].compareTo(code);
+            if (c == 0) return modelName(m);
+            if (c < 0) lo = m + 1; else hi = m - 1;
+        }
+        return null;
+    }
+
+    /** best guess at the model from a hostname: exact codes first, then name patterns */
+    public static String modelOf(String host) {
+        if (host == null || host.isEmpty()) return null;
+        String up = host.toUpperCase(Locale.US).replace('_', '-').replace('.', '-').replace(' ', '-');
+        String[] parts = up.split("-+");
+        for (int start = 0; start < parts.length; start++) {
+            StringBuilder sb = new StringBuilder();
+            for (int end = start; end < parts.length && end < start + 4; end++) {
+                if (sb.length() > 0) sb.append('-');
+                sb.append(parts[end]);
+                String m = codeModel(sb.toString());
+                if (m != null) return m;
+            }
+        }
+        return patternModel(host);
+    }
+
+    static String tail(String host, String key) {
+        int i = host.toLowerCase(Locale.US).indexOf(key.toLowerCase(Locale.US));
+        if (i < 0) return "";
+        String rest = host.substring(i + key.length()).replace('-', ' ').replace('_', ' ').trim();
+        rest = rest.replaceAll("\\s+", " ");
+        return rest;
+    }
+
+    static String patternModel(String host) {
+        String h = host.toLowerCase(Locale.US);
+        if (h.contains("iphone")) { String t = tail(host, "iphone"); return t.isEmpty() ? "Apple iPhone" : "Apple iPhone " + t; }
+        if (h.contains("ipad")) { String t = tail(host, "ipad"); return t.isEmpty() ? "Apple iPad" : "Apple iPad " + t; }
+        if (h.contains("macbook")) return "Apple MacBook";
+        if (h.contains("imac")) return "Apple iMac";
+        if (h.contains("galaxy")) { String t = tail(host, "galaxy"); return t.isEmpty() ? "Samsung Galaxy" : "Samsung Galaxy " + t; }
+        if (h.contains("redmi")) { String t = tail(host, "redmi"); return t.isEmpty() ? "Xiaomi Redmi" : "Xiaomi Redmi " + t; }
+        if (h.contains("poco")) { String t = tail(host, "poco"); return t.isEmpty() ? "Xiaomi POCO" : "Xiaomi POCO " + t; }
+        if (h.contains("pixel")) { String t = tail(host, "pixel"); return t.isEmpty() ? "Google Pixel" : "Google Pixel " + t; }
+        if (h.contains("oneplus")) { String t = tail(host, "oneplus"); return t.isEmpty() ? "OnePlus" : "OnePlus " + t; }
+        if (h.contains("huawei")) { String t = tail(host, "huawei"); return t.isEmpty() ? "Huawei" : "Huawei " + t; }
+        if (h.contains("honor")) { String t = tail(host, "honor"); return t.isEmpty() ? "Honor" : "Honor " + t; }
+        if (h.contains("infinix")) { String t = tail(host, "infinix"); return t.isEmpty() ? "Infinix" : "Infinix " + t; }
+        if (h.contains("tecno")) { String t = tail(host, "tecno"); return t.isEmpty() ? "TECNO" : "TECNO " + t; }
+        if (h.contains("moto")) { String t = tail(host, "moto"); return t.isEmpty() ? "Motorola" : "Motorola " + t; }
+        if (h.contains("nokia")) { String t = tail(host, "nokia"); return t.isEmpty() ? "Nokia" : "Nokia " + t; }
+        if (h.contains("oppo")) { String t = tail(host, "oppo"); return t.isEmpty() ? "OPPO" : "OPPO " + t; }
+        if (h.contains("vivo")) { String t = tail(host, "vivo"); return t.isEmpty() ? "vivo" : "vivo " + t; }
+        if (h.contains("realme")) { String t = tail(host, "realme"); return t.isEmpty() ? "realme" : "realme " + t; }
+        return null;
+    }
+
     public static boolean locallyAdministered(String mac) {
         try { return (Integer.parseInt(mac.split(":")[0], 16) & 2) != 0; } catch (Exception e) { return false; }
     }
