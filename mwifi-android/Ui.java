@@ -22,9 +22,9 @@ public class Ui {
         public int cat;
     }
 
-    static final int BG = 0xFFFFFDF7, CARD = 0xFFF8F3E6, TEAL = 0xFF0E5A4F, TEAL_D = 0xFF093E37,
-            GOLD = 0xFFC8A24A, GOLD_D = 0xFFA98734, INK = 0xFF22302B, GRAY = 0xFF7A857F, LINE = 0x1A0E5A4F,
-            RED = 0xFFB3402F, WHITE = 0xFFFFFFFF, DIM = 0x99FFFFFF;
+    static final int BG = 0xFFFFFFFF, CARD = 0xFFF7F7F7, TEAL = 0xFFD32F2F, TEAL_D = 0xFF9A1F1F,
+            GOLD = 0xFFD32F2F, GOLD_D = 0xFF9A1F1F, INK = 0xFF111111, GRAY = 0xFF5A5A5A, LINE = 0x1A000000,
+            RED = 0xFFD32F2F, WHITE = 0xFFFFFFFF, DIM = 0x99FFFFFF;
     static final float ROW = 68f, MARGIN = 18f;
 
     public final Px g = new Px();
@@ -250,7 +250,7 @@ public class Ui {
             float r = 16 + i * 15;
             g.arc(cx, cy + 22, r, -155, 130, i == 3 ? GOLD : TEAL, 5f);
         }
-        g.atextC("M wifi", cx, top + 118, 30, TEAL_D);
+        g.atextC("M wifi", cx, top + 118, 30, INK);
         g.ktextC("اعرف مين متصل بالراوتر", cx, top + 142, 15, GRAY);
     }
 
@@ -260,7 +260,7 @@ public class Ui {
         float ch = ownCardH() - 8;
         g.rrect(MARGIN, y, Px.VW - 2 * MARGIN, ch, 16, CARD);
         g.frame(MARGIN, y, Px.VW - 2 * MARGIN, ch, 16, LINE, 1.2f);
-        g.ktextR(own.ssid != null ? "جهازك على شبكة " + own.ssid : "جهازك", Px.VW - MARGIN - 14, y + 24, 15, TEAL);
+        g.ktextR(own.ssid != null ? "جهازك على شبكة " + own.ssid : "جهازك", Px.VW - MARGIN - 14, y + 24, 15, INK);
         g.atextR(own.ip, Px.VW - MARGIN - 14, y + 46, 15, INK);
         g.textR("عنوان IP", Px.VW - MARGIN - 96, y + 46, 12.5f, GRAY);
         if (own.rssi > -120) {
@@ -285,7 +285,7 @@ public class Ui {
         if (busy) {
             float cx = Px.VW - MARGIN - 34, cy = y + 25;
             g.ring(cx, cy, 11, DIM, 2.5f);
-            g.arc(cx, cy, 11, (t * 240) % 360, 70, GOLD, 2.5f);
+            g.arc(cx, cy, 11, (t * 240) % 360, 70, WHITE, 2.5f);
             g.ktextC(phaseText, Px.VW / 2f - 10, y + 31, 15, WHITE);
             // progress bar under
             g.rrect(MARGIN, y + 58, Px.VW - 2 * MARGIN, 5, 2.5f, 0x22000000 + (TEAL & 0x00FFFFFF));
@@ -298,21 +298,21 @@ public class Ui {
     void drawList(float sy) {
         float hy = listHeadY() + sy;
         int n = devs.size();
-        g.ktextR(n == 0 ? "مفيش أجهزة ظاهرة" : "الأجهزة على الشبكة: " + ar(n), Px.VW - MARGIN, hy + 16, 16, TEAL_D);
+        g.ktextR(n == 0 ? "مفيش أجهزة ظاهرة" : "الأجهزة على الشبكة: " + ar(n), Px.VW - MARGIN, hy + 16, 16, INK);
         g.textR("النوع والماركة تخمين من عنوان MAC", Px.VW - MARGIN, hy + 34, 11, GRAY);
         float y = listY() + sy;
         for (int i = 0; i < n; i++) {
             Dev d = devs.get(i);
             float ry = y + i * ROW;
             if (ry + ROW < -10 || ry > Px.VH + 10) continue;
-            int cardCol = (pressRow == i && pressT > 0) ? 0xFFEFE6D2 : CARD;
+            int cardCol = (pressRow == i && pressT > 0) ? 0xFFEDEBEB : CARD;
             g.rrect(MARGIN, ry, Px.VW - 2 * MARGIN, ROW - 8, 13, cardCol);
             g.frame(MARGIN, ry, Px.VW - 2 * MARGIN, ROW - 8, 13, LINE, 1f);
             drawDevIcon(MARGIN + 14 + 15, ry + (ROW - 8) / 2f, d);
             String title = d.self ? "جهازك" : (d.gate ? "الراوتر" : (d.vendor != null ? d.vendor : (d.host != null ? d.host : "جهاز مجهول")));
             g.textFitR(title, Px.VW - MARGIN - 46, ry + 26, 15, 200, INK);
             g.textFitR(d.type, Px.VW - MARGIN - 46, ry + 44, 12, 130, GRAY);
-            g.atextR(d.ip, Px.VW - MARGIN - 46, ry + 58, 11.5f, GOLD_D);
+            g.atextR(d.ip, Px.VW - MARGIN - 46, ry + 58, 11.5f, INK);
         }
     }
 
@@ -375,7 +375,7 @@ public class Ui {
         Dev d = sel;
         float rx = Px.VW - MARGIN - 6;
         String title = d.self ? "جهازك" : (d.gate ? "الراوتر" : (d.vendor != null ? d.vendor : "جهاز مجهول"));
-        g.ktextR(title, rx, y + 6, 19, TEAL_D);
+        g.ktextR(title, rx, y + 6, 19, INK);
         y += 26;
         y = field(rx, y, "النوع (تخمين)", d.type, false);
         y = field(rx, y, "الماركة", d.vendor != null ? d.vendor : "غير معروفة", d.vendor != null && !d.vendor.startsWith("عنوان"));
@@ -404,14 +404,14 @@ public class Ui {
     void drawSheetBlock(float y, float ph) {
         Dev d = sel;
         float rx = Px.VW - MARGIN - 6;
-        g.ktextR("حظر " + (d.vendor != null ? d.vendor : d.ip), rx, y + 6, 18, TEAL_D);
+        g.ktextR("حظر " + (d.vendor != null ? d.vendor : d.ip), rx, y + 6, 18, INK);
         y += 30;
         String[] lines = g.wrap("الحظر النهائي مش بيحصل من تطبيق لوحده، أندرويد مش بيدي صلاحية طرد جهاز من الراوتر. الطريقة المضمونة: افتح صفحة الراوتر من الزرار اللي تحت، سجل دخولك، ودور على الجهاز ده بعنوان الـ MAC في قائمة الأجهزة المتصلة واعمله حظر (Block).", 13.5f, Px.VW - 2 * MARGIN - 12);
         for (String ln : lines) { g.textR(ln, rx, y + 14, 13.5f, INK); y += 21; }
         y += 8;
         if (d.mac != null) {
             g.textR("عنوان MAC:", rx, y + 14, 12.5f, GRAY);
-            g.atextR(d.mac, rx - 92, y + 14, 14, GOLD_D);
+            g.atextR(d.mac, rx - 92, y + 14, 14, INK);
             y += 26;
         }
         float by = Px.VH - iB() - 156 + (ph * (1 - sheetT));
