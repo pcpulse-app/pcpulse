@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	Version      = "1.0.1"
+	Version      = "1.0.2"
 	UpdateRepo   = "pcpulse-app/pcpulse"
 	UpdatePrefix = "mwifi-windows-v"
 	UIPort       = 47855
@@ -180,6 +180,7 @@ type Dev struct {
 	MAC    string `json:"mac"`
 	Vendor string `json:"vendor"`
 	Host   string `json:"host"`
+	Model  string `json:"model"`
 	Type   string `json:"type"`
 	Cat    int    `json:"cat"`
 	Self   bool   `json:"self"`
@@ -441,9 +442,17 @@ func runScan() {
 				}
 				d.Host = h
 			}
+			d.Model = modelOf(d.Host)
 			d.Vendor = vendorOf(mac)
 			if d.Vendor == "" && mac != "" && locallyAdministered(mac) {
 				d.Vendor = "Private address"
+			}
+			if (d.Vendor == "" || d.Vendor == "Private address") && d.Model != "" {
+				if i := strings.Index(d.Model, " "); i > 0 {
+					d.Vendor = d.Model[:i]
+				} else {
+					d.Vendor = d.Model
+				}
 			}
 			d.Self = sip == own
 			d.Gate = sip == gate
@@ -597,6 +606,7 @@ func openBrowser(url string) {
 
 func main() {
 	loadOui()
+	loadModels()
 	go func() {
 		time.Sleep(700 * time.Millisecond)
 		openBrowser(fmt.Sprintf("http://127.0.0.1:%d/", UIPort))
