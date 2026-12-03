@@ -32,7 +32,7 @@ public class Sound {
         fx[SHOT] = sweep(0.12f, 900, 320, 0.30f, 0);
         fx[LAND] = noise(0.05f, 0.18f, 900, 300);
         fx[BOSS_HIT] = mix(sweep(0.16f, 140, 70, 0.45f, 1), noise(0.12f, 0.25f, 1400, 500));
-        loop = musicLoop();
+        loop = new short[0]; // music removed in 1.0.1
     }
 
     // ---------------- synthesis ----------------
