@@ -104,6 +104,11 @@ public class Px {
         c.drawCircle((x - camX) * zoom, (y - camY) * zoom, r * zoom, p);
     }
 
+    /** snaps a world x to the device pixel grid so a sprite's parts never drift against each other */
+    public float snapX(float x) { return camX + Math.round((x - camX) * zoom) / zoom; }
+
+    public float snapY(float y) { return camY + Math.round((y - camY) * zoom) / zoom; }
+
     // ---------- text ----------
 
     public void text(String s, float x, float y, int col, float size, Paint.Align al) {
