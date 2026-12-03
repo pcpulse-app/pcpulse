@@ -28,15 +28,15 @@ public class M {
             public void copy(String l, String x) { }
         });
         final Ui.Own own = new Ui.Own();
-        own.ip = "192.168.1.4"; own.gate = "192.168.1.1"; own.rssi = -58; own.link = 866; own.ssid = "WE_Home";
+        own.ip = "192.168.100.96"; own.gate = "192.168.100.1"; own.rssi = -43; own.link = 866; own.ssid = null;
         final ArrayList<Ui.Dev> fake = new ArrayList<Ui.Dev>();
-        fake.add(dev("192.168.1.1", "a4:b1:c1:10:20:30", "ZTE", null, "الراوتر", NetCore.CAT_ROUTER, false, true));
-        fake.add(dev("192.168.1.4", "3c:5a:37:11:22:33", "Samsung", "android-9f2", "جهازك", NetCore.CAT_PHONE, true, false));
-        fake.add(dev("192.168.1.7", "f0:d1:a9:44:55:66", "Apple", "iPhone", "آيفون / آيباد", NetCore.CAT_PHONE, false, false));
-        fake.add(dev("192.168.1.12", "80:2a:a8:77:88:99", "HP", "desktop-omar", "كمبيوتر ويندوز", NetCore.CAT_COMPUTER, false, false));
-        fake.add(dev("192.168.1.19", "8c:85:90:aa:bb:cc", "Apple", "MacBook-Pro", "ماك", NetCore.CAT_COMPUTER, false, false));
-        fake.add(dev("192.168.1.23", "70:4f:57:dd:ee:ff", "Espressif", null, "جهاز ذكي", NetCore.CAT_IOT, false, false));
-        fake.add(dev("192.168.1.31", null, null, null, "غير معروف", NetCore.CAT_UNKNOWN, false, false));
+        fake.add(dev("192.168.1.1", "a4:b1:c1:10:20:30", "ZTE", null, "Router", NetCore.CAT_ROUTER, false, true));
+        fake.add(dev("192.168.100.96", "3c:5a:37:11:22:33", "Samsung", "android-9f2", "Your device", NetCore.CAT_PHONE, true, false));
+        fake.add(dev("192.168.1.7", "f0:d1:a9:44:55:66", "Apple", "iPhone", "iPhone / iPad", NetCore.CAT_PHONE, false, false));
+        fake.add(dev("192.168.1.12", "80:2a:a8:77:88:99", "HP", "desktop-omar", "Windows PC", NetCore.CAT_COMPUTER, false, false));
+        fake.add(dev("192.168.1.19", "8c:85:90:aa:bb:cc", "Apple", "MacBook-Pro", "Mac", NetCore.CAT_COMPUTER, false, false));
+        fake.add(dev("192.168.1.23", "70:4f:57:dd:ee:ff", "Espressif", null, "Smart device", NetCore.CAT_IOT, false, false));
+        fake.add(dev("192.168.1.31", null, null, null, "Unknown", NetCore.CAT_UNKNOWN, false, false));
         u.setBackend(new Ui.Backend() {
             public Ui.Own own() { return own; }
             public String gatewayIp() { return "192.168.1.1"; }
