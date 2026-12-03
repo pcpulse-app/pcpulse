@@ -222,6 +222,12 @@ public class Px {
 
     public void ktextR(String s, float x, float y, float size, int col) { drawMix(txtK, txt, FB_KUFI, s, x, y, size, col); }
     public void ktextC(String s, float cx, float y, float size, int col) { drawMix(txtK, txt, FB_KUFI, s, cx + kwidth(s, size) / 2f, y, size, col); }
+    public void ktextFitR(String s, float x, float y, float size, float maxW, int col) {
+        float z = size;
+        while (z > 10f && kwidth(s, z) > maxW) z -= 0.25f;
+        ktextR(s, x, y, z, col);
+    }
+
     public void ktextFitC(String s, float cx, float y, float size, float maxW, int col) {
         float z = size;
         while (z > 6f && kwidth(s, z) > maxW) z -= 0.5f;
