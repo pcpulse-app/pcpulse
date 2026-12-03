@@ -1,4 +1,5 @@
-# الرقية الشرعية (placeholder name) - Android, v1.0.0
+# الرقية الشرعية - Android, v1.0.1
+# v1.0.1: launcher icon replaced with the user-provided design (hands over Quran on rehal, الرقية الشرعية). Adaptive bg #194830.
 
 Designed by Mohamed Ibrahim © 2027. Offline, no ads, no tracking.
 
