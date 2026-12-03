@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	Version      = "1.0.0"
+	Version      = "1.0.1"
 	UpdateRepo   = "pcpulse-app/pcpulse"
 	UpdatePrefix = "mwifi-windows-v"
 	UIPort       = 47855
@@ -149,28 +149,28 @@ func typeName(cat int, vendor, host string) string {
 	switch cat {
 	case catPhone:
 		if strings.Contains(h, "iphone") || strings.Contains(h, "ipad") || strings.Contains(v, "apple") {
-			return "آيفون / آيباد"
+			return "iPhone / iPad"
 		}
 		if strings.Contains(h, "android") {
-			return "موبايل أندرويد"
+			return "Android phone"
 		}
-		return "موبايل"
+		return "Phone"
 	case catComputer:
 		if strings.Contains(v, "microsoft") || strings.Contains(h, "windows") || strings.Contains(h, "desktop-") {
-			return "كمبيوتر ويندوز"
+			return "Windows PC"
 		}
 		if strings.Contains(h, "macbook") || strings.HasPrefix(h, "imac") {
-			return "ماك"
+			return "Mac"
 		}
-		return "لابتوب / كمبيوتر"
+		return "Laptop / PC"
 	case catTV:
-		return "تلفزيون / شاشة"
+		return "TV / display"
 	case catIoT:
-		return "جهاز ذكي"
+		return "Smart device"
 	case catRouter:
-		return "جهاز شبكة"
+		return "Network device"
 	}
-	return "غير معروف"
+	return "Unknown"
 }
 
 // ---------------- scanning ----------------
@@ -384,29 +384,29 @@ func runScan() {
 	scan.mu.Lock()
 	scan.Done, scan.Err, scan.Devs = false, "", nil
 	scan.mu.Unlock()
-	scan.set("بنقرا إعدادات الشبكة…", 0.05)
+	scan.set("Reading network settings…", 0.05)
 
 	ip, ipnet, err := ownIPv4()
 	if err != nil {
 		scan.mu.Lock()
-		scan.Err = "مفيش شبكة متصلة"
+		scan.Err = "No network connection"
 		scan.mu.Unlock()
 		return
 	}
 	own := ip.String()
 	gate := defaultGateway(ip)
 	hosts := subnetHosts(ip, ipnet)
-	scan.set("بننادي على كل الأجهزة…", 0.1)
+	scan.set("Calling every device…", 0.1)
 	udpBlast(hosts)
 	time.Sleep(900 * time.Millisecond)
-	scan.set("بنقرا جدول الشبكة…", 0.4)
+	scan.set("Reading the network table…", 0.4)
 	arp := readArp()
 	if len(arp) < 2 {
 		udpBlast(hosts)
 		time.Sleep(900 * time.Millisecond)
 		arp = readArp()
 	}
-	scan.set("بنجيب الأسماء والتفاصيل…", 0.65)
+	scan.set("Getting names and details…", 0.65)
 
 	ips := make([]string, 0, len(arp)+1)
 	for k := range arp {
@@ -443,15 +443,15 @@ func runScan() {
 			}
 			d.Vendor = vendorOf(mac)
 			if d.Vendor == "" && mac != "" && locallyAdministered(mac) {
-				d.Vendor = "عنوان عشوائي (Private)"
+				d.Vendor = "Private address"
 			}
 			d.Self = sip == own
 			d.Gate = sip == gate
 			if d.Gate {
 				d.Cat = catRouter
-				d.Type = "الراوتر"
+				d.Type = "Router"
 			} else if d.Self {
-				d.Type = "جهازك"
+				d.Type = "Your device"
 				d.Cat = catComputer
 			} else {
 				d.Cat = guessCat(d.Vendor, d.Host)
