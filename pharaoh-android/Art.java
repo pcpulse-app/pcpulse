@@ -114,6 +114,14 @@ public class Art {
     }
 
     public static void setBackgrounds(Bitmap[] b) { BG = b; }
+
+    /** start-menu backdrop (480x270, exactly the virtual screen). Null falls back to the drawn desert scene. */
+    public static Bitmap MENU_BG;
+    public static void setMenuBg(Bitmap b) { MENU_BG = b; }
+
+    /** end-of-level gate (105x95, transparent). Null falls back to the drawn door. */
+    public static Bitmap GATE;
+    public static void setGate(Bitmap b) { GATE = b; }
     public static Bitmap[] BOSS, BOSS_W;
     public static void setBoss(Bitmap[] b) {
         BOSS = b;
