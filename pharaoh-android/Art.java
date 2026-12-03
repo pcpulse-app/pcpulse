@@ -119,6 +119,11 @@ public class Art {
     public static Bitmap MENU_BG;
     public static void setMenuBg(Bitmap b) { MENU_BG = b; }
 
+    /** his ending-scene art, full screen. Drop ending_scene.png into assets and it replaces the
+     *  placeholder ending backdrop; the story panels and the tap prompt still draw on top of it. */
+    public static Bitmap ENDING_ART;
+    public static void setEndingArt(Bitmap b) { ENDING_ART = b; }
+
     /** end-of-level gate (105x95, transparent). Null falls back to the drawn door. */
     public static Bitmap GATE;
     public static void setGate(Bitmap b) { GATE = b; }
@@ -173,14 +178,15 @@ public class Art {
         if (HERO == null) return;
         int i;
         float bob = 0;
-        if (pose == 1) {              // run: only one run pose exists, so bob it to fake the cycle
+        if (pose == 1) {              // run: the sheet has one run frame, so the cycle is the step bounce
             i = 1;
-            bob = ((int) (t * 9)) % 2 == 0 ? 0 : -0.5f;
+            float step = t - (float) Math.floor(t);   // 0..1 through the step he is taking
+            bob = step < 0.45f ? 0 : -1f;             // planted on contact, lifted through the pass
         } else if (pose == 4) {       // attack
             i = 2;
         } else if (pose == 2 || pose == 3) { // rising / falling
             i = 3;
-            bob = pose == 2 ? -0.5f : 0;
+            bob = pose == 2 ? -1f : 0;
         } else {                      // idle, and hurt (idle flashing white)
             i = 0;
         }
@@ -215,6 +221,11 @@ public class Art {
     }
 
     public static void mon(Px g, int type, float cx, float by, float w, float h, float t, boolean flip, int flash, int pose) {
+        mon(g, type, cx, by, w, h, t, flip, flash, pose, t);
+    }
+
+    /** gait: steps taken, counted from distance travelled. Drives the walk cycle so the feet stay on the ground. */
+    public static void mon(Px g, int type, float cx, float by, float w, float h, float t, boolean flip, int flash, int pose, float gait) {
         if (MON_EXTRA != null && type >= 0 && type < MON_EXTRA.length && MON_EXTRA[type] != null) {
             int pi = Math.max(0, Math.min(3, pose));
             Bitmap b = MON_EXTRA[type][pi];
@@ -227,9 +238,15 @@ public class Art {
         // user's sprite sheets take over these types when loaded
         if (MON != null && type >= 0 && type < MON.length && MON[type] != null && MON[type][0] != null) {
             int pi = Math.max(0, Math.min(3, pose));
+            // one walk frame in the sheet, so the cycle steps between the walk art (contact) and the
+            // idle art (pass) on the gait clock, and lifts 1 px on the pass - a real step, not a flutter
+            float bob = 0;
+            if (pi == 1 && type != 7) {
+                float step = gait - (float) Math.floor(gait);
+                if (step >= 0.5f) { pi = 0; bob = -1f; }
+            }
             Bitmap b = (flash > 0 && MON_W[type] != null ? MON_W[type] : MON[type])[pi];
             if (b == null) b = MON[type][0];
-            float bob = (pi == 1 && type != 7) ? (((int) (t * 8)) % 2 == 0 ? 0 : -0.5f) : 0; // walk shuffle
             float bw = b.getWidth(), bh = b.getHeight();
             g.spr(b, cx - bw / 2f, by - (bh - 2) + bob, bw, bh, flip);
             return;
