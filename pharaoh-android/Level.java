@@ -89,6 +89,7 @@ public class Level {
 
     // =================================================================
     public static Level build(int index) {
+        if (index == 9) return arena();
         Level L = new Level();
         L.index = index;
         L.theme = index;
@@ -293,7 +294,10 @@ public class Level {
         int heartsNow = 0, papsNow = 0;
         for (int[] it : L.items) { if (it[0] == 2) heartsNow++; else if (it[0] == 3) papsNow++; }
         for (int k = heartsNow; k < 2; k++) if (!L.placePickup(2)) break;
-        if (papsNow == 0) L.placePickup(3);
+        // the papyrus is not a midpoint pickup any more: it stands just before the gate, so he reads
+        // it and then walks into the door. Placed for every level, not only when one is missing.
+        for (int i = L.items.size() - 1; i >= 0; i--) if (L.items.get(i)[0] == 3) L.items.remove(i);
+        if (!L.placePapyrus()) L.placePickup(3);
 
         // ---- final pass: no coin may overlap anything (tiles, decor, enemies, door, chest, other pickups) ----
         for (int pass = 0; pass < 3; pass++)
@@ -308,6 +312,24 @@ public class Level {
     }
 
     /** put a pickup on the first flat, walkable column nearest the middle of the level */
+    /** the papyrus stands a short walk before the gate: flat walkable ground on the line he runs,
+     *  clear of the chest beside the gate and clear of the gate art itself. */
+    boolean placePapyrus() {
+        int gate = cols - 8;
+        for (int d = 4; d <= 8; d++) {
+            int c = gate - d;
+            if (c < 4) continue;
+            int sr = surfaceRow(c);
+            if (sr < 4 || at(c, sr) == SPIKE) continue;
+            int r = sr - 1;                       // the empty row he stands in
+            if (at(c, r) != EMPTY || at(c, r - 1) != EMPTY) continue;
+            if (surfaceRow(c - 1) != sr || surfaceRow(c + 1) != sr) continue;  // flat, no ledge edge
+            items.add(new int[]{3, c * TILE + 4, (r + 1) * TILE - 6});
+            return true;
+        }
+        return false;
+    }
+
     boolean placePickup(int kind) {
         int mid = cols / 2;
         for (int d = 0; d < cols; d++) {
@@ -328,6 +350,42 @@ public class Level {
 
     /** every torch stands on the ground line under its own column; when that column is a pit, a spike, a
      *  step edge, the exit or an enemy, it slides to the nearest column that has clear flat ground. */
+    /** level 10 is the boss arena, not a full level: one closed hall, the player against Anubis,
+     *  a floor full of hearts so the fight can be learned, and the temple gate at the far end that
+     *  stays barred until he falls. Walking into that gate is what plays the ending. */
+    public static Level arena() {
+        Level L = new Level();
+        L.index = 9;
+        L.theme = 9;
+        L.seed = 9001;
+        L.cols = 34;
+        L.t = new byte[L.cols * ROWS];
+        int ground = 15;
+        for (int c = 0; c < L.cols; c++)
+            for (int r = ground; r < ROWS; r++) L.set(c, r, r == ground ? SOLID : STONE2);
+        // closed walls floor to ceiling at both ends: the fight cannot be walked out of
+        for (int r = 0; r < ROWS; r++) {
+            L.set(0, r, SOLID); L.set(1, r, SOLID);
+            L.set(L.cols - 1, r, SOLID); L.set(L.cols - 2, r, SOLID);
+        }
+        // two perches, one on each side of the hall, for jumping over him
+        // 2 tiles up, the same hop every other level uses, so the perch is reachable in one jump
+        for (int i = 0; i < 4; i++) { L.set(9 + i, ground - 2, PLAT); L.set(21 + i, ground - 2, PLAT); }
+        // the temple gate, standing against the far wall on the floor line
+        int ex = L.cols - 4;
+        for (int r = ground - 4; r < ground; r++) L.set(ex, r, EXIT);
+        L.exitX = ex * TILE;
+        L.exitY = (ground - 4) * TILE;
+        // the tenth papyrus stands inside the arena door, and Anubis does not come out until Karim
+        // has walked past it and read it
+        L.items.add(new int[]{3, 8 * TILE + 4, ground * TILE - 6});
+        L.arenaX = 200;
+        // many hearts: eight along the floor, spread so there is always one within reach
+        for (int k = 0; k < 8; k++) L.items.add(new int[]{2, (7 + k * 3) * TILE + 4, ground * TILE - 12});
+        L.placeTorches();
+        return L;
+    }
+
     private void placeTorches() {
         for (int i = 8; i < cols - 8; i += 9) {
             int pick = -1;
@@ -347,7 +405,7 @@ public class Level {
         if (at(c, sr - 1) != EMPTY || at(c, sr - 2) != EMPTY) return false;      // no headroom, or a wall/platform there
         if (surfaceRow(c - 1) != sr || surfaceRow(c + 1) != sr) return false;    // flat ground, never a ledge edge
         float x = c * TILE + TILE / 2f, y = sr * TILE;
-        if (ov(x - 8, y - 18, x + 8, y, exitX - 90, exitY - 36, exitX + 66, exitY + 66)) return false;
+        if (ov(x - 8, y - 18, x + 8, y, exitX - 104, exitY - 36, exitX + 66, exitY + 66)) return false;
         for (int[] d : decor)
             if (ov(x - 8, y - 18, x + 8, y, d[1] - 10, d[2] - 46, d[1] + 20, d[2])) return false;
         for (int[] e : enemies)
@@ -384,7 +442,7 @@ public class Level {
         }
         for (int[] e : L.enemies)
             if (ov(x0, y0, x1, y1, e[1] - 16, e[2] - 40, e[1] + 16, e[2] + 4)) return "enemy";
-        if (ov(x0, y0, x1, y1, L.exitX - 90, L.exitY - 36, L.exitX + 66, L.exitY + 66)) return "exit/chest";
+        if (ov(x0, y0, x1, y1, L.exitX - 104, L.exitY - 36, L.exitX + 66, L.exitY + 66)) return "exit/chest";
         for (int[] o : L.items)
             if (o != it && o[0] != it[0] && ov(x0, y0, x1, y1, o[1] - 8, o[2] - 12, o[1] + 8, o[2] + 8)) return "pickup";
         int col = it[1] / TILE, row = it[2] / TILE, drop = -1;
