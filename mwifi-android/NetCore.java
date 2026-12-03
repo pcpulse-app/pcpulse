@@ -151,17 +151,17 @@ public class NetCore {
         String h = host == null ? "" : host.toLowerCase(Locale.US);
         switch (cat) {
             case CAT_PHONE:
-                if (h.contains("iphone") || h.contains("ipad") || v.contains("apple")) return "آيفون / آيباد";
-                if (h.contains("android")) return "موبايل أندرويد";
-                return "موبايل";
+                if (h.contains("iphone") || h.contains("ipad") || v.contains("apple")) return "iPhone / iPad";
+                if (h.contains("android")) return "Android phone";
+                return "Phone";
             case CAT_COMPUTER:
-                if (v.contains("microsoft") || h.contains("windows") || h.contains("desktop-")) return "كمبيوتر ويندوز";
-                if (h.contains("macbook") || h.startsWith("imac")) return "ماك";
-                return "لابتوب / كمبيوتر";
-            case CAT_TV: return "تلفزيون / شاشة";
-            case CAT_IOT: return "جهاز ذكي";
-            case CAT_ROUTER: return "جهاز شبكة";
-            default: return "غير معروف";
+                if (v.contains("microsoft") || h.contains("windows") || h.contains("desktop-")) return "Windows PC";
+                if (h.contains("macbook") || h.startsWith("imac")) return "Mac";
+                return "Laptop / PC";
+            case CAT_TV: return "TV / display";
+            case CAT_IOT: return "Smart device";
+            case CAT_ROUTER: return "Network device";
+            default: return "Unknown";
         }
     }
 
@@ -173,10 +173,10 @@ public class NetCore {
     }
 
     public static String signalQuality(int rssi) {
-        if (rssi >= -50) return "ممتازة";
-        if (rssi >= -60) return "جيدة جدًا";
-        if (rssi >= -70) return "جيدة";
-        if (rssi >= -80) return "متوسطة";
-        return "ضعيفة";
+        if (rssi >= -50) return "Excellent";
+        if (rssi >= -60) return "Very good";
+        if (rssi >= -70) return "Good";
+        if (rssi >= -80) return "Fair";
+        return "Weak";
     }
 }
