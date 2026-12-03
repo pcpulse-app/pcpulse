@@ -122,7 +122,7 @@ public class Level {
                 int w = 3 + rnd.nextInt(3);
                 int r = ground - 2;                 // 2 tiles up: the jump clears 3.6, so this is a comfortable hop
                 for (int i = 0; i < w; i++) L.set(c + i, r, PLAT);
-                for (int i = 0; i < w; i++) L.items.add(new int[]{0, (c + i) * TILE + 4, r * TILE - 14});
+                for (int i = 0; i < w; i++) L.items.add(new int[]{0, (c + i) * TILE + 4, r * TILE - 6});
                 c += w;
             } else if (roll < 58) { // spike pit
                 int w = 2 + rnd.nextInt(2);
@@ -135,7 +135,7 @@ public class Level {
                     L.set(c + i, ground - 2, SOLID);
                 }
                 for (int i = 1; i < w - 1; i++) L.set(c + i, ground - 4, PLAT);
-                L.items.add(new int[]{1, (c + w / 2) * TILE, (ground - 5) * TILE});
+                L.items.add(new int[]{1, (c + w / 2) * TILE, (ground - 4) * TILE - 5});
                 c += w;
             } else {
                 c += 2 + rnd.nextInt(3);
@@ -191,28 +191,44 @@ public class Level {
         for (int i = 0; i < L.cols; i += 3) {
             int r = ground - 1;
             while (r > 1 && !L.solidAt(i, r + 1)) r--;
-            if (L.at(i, r) != EMPTY) continue;
-            if (rnd.nextInt(100) < 42) L.items.add(new int[]{0, i * TILE + 4, r * TILE - 12});
-            if (rnd.nextInt(100) < 4) L.items.add(new int[]{1, i * TILE + 4, r * TILE - 16});
+            if (r <= 2 || L.at(i, r) != EMPTY) continue; // pits and occupied cells get nothing
+            boolean wantCoin = rnd.nextInt(100) < 42;
+            boolean wantJewel = rnd.nextInt(100) < 4;
+            // ground coins only on flat ground: never beside a step edge, a pit or in a pocket
+            boolean flat = L.surfaceRow(i - 1) == L.surfaceRow(i) && L.surfaceRow(i + 1) == L.surfaceRow(i);
+            if (wantCoin && flat) L.items.add(new int[]{0, i * TILE + 4, (r + 1) * TILE - 6});
+            if (wantJewel) L.items.add(new int[]{1, i * TILE + 4, (r + 1) * TILE - 5});
         }
         // hearts: 2 per level, spread out
         for (int k = 0; k < 2; k++) {
             int col = 40 + rnd.nextInt(Math.max(1, L.cols - 80));
             int r = ground - 1;
             while (r > 1 && !L.solidAt(col, r + 1)) r--;
-            L.items.add(new int[]{2, col * TILE + 4, r * TILE - 16});
+            if (r <= 2) continue;
+            L.items.add(new int[]{2, col * TILE + 4, (r + 1) * TILE - 6});
         }
         // papyrus: one per level, near the middle
         int pcol = L.cols / 2 + rnd.nextInt(20) - 10;
         int pr = ground - 1;
         while (pr > 1 && !L.solidAt(pcol, pr + 1)) pr--;
-        L.items.add(new int[]{3, pcol * TILE, pr * TILE - 18});
+        if (pr > 2) L.items.add(new int[]{3, pcol * TILE, (pr + 1) * TILE - 8});
         // khopesh pickup in level 1 near the start
-        if (index == 0) L.items.add(new int[]{4, 26 * TILE, (ground - 1) * TILE - 18});
+        if (index == 0) L.items.add(new int[]{4, 26 * TILE, ground * TILE - 8});
+
+        // ---- pickup safety pass: no pickup may intersect a solid tile ----
+        // exact drawn extents per kind: half-width, top, bottom (coin, jewel, heart, papyrus, khopesh)
+        int[] hw = {4, 3, 4, 5, 3}, top = {4, 6, 3, 7, 9}, bot = {4, 2, 3, 5, 6};
+        for (int i = L.items.size() - 1; i >= 0; i--) {
+            int[] it = L.items.get(i);
+            int k = it[0] >= 0 && it[0] < 5 ? it[0] : 4;
+            int lift = 0;
+            while (lift < 3 && L.boxHits(it[1] - hw[k], it[2] - top[k], 2 * hw[k], top[k] + bot[k])) { it[2] -= TILE; lift++; }
+            if (L.boxHits(it[1] - hw[k], it[2] - top[k], 2 * hw[k], top[k] + bot[k])) L.items.remove(i);
+        }
 
         // ---- decor ----
         for (int i = 6; i < L.cols - 6; i += 4 + rnd.nextInt(5)) {
-            int kind = rnd.nextInt(6);
+            int kind = rnd.nextInt(5); // kind 5 (the purple jar) is removed from the game
             int r = ground - 1;
             while (r > 1 && !L.solidAt(i, r + 1)) r--;
             if (L.at(i, r) != EMPTY) continue;
@@ -237,7 +253,54 @@ public class Level {
                 }
             }
         }
+        // ---- final pass: no coin may overlap anything (tiles, decor, enemies, door, chest, other pickups) ----
+        for (int pass = 0; pass < 3; pass++)
+            for (int i = L.items.size() - 1; i >= 0; i--) {
+                int[] it = L.items.get(i);
+                if (it[0] > 1 || coinProblem(L, it) == null) continue;
+                int lift = 0;
+                while (lift < 2 && coinProblem(L, it) != null) { it[2] -= TILE; lift++; }
+                if (coinProblem(L, it) != null) L.items.remove(i);
+            }
         return L;
+    }
+
+    private static boolean ov(float ax0, float ay0, float ax1, float ay1, float bx0, float by0, float bx1, float by1) {
+        return ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0;
+    }
+
+    /** null if the coin sits in clear air, else what it overlaps. Coin drawn box is about 11x11 around (x,y). */
+    public static String coinProblem(Level L, int[] it) {
+        boolean jw = it[0] == 1; // diamond is a little wider/taller than the coin
+        float x0 = it[1] - (jw ? 7 : 6), x1 = it[1] + (jw ? 7 : 6), y0 = it[2] - (jw ? 9 : 6), y1 = it[2] + (jw ? 5 : 6);
+        int c0 = (int) Math.floor(x0 / TILE), c1 = (int) Math.floor((x1 - 1) / TILE);
+        int r0 = (int) Math.floor(y0 / TILE), r1 = (int) Math.floor((y1 - 1) / TILE);
+        for (int r = r0; r <= r1; r++)
+            for (int c = c0; c <= c1; c++) {
+                byte b = L.at(c, r);
+                if (b != EMPTY) return "tile";
+            }
+        for (int[] d : L.decor) {
+            float dx = d[1], dy = d[2];
+            switch (d[0]) {
+                case 0: if (ov(x0, y0, x1, y1, dx - 3, dy - 22, dx + 16, dy)) return "jar"; break;
+                case 1: if (ov(x0, y0, x1, y1, dx - 3, dy - 46, dx + 20, dy)) return "sarcophagus"; break;
+                case 2: if (ov(x0, y0, x1, y1, dx - 10, dy - 46, dx + 18, dy)) return "column"; break;
+                case 3: if (ov(x0, y0, x1, y1, dx - 3, dy - 10, dx + 16, dy)) return "rock"; break;
+                case 4: if (ov(x0, y0, x1, y1, dx - 3, dy - 14, dx + 22, dy)) return "rock"; break;
+                case 6: if (ov(x0, y0, x1, y1, dx - 6, dy - 4, dx + 12, dy + 20)) return "torch"; break;
+                default: break;
+            }
+        }
+        for (int[] e : L.enemies)
+            if (ov(x0, y0, x1, y1, e[1] - 16, e[2] - 40, e[1] + 16, e[2] + 4)) return "enemy";
+        if (ov(x0, y0, x1, y1, L.exitX - 42, L.exitY - 8, L.exitX + 26, L.exitY + 72)) return "exit/chest";
+        for (int[] o : L.items)
+            if (o != it && o[0] != it[0] && ov(x0, y0, x1, y1, o[1] - 8, o[2] - 12, o[1] + 8, o[2] + 8)) return "pickup";
+        int col = it[1] / TILE, row = it[2] / TILE, drop = -1;
+        for (int r = row + 1; r < ROWS; r++) if (L.solidAt(col, r)) { drop = r - row; break; }
+        if (drop < 0 || drop > 3) return "unreachable";
+        return null;
     }
 
     // ---- theme colours ----
