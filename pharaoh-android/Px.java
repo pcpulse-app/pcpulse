@@ -12,8 +12,12 @@ public class Px {
     public static final int VW = 480, VH = 270;
 
     public int devW = 480, devH = 270, scale = 1, ox = 0, oy = 0;
+    /** exact device scale, integer whenever the surface is big enough to keep pixels square */
+    public float sf = 1f;
     public Canvas c;
     public final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** sprites get their own paint: a rectA glow must never leave its alpha on the hero */
+    private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
     public float camX = 0, camY = 0;
     public float zoom = 1f;
     public float shake = 0;
@@ -24,16 +28,21 @@ public class Px {
     public Px() {
         p.setAntiAlias(false);
         p.setFilterBitmap(false);
+        sp.setAntiAlias(false);
+        sp.setFilterBitmap(false);
+        sp.setAlpha(255);
     }
 
     public void begin(Canvas cv, int w, int h) {
         c = cv;
         devW = w; devH = h;
-        int s = Math.min(w / VW, h / VH);
-        if (s < 1) s = 1;
-        scale = s;
-        ox = (w - VW * s) / 2;
-        oy = (h - VH * s) / 2;
+        float s = Math.min(w / (float) VW, h / (float) VH);
+        if (s >= 1f) s = (float) Math.floor(s);   // integer upscale stays crisp
+        if (s <= 0f) s = 1f;
+        sf = s;
+        scale = Math.max(1, Math.round(s));
+        ox = Math.round((w - VW * s) / 2f);
+        oy = Math.round((h - VH * s) / 2f);
         cv.drawColor(0xFF0B0709);
         cv.save();
         cv.translate(ox, oy);
@@ -182,18 +191,20 @@ public class Px {
     }
 
     public void spr(Bitmap b, float x, float y, float w, float h, boolean flip) {
-        int dx = Math.round(x - camX), dy = Math.round(y - camY);
-        int dw = Math.round(w), dh = Math.round(h);
+        // same grid as rect(): whole virtual pixels, so a sprite can never drift against the world
+        int dx = Math.round((x - camX) * zoom), dy = Math.round((y - camY) * zoom);
+        int dw = Math.max(1, Math.round(w * zoom)), dh = Math.max(1, Math.round(h * zoom));
         srcR.set(0, 0, b.getWidth(), b.getHeight());
         dstR.set(dx, dy, dx + dw, dy + dh);
+        sp.setAlpha(255);
         if (!flip) {
-            c.drawBitmap(b, srcR, dstR, p);
+            c.drawBitmap(b, srcR, dstR, sp);
         } else {
             c.save();
             c.translate(dx + dw, dy);
             c.scale(-1, 1);
             dstR.set(0, 0, dw, dh);
-            c.drawBitmap(b, srcR, dstR, p);
+            c.drawBitmap(b, srcR, dstR, sp);
             c.restore();
         }
     }
@@ -203,7 +214,8 @@ public class Px {
         int dw = Math.round(w), dh = Math.round(h);
         srcR.set(0, 0, b.getWidth(), b.getHeight());
         dstR.set(dx, dy, dx + dw, dy + dh);
-        c.drawBitmap(b, srcR, dstR, p);
+        sp.setAlpha(255);
+        c.drawBitmap(b, srcR, dstR, sp);
     }
 
     public int rgb(int r, int g, int b) {
