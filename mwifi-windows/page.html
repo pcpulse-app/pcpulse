@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M wifi</title>
+<style>
+  :root { --bg:#ffffff; --card:#f7f7f7; --teal:#d32f2f; --teald:#9a1f1f; --gold:#d32f2f; --goldd:#9a1f1f; --ink:#111111; --gray:#5a5a5a; --red:#d32f2f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, sans-serif; }
+  body { background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  .wrap { width: 100%; max-width: 560px; padding: 24px 16px 60px; }
+  .hero { text-align: center; padding: 18px 0 8px; }
+  .hero svg { width: 88px; height: 66px; }
+  .hero h1 { color: var(--teald); font-size: 30px; margin-top: 4px; font-family: Georgia, serif; letter-spacing: 1px; }
+  .hero p { color: var(--gray); margin-top: 4px; font-size: 15px; }
+  .card { background: var(--card); border: 1px solid #00000022; border-radius: 16px; padding: 14px 16px; margin-top: 14px; }
+  .card h3 { color: var(--teal); font-size: 15px; margin-bottom: 6px; }
+  .line { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--gray); padding: 2px 0; }
+  .line b { color: var(--ink); font-weight: 600; direction: ltr; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 25px; padding: 15px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 16px; transition: transform .08s; }
+  .btn:active { transform: scale(.97); }
+  .btn-main { background: var(--teal); color: #fff; }
+  .btn-main:disabled { background: var(--teald); cursor: default; }
+  .btn-gold { background: transparent; color: var(--goldd); border: 1.5px solid var(--goldd); }
+  .btn-red { background: var(--red); color: #fff; }
+  .prog { height: 5px; background: #00000018; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .4s; }
+  .muted { color: var(--gray); font-size: 12px; text-align: center; margin-top: 8px; }
+  .dev { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid #00000022; border-radius: 13px; padding: 10px 14px; margin-top: 10px; cursor: pointer; }
+  .dev:hover { background: #f0f0f0; }
+  .dev .ic { width: 34px; height: 34px; flex: none; }
+  .dev .tt { flex: 1; }
+  .dev .tt b { display: block; font-size: 15px; }
+  .dev .tt span { font-size: 12.5px; color: var(--gray); }
+  .dev .ip { color: var(--goldd); font-size: 12.5px; direction: ltr; }
+  .modal-bg { position: fixed; inset: 0; background: #0009; display: none; align-items: flex-end; justify-content: center; }
+  .modal-bg.on { display: flex; }
+  .modal { background: var(--bg); border-radius: 22px 22px 0 0; width: 100%; max-width: 560px; padding: 14px 18px 26px; }
+  .grip { width: 44px; height: 4.5px; border-radius: 3px; background: #0003; margin: 0 auto 12px; }
+  .modal h2 { color: var(--teald); font-size: 19px; margin-bottom: 8px; direction: ltr; text-align: right; }
+  .field { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #00000014; font-size: 14px; }
+  .field span { color: var(--gray); }
+  .field b { direction: ltr; font-weight: 600; }
+  .note { font-size: 14px; line-height: 1.9; margin: 10px 0; }
+  .foot { color: var(--gray); font-size: 11.5px; text-align: center; margin-top: 34px; direction: ltr; font-family: Georgia, serif; }
+  .upd { background: var(--teald); color: #fff; border-radius: 13px; padding: 12px 16px; margin-top: 14px; font-size: 14px; display: none; }
+  .upd a { color: #ffffff; font-weight: 700; }
+  .err { color: var(--red); text-align: center; margin-top: 14px; font-size: 15px; }
+  h4.sec { color: var(--teald); margin-top: 22px; font-size: 16px; }
+  .hint { color: var(--gray); font-size: 11.5px; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <svg viewBox="0 0 100 74" fill="none">
+      <circle cx="50" cy="64" r="7" fill="#d32f2f"/>
+      <path d="M32 50 A25 25 0 0 1 68 50" stroke="#d32f2f" stroke-width="7" stroke-linecap="round"/>
+      <path d="M20 36 A43 43 0 0 1 80 36" stroke="#d32f2f" stroke-width="7" stroke-linecap="round"/>
+      <path d="M8 22 A62 62 0 0 1 92 22" stroke="#d32f2f" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <h1>M wifi</h1>
+    <p>اعرف مين متصل بالراوتر</p>
+  </div>
+
+  <div class="upd" id="upd"></div>
+
+  <div class="card" id="ownCard" style="display:none">
+    <h3 id="ownTitle">جهازك</h3>
+    <div class="line"><span>عنوان IP</span><b id="ownIp"></b></div>
+    <div class="line" id="ownSigLine" style="display:none"><span>قوة الإشارة</span><b id="ownSig"></b></div>
+    <div class="line" id="ownDistLine" style="display:none"><span>المسافة من الراوتر (تقدير)</span><b id="ownDist"></b></div>
+  </div>
+
+  <button class="btn btn-main" id="scanBtn" onclick="startScan()">فحص الشبكة</button>
+  <div class="prog" id="prog" style="display:none"><i id="progBar"></i></div>
+  <div class="muted" id="phaseTxt"></div>
+  <div class="err" id="errTxt"></div>
+
+  <div id="listSec" style="display:none">
+    <h4 class="sec" id="listTitle"></h4>
+    <div class="hint">النوع والماركة تخمين من عنوان MAC — اضغط على أي جهاز لتفاصيله</div>
+    <div id="list"></div>
+  </div>
+
+  <div class="foot">Designed by Mohamed Ibrahim © 2027</div>
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const ICONS = {
+  1: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10" y1="18.5" x2="14" y2="18.5"/></svg>',
+  2: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="1.5"/><line x1="8" y1="20" x2="16" y2="20"/></svg>',
+  3: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="1.8"><rect x="2.5" y="4.5" width="19" height="13" rx="1.5"/><line x1="12" y1="17.5" x2="12" y2="20.5"/><line x1="8" y1="20.5" x2="16" y2="20.5"/></svg>',
+  4: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="#d32f2f"/></svg>',
+  5: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#9a1f1f" stroke-width="1.8"><rect x="2.5" y="11" width="19" height="9" rx="2"/><line x1="17" y1="11" x2="19.5" y2="4"/><circle cx="19.9" cy="3.2" r="1.1" fill="#9a1f1f"/><circle cx="7" cy="15.5" r="1.2" fill="#9a1f1f"/><circle cx="12" cy="15.5" r="1.2" fill="#9a1f1f"/></svg>',
+  0: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#d32f2f" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><text x="12" y="16" font-size="11" fill="#d32f2f" text-anchor="middle" stroke="none">؟</text></svg>'
+};
+let pollTimer = null;
+
+async function j(url, opt) { const r = await fetch(url, opt); return r.json(); }
+
+async function loadOwn() {
+  const o = await j('/api/own');
+  if (!o) return;
+  document.getElementById('ownCard').style.display = '';
+  document.getElementById('ownTitle').textContent = o.ssid ? 'جهازك على شبكة ' + o.ssid : 'جهازك';
+  document.getElementById('ownIp').textContent = o.ip;
+  if (o.signal >= 0) {
+    document.getElementById('ownSigLine').style.display = '';
+    document.getElementById('ownSig').textContent = o.signal + '%';
+  }
+  if (o.dist > 0) {
+    document.getElementById('ownDistLine').style.display = '';
+    document.getElementById('ownDist').textContent = 'حوالي ' + o.dist + ' متر';
+  }
+}
+
+async function checkUpdate() {
+  try {
+    const u = await j('/api/update');
+    if (u.new && u.url) {
+      const el = document.getElementById('upd');
+      el.style.display = '';
+      el.innerHTML = 'في نسخة جديدة (' + u.ver + ') — <a href="' + u.url + '">حمّلها من هنا</a>';
+    }
+  } catch (e) {}
+}
+
+async function startScan() {
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true; btn.textContent = '…';
+  document.getElementById('errTxt').textContent = '';
+  document.getElementById('prog').style.display = '';
+  await fetch('/api/scan');
+  pollTimer = setInterval(poll, 500);
+}
+
+async function poll() {
+  const s = await j('/api/status');
+  document.getElementById('progBar').style.width = Math.round(s.prog * 100) + '%';
+  document.getElementById('phaseTxt').textContent = s.phase || '';
+  const btn = document.getElementById('scanBtn');
+  btn.textContent = s.phase || '…';
+  if (s.err) {
+    clearInterval(pollTimer);
+    btn.disabled = false; btn.textContent = 'إعادة الفحص';
+    document.getElementById('errTxt').textContent = s.err;
+    return;
+  }
+  if (s.done) {
+    clearInterval(pollTimer);
+    btn.disabled = false; btn.textContent = 'إعادة الفحص';
+    document.getElementById('prog').style.display = 'none';
+    document.getElementById('phaseTxt').textContent = '';
+    renderList(s.devs || []);
+    loadOwn();
+  }
+}
+
+function renderList(devs) {
+  document.getElementById('listSec').style.display = '';
+  document.getElementById('listTitle').textContent = devs.length ? 'الأجهزة على الشبكة: ' + devs.length : 'مفيش أجهزة ظاهرة';
+  const el = document.getElementById('list');
+  el.innerHTML = '';
+  devs.forEach((d, i) => {
+    const title = d.self ? 'جهازك' : (d.gate ? 'الراوتر' : (d.vendor || d.host || 'جهاز مجهول'));
+    const div = document.createElement('div');
+    div.className = 'dev';
+    div.innerHTML = ICONS[d.cat] + '<div class="tt"><b></b><span></span></div><div class="ip"></div>';
+    div.querySelector('b').textContent = title;
+    div.querySelector('span').textContent = d.type;
+    div.querySelector('.ip').textContent = d.ip;
+    div.onclick = () => openDev(d);
+    el.appendChild(div);
+  });
+}
+
+function frow(k, v) {
+  const d = document.createElement('div');
+  d.className = 'field';
+  const s = document.createElement('span'); s.textContent = k;
+  const b = document.createElement('b'); b.textContent = v;
+  d.appendChild(s); d.appendChild(b);
+  return d;
+}
+
+let curDev = null;
+function openDev(d) {
+  curDev = d;
+  const m = document.getElementById('modal');
+  m.innerHTML = '<div class="grip"></div>';
+  const h = document.createElement('h2');
+  h.textContent = d.self ? 'جهازك' : (d.gate ? 'الراوتر' : (d.vendor || 'جهاز مجهول'));
+  m.appendChild(h);
+  m.appendChild(frow('النوع (تخمين)', d.type));
+  m.appendChild(frow('الماركة', d.vendor || 'غير معروفة'));
+  m.appendChild(frow('عنوان IP', d.ip));
+  m.appendChild(frow('عنوان MAC', d.mac || 'مش متاح'));
+  if (d.host) m.appendChild(frow('اسم الجهاز', d.host));
+  if (d.mac && d.vendor === 'عنوان عشوائي (Private)') {
+    const n = document.createElement('div'); n.className = 'muted';
+    n.textContent = 'الجهاز مخفي عنوانه الحقيقي (Private MAC)'; m.appendChild(n);
+  }
+  if (!d.self && !d.gate) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-red'; b.textContent = 'حظر الجهاز من الشبكة';
+    b.onclick = openBlock;
+    m.appendChild(b);
+  }
+  const c = document.createElement('button');
+  c.className = 'btn btn-gold'; c.textContent = 'إغلاق'; c.onclick = closeModal;
+  m.appendChild(c);
+  document.getElementById('modalBg').classList.add('on');
+}
+
+async function openBlock() {
+  const d = curDev;
+  const own = await j('/api/own');
+  const m = document.getElementById('modal');
+  m.innerHTML = '<div class="grip"></div>';
+  const h = document.createElement('h2'); h.textContent = 'حظر ' + (d.vendor || d.ip);
+  h.style.direction = 'rtl'; m.appendChild(h);
+  const n = document.createElement('div'); n.className = 'note';
+  n.textContent = 'الحظر النهائي مش بيحصل من برنامج لوحده — الطرد الحقيقي بيتم من صفحة الراوتر. افتحها من الزرار اللي تحت، سجل دخولك، ودور على الجهاز ده بعنوان الـ MAC في قائمة الأجهزة المتصلة واعمله حظر (Block).';
+  m.appendChild(n);
+  if (d.mac) m.appendChild(frow('عنوان MAC', d.mac));
+  const b = document.createElement('button');
+  b.className = 'btn btn-main'; b.textContent = 'فتح صفحة الراوتر';
+  b.onclick = () => { if (own && own.gate) window.open('http://' + own.gate + '/', '_blank'); };
+  m.appendChild(b);
+  if (d.mac) {
+    const cp = document.createElement('button');
+    cp.className = 'btn btn-gold'; cp.textContent = 'نسخ عنوان MAC';
+    cp.onclick = () => { navigator.clipboard.writeText(d.mac); cp.textContent = 'اتنسخ ✓'; };
+    m.appendChild(cp);
+  }
+  const c = document.createElement('button');
+  c.className = 'btn btn-gold'; c.textContent = 'رجوع'; c.onclick = () => openDev(d);
+  m.appendChild(c);
+}
+
+function closeModal() { document.getElementById('modalBg').classList.remove('on'); }
+
+loadOwn();
+checkUpdate();
+startScan();
+</script>
+</body>
+</html>
