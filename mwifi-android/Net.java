@@ -159,8 +159,13 @@ public class Net implements Ui.Backend {
                             d.ip = ip;
                             d.mac = fArp.get(ip);
                             d.host = NetCore.hostname(ip);
+                            d.model = NetCore.modelOf(d.host);
                             d.vendor = NetCore.vendor(d.mac);
                             if (d.vendor == null && d.mac != null && NetCore.locallyAdministered(d.mac)) d.vendor = "Private address";
+                            if (d.vendor == null && d.model != null) {
+                                int sp = d.model.indexOf(' ');
+                                d.vendor = sp > 0 ? d.model.substring(0, sp) : d.model;
+                            }
                             d.self = ip.equals(ownIp);
                             d.gate = gate != null && ip.equals(gate);
                             d.cat = d.gate ? NetCore.CAT_ROUTER : (d.self ? NetCore.CAT_PHONE : NetCore.guessCat(d.vendor, d.host));
