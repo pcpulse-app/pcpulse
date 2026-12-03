@@ -47,6 +47,37 @@ public class Level {
         return false;
     }
 
+    /** like boxHits but floating platforms are ignored: they are one-way, you jump up through them */
+    public boolean boxHitsNoPlat(float x, float y, float w, float h) {
+        int c0 = (int) Math.floor(x / TILE), c1 = (int) Math.floor((x + w - 1) / TILE);
+        int r0 = (int) Math.floor(y / TILE), r1 = (int) Math.floor((y + h - 1) / TILE);
+        for (int r = r0; r <= r1; r++)
+            for (int c = c0; c <= c1; c++) {
+                byte b = at(c, r);
+                if (b == SOLID || b == STONE2) return true;
+            }
+        return false;
+    }
+
+    /** first solid row in [r0,r1] across the columns the box spans, or -1 */
+    public int firstSolidRow(float x, float w, int r0, int r1) {
+        int c0 = (int) Math.floor(x / TILE), c1 = (int) Math.floor((x + w - 1) / TILE);
+        for (int r = r0; r <= r1; r++)
+            for (int c = c0; c <= c1; c++)
+                if (solidAt(c, r)) return r;
+        return -1;
+    }
+
+    /** topmost solid row of a column, or -1 if the column is empty */
+    public int surfaceRow(int c) {
+        if (c < 0 || c >= cols) return -1;
+        for (int r = 0; r < ROWS; r++) {
+            byte b = t[r * cols + c];
+            if (b == SOLID || b == STONE2) return r;   // platforms float, they are not the ground
+        }
+        return -1;
+    }
+
     public boolean spikeAt(float x, float y, float w, float h) {
         int c0 = (int) Math.floor(x / TILE), c1 = (int) Math.floor((x + w - 1) / TILE);
         int r0 = (int) Math.floor(y / TILE), r1 = (int) Math.floor((y + h - 1) / TILE);
@@ -89,7 +120,7 @@ public class Level {
                 c += w;
             } else if (roll < 50) { // floating platform with reward
                 int w = 3 + rnd.nextInt(3);
-                int r = ground - 3 - rnd.nextInt(2);
+                int r = ground - 2;                 // 2 tiles up: the jump clears 3.6, so this is a comfortable hop
                 for (int i = 0; i < w; i++) L.set(c + i, r, PLAT);
                 for (int i = 0; i < w; i++) L.items.add(new int[]{0, (c + i) * TILE + 4, r * TILE - 14});
                 c += w;
@@ -103,8 +134,8 @@ public class Level {
                     L.set(c + i, ground - 1, SOLID);
                     L.set(c + i, ground - 2, SOLID);
                 }
-                for (int i = 1; i < w - 1; i++) L.set(c + i, ground - 5, PLAT);
-                L.items.add(new int[]{1, (c + w / 2) * TILE, (ground - 6) * TILE});
+                for (int i = 1; i < w - 1; i++) L.set(c + i, ground - 4, PLAT);
+                L.items.add(new int[]{1, (c + w / 2) * TILE, (ground - 5) * TILE});
                 c += w;
             } else {
                 c += 2 + rnd.nextInt(3);
@@ -125,6 +156,22 @@ public class Level {
                 run = 0;
             }
         }
+        // ---- post-pass: no step up taller than 2 tiles (the jump clears 3.5, so 2 is safe) ----
+        int lastTop = -1;
+        for (int c2 = 1; c2 < L.cols - 1; c2++) {
+            int curTop = L.surfaceRow(c2);
+            if (curTop < 0) continue;          // a pit: keep the last standing surface for the comparison
+            if (lastTop >= 0 && lastTop - curTop > 2) {
+                int newTop = lastTop - 2;          // rows are top-down: a higher row index is a lower ground
+                for (int r = curTop; r < newTop; r++) {
+                    byte b = L.at(c2, r);
+                    if (b == SOLID || b == STONE2) L.set(c2, r, EMPTY);
+                }
+                curTop = L.surfaceRow(c2);
+            }
+            lastTop = curTop;
+        }
+
         // ---- enemies ----
         int count = 7 + index;
         int placed = 0, tries = 0;
