@@ -385,14 +385,72 @@ public class Art {
         ra(g, cx - 5, cy - 8 + b, 10, 10, 0xFF6FE0F0, 50);
     }
 
+    /** proper pixel heart icon, 7x6 units scaled by s */
     public static void heart(Px g, float cx, float cy, float s) {
-        int c = 0xFFE8464A, cd = 0xFF9E1F2A;
-        r(g, cx - 4 * s, cy - 2 * s, 3 * s, 3 * s, c);
-        r(g, cx + 1 * s, cy - 2 * s, 3 * s, 3 * s, c);
-        r(g, cx - 3 * s, cy + 1 * s, 6 * s, 2 * s, c);
-        r(g, cx - 2 * s, cy + 3 * s, 4 * s, 1 * s, cd);
-        r(g, cx - 1 * s, cy + 4 * s, 2 * s, 1 * s, cd);
-        r(g, cx - 3 * s, cy - 2 * s, 1 * s, 1 * s, 0xFFFF9EA0);
+        int fill = 0xFFE8464A, dark = 0xFF9E1F2A, hi = 0xFFFF9EA0;
+        String[] pat = {".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."};
+        float w = 7 * s, h = 6 * s;
+        float x = cx - w / 2, y = cy - h / 2;
+        for (int r = 0; r < pat.length; r++) {
+            for (int c = 0; c < 7; c++) {
+                if (pat[r].charAt(c) == 'X') {
+                    int col = (r >= 3) ? dark : fill;
+                    if (r == 1 && (c == 1 || c == 2)) col = hi;
+                    g.rect(x + c * s, y + r * s, s, s, col);
+                }
+            }
+        }
+    }
+
+    /** small coin icon with an ankh stamped on it */
+    public static void coinIcon(Px g, float cx, float cy, float s, float t) {
+        float w = 8 * s, h = 8 * s;
+        float x = cx - w / 2, y = cy - h / 2;
+        g.rect(x + s, y, 6 * s, 8 * s, GOLD);
+        g.rect(x, y + s, 8 * s, 6 * s, GOLD);
+        g.rect(x + s, y, 6 * s, s, GOLD_L);
+        g.rect(x + s, y + 7 * s, 6 * s, s, GOLD_D);
+        // ankh
+        g.rect(x + 3 * s, y + 2 * s, 2 * s, s, GOLD_D);
+        g.rect(x + 2 * s, y + 3 * s, 4 * s, s, GOLD_D);
+        g.rect(x + 3 * s, y + 4 * s, 2 * s, 2 * s, GOLD_D);
+    }
+
+    /** jewel icon */
+    public static void jewelIcon(Px g, float cx, float cy, float s) {
+        float w = 7 * s, h = 8 * s;
+        float x = cx - w / 2, y = cy - h / 2;
+        g.rect(x + 2 * s, y, 3 * s, s, 0xFF9BF0FF);
+        g.rect(x + s, y + s, 5 * s, 2 * s, 0xFF5FD8F0);
+        g.rect(x + 2 * s, y + 3 * s, 3 * s, 2 * s, 0xFF2FA8CC);
+        g.rect(x + 3 * s, y + 5 * s, s, 2 * s, 0xFF1E7E9C);
+        g.rect(x + 2 * s, y + s, s, s, 0xFFD8FBFF);
+    }
+
+    /** attack icon: khopesh sword with a bright edge and a strike arc */
+    public static void attackIcon(Px g, float cx, float cy, float s, boolean down) {
+        int steel = down ? 0xFFFFFFFF : 0xFFE8EEF4;
+        int steelD = down ? 0xFFBFCBD8 : 0xFF9AA7B4;
+        int gold = down ? 0xFFF7DE8A : 0xFFE0A52C;
+        int goldD = 0xFFA8741A;
+        // blade (curved khopesh)
+        g.rect(cx - s, cy - 11 * s, 3 * s, 8 * s, steel);
+        g.rect(cx - s, cy - 11 * s, s, 8 * s, 0xFFFFFFFF);
+        g.rect(cx, cy - 11 * s, 2 * s, 8 * s, steelD);
+        g.rect(cx + 2 * s, cy - 9 * s, s, 5 * s, steel);
+        g.rect(cx + 3 * s, cy - 7 * s, s, 3 * s, steelD);
+        // guard
+        g.rect(cx - 4 * s, cy - 3 * s, 9 * s, 2 * s, gold);
+        g.rect(cx - 4 * s, cy - 1 * s, 9 * s, s, goldD);
+        // grip
+        g.rect(cx - s, cy - s, 3 * s, 5 * s, 0xFF7A5232);
+        g.rect(cx - s, cy - s, s, 5 * s, 0xFFA97C4A);
+        // pommel
+        g.rect(cx - 2 * s, cy + 4 * s, 5 * s, 2 * s, gold);
+        // strike arc
+        int arc = down ? 0xFFFFFFFF : 0xFFF7DE8A;
+        for (int i = 0; i < 5; i++) g.rect(cx + (4 + i) * s, cy - (7 - i) * s, s, s, arc);
+        for (int i = 0; i < 3; i++) g.rect(cx - (5 + i) * s, cy - (4 + i) * s, s, s, arc);
     }
 
     public static void papyrus(Px g, float cx, float cy, float t) {
