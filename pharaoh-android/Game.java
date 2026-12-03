@@ -178,12 +178,15 @@ public class Game {
         runCoins = 0;
         runJewels = 0;
         levelHadPap = false;
-        hearts = 5;
-        maxHearts = 5;
+        // level 10 is the arena: he goes in with ten hearts, so the fight can be learned
+        maxHearts = idx == 9 ? 10 : 5;
+        hearts = maxHearts;
         hasKhopesh = idx > 0;
         for (int[] e : lv.enemies) addEnt(e[0], e[1], e[2]);
         for (int[] it : lv.items) picks.add(new Pick(it[0], it[1], it[2]));
-        px = 3 * Level.TILE;
+        // the arena's camera is pinned to the left wall, so he starts a little further in or the
+        // on-screen jump button sits right on top of him
+        px = (idx == 9 ? 6 : 3) * Level.TILE;
         py = 15 * Level.TILE;
         g.zoom = 2f;   // the camera math below must not depend on render() having run first
         // snap the camera exactly where updatePlay will hold it, so the level does not slide open
@@ -271,7 +274,7 @@ public class Game {
         if (bossDieT > 0) {
             bossDieT -= dt;
             invuln = Math.max(invuln, 0.5f);
-            if (bossDieT <= 0) { state = ENDING; endPanel = 0; endT = 0; }
+            // his body stays on the floor of the arena: the ending now waits behind the gate
         }
         updateShots(dt);
         updatePicks(dt);
@@ -301,11 +304,20 @@ public class Game {
         if (lv.index < 9 && px + 8 > lv.exitX && px - 8 < lv.exitX + Level.TILE && py > lv.exitY - 8) winLevel();
         // boss arena
         if (lv.index == 9 && boss == null && !bossDead && px > lv.arenaX - 40) spawnBoss();
+        // the arena door only opens on Anubis's death, and walking into it starts the ending
+        if (lv.index == 9 && bossDead && Math.abs(px - (lv.exitX + 8)) < 9 && py > lv.exitY - 8) {
+            state = ENDING;
+            endPanel = 0;
+            endT = 0;
+            save();
+        }
     }
 
     // ---------------- player ----------------
     /** jump feel: clears 3.5 tiles, and a jump is never lost to a single unlucky frame */
     static final float JUMP_V = -340f;
+    /** world px per animation step: 14 px at his 104 px/s run is 7.4 steps a second */
+    static final float STEP_PX = 14f;
     static final float COYOTE = 0.10f;
     static final float JUMP_BUF = 0.12f;
     float coyote = 0, jumpBuf = 0;
@@ -355,16 +367,20 @@ public class Game {
         pvy += 950 * dt;
         if (pvy > 520) pvy = 520;
         float dx = pvx * dt, dy = pvy * dt;
+        float px0 = px;
         moveX(dx);
         moveY(dy);
+        // distance he actually covered: pushing into a wall is not a step, so the run cycle is driven
+        // by ground covered instead of the clock and his feet can never slide
+        float movedX = Math.abs(px - px0);
 
         // animation pose
         if (hurtT > 0) pose = 5;
         else if (atkT > 0) pose = 4;
         else if (!onGround) pose = pvy < 0 ? 2 : 3;
-        else if (Math.abs(pvx) > 4) pose = 1;
+        else if (movedX > 0.08f) pose = 1;
         else pose = 0;
-        animT += dt * (pose == 1 ? 1 : 1);
+        if (pose == 1) animT += movedX / STEP_PX;   // one sprite step every 14 px of ground
 
         // spikes
         if (lv.spikeAt(px - 5, py - 12, 10, 12)) hurt(1, false);
@@ -583,6 +599,16 @@ public class Game {
         }
     }
 
+    /** turn to face the player, but only when he is clear of a dead zone and the last turn has
+     *  finished. Without this a monster the player stands on top of mirrors every single frame. */
+    void face(Ent e, float dt) {
+        if (e.faceDwell > 0) { e.faceDwell -= dt; return; }
+        float d = px - e.x;
+        if (Math.abs(d) < 7) return;
+        int want = d > 0 ? 1 : -1;
+        if (want != e.dir) { e.dir = want; e.faceDwell = 0.28f; }
+    }
+
     void updateEnts(float dt) {
         for (int i = ents.size() - 1; i >= 0; i--) {
             Ent e = ents.get(i);
@@ -600,6 +626,7 @@ public class Game {
             boolean active = adx < 190;
             e.t += dt;
             if (!active) continue;
+            float ex0 = e.x;
 
             switch (e.type) {
                 case 0: // scarab: flying patrol, hovers over its spawn point
@@ -608,20 +635,21 @@ public class Game {
                     if (e.dir < 0 && lv.boxHits(e.x - 9, e.y - e.h, 2, e.h - 2)) e.dir = 1;
                     e.y = e.homeY + (float) Math.sin(e.t * 3) * 4;
                     break;
-                case 1: // mummy: slow chase
-                    if (adx < 120) e.dir = distX > 0 ? 1 : -1;
-                    e.x += e.dir * 22 * dt;
+                case 1: // mummy: slow chase, swings when he is in reach and holds the swing
+                    if (adx < 150) face(e, dt);
+                    e.x += e.dir * 34 * dt;
                     if (lv.boxHits(e.x + e.dir * 8, e.y - e.h, 2, e.h - 2)) e.dir = -e.dir;
+                    if (adx < 24) e.atkWin = 0.45f;
                     break;
                 case 2: { // scorpion: charge
                     if (adx < 110 && Math.abs(distY) < 30) e.state = 1;
-                    if (e.state == 1) e.x += (distX > 0 ? 1 : -1) * 96 * dt;
-                    else e.x += e.dir * 18 * dt;
+                    if (e.state == 1) { if (Math.abs(distX) > 7) e.dir = distX > 0 ? 1 : -1; e.x += e.dir * 96 * dt; }
+                    else e.x += e.dir * 26 * dt;
                     if (lv.boxHits(e.x + 8, e.y - e.h, 2, e.h)) e.state = 0;
                     break;
                 }
                 case 3: { // cobra: spits venom
-                    e.dir = distX > 0 ? 1 : -1;
+                    face(e, dt);
                     e.timer -= dt;
                     if (e.timer <= 0 && adx < 150) {
                         e.timer = 2.1f;
@@ -631,7 +659,7 @@ public class Game {
                     break;
                 }
                 case 4: { // jackal: leap
-                    e.dir = distX > 0 ? 1 : -1;
+                    face(e, dt);
                     if (e.onGround) {
                         e.timer -= dt;
                         if (e.timer <= 0 && adx < 130) {
@@ -655,12 +683,13 @@ public class Game {
                     break;
                 }
                 case 5: // vulture: sine flight
-                    e.x += (distX > 0 ? 1 : -1) * 38 * dt;
+                    face(e, dt);
+                    e.x += e.dir * 38 * dt;
                     e.y = e.homeY + (float) Math.sin(e.t * 2.4) * 16;
                     break;
                 case 6: // guard: patrol toward player
-                    if (adx < 140) e.dir = distX > 0 ? 1 : -1;
-                    e.x += e.dir * 18 * dt;
+                    if (adx < 150) face(e, dt);
+                    e.x += e.dir * 30 * dt;
                     if (lv.boxHits(e.x + e.dir * 8, e.y - e.h, 2, e.h - 2)) e.dir = -e.dir;
                     break;
                 case 7: { // jar: 3-way orbs
@@ -683,7 +712,8 @@ public class Game {
                     break;
                 }
                 case 9: // ghost: drift through walls
-                    e.x += (distX > 0 ? 1 : -1) * 26 * dt;
+                    face(e, dt);
+                    e.x += e.dir * 26 * dt;
                     e.y += ((py - 10) - e.y) * 0.6f * dt;
                     break;
                 case 10: // statue: wake and slam
@@ -716,9 +746,11 @@ public class Game {
                     }
                     break;
                 }
-                case 12: // bat: erratic
-                    e.x += ((distX > 0 ? 1 : -1) * 60 + (float) Math.sin(e.t * 9) * 40) * dt;
-                    e.y += (float) Math.sin(e.t * 7) * 40 * dt;
+                case 12: // bat: a smooth swoop. The old line added a 9 Hz sine to its speed and drifted
+                         // its height on another sine, which read as random jitter rather than flight
+                    face(e, dt);
+                    e.x += e.dir * 58 * dt;
+                    e.y = e.homeY + (float) Math.sin(e.t * 2.2f) * 12;
                     break;
                 case 13: { // crocodile: lunges up
                     if (adx < 60 && e.timer <= 0) {
@@ -754,6 +786,10 @@ public class Game {
                     break;
                 }
             }
+            // step clock: the walk cycle advances with ground covered, so a blocked or crawling
+            // monster does not windmill its legs in place
+            e.gait += Math.abs(e.x - ex0) / 10f;
+            if (e.atkWin > 0) e.atkWin -= dt;
             // knockback
             if (e.knock != 0) {
                 e.x += e.knock * dt;
@@ -884,6 +920,9 @@ public class Game {
     static class Ent {
         int type, hp, dir = 1, state = 0;
         float x, y, w = 14, h = 14, vx, vy, speed = 0, homeX, homeY, t = 0, timer = 1.5f, flash = 0, knock = 0, awake = 0, dying = 0;
+        float gait = 0;       // steps taken, from distance travelled: drives the walk cycle
+        float faceDwell = 0;  // time left before he may flip again, so a turn can never flicker
+        float atkWin = 0;     // how long the swing pose stays up once he is in reach
         boolean dead = false, fly = false, burrow = false, onGround = true;
         int variant = 0;
     }
@@ -944,7 +983,8 @@ public class Game {
 
     void spawnBoss() {
         boss = new Boss();
-        boss.x = Math.min(lv.widthPx() - 60, px + 95);
+        boss.x = lv.index == 9 ? Math.min(lv.widthPx() - 90, px + 150)
+                               : Math.min(lv.widthPx() - 60, px + 95);
         boss.y = 15 * Level.TILE;
         g.shake = 8;
         sfx(Sound.ROAR);
@@ -985,11 +1025,6 @@ public class Game {
             jewels += 5;
             unlocked = 10;
             save();
-            if (bossDieT <= 0) {
-                state = ENDING;
-                endPanel = 0;
-                endT = 0;
-            }
         }
     }
 
@@ -1106,8 +1141,11 @@ public class Game {
                 default: Art.torch(g, x, y, time); break;
             }
         }
-        // exit gate: his temple gate, passage centred on the entry zone, base on the ground line
-        if (lv.index < 9) {
+        // exit gate: his temple gate, passage centred on the entry zone, base on the ground line.
+        // on level 10 the same gate is the arena door: barred while Anubis lives, then open and lit
+        {
+            boolean arenaDoor = lv.index == 9;
+            boolean locked = arenaDoor && !bossDead;
             float ex = lv.exitX, ey = lv.exitY;
             float ground = ey + 64;
             if (Art.GATE != null) {
@@ -1115,8 +1153,22 @@ public class Game {
                 float gx = ex + 8 - (gw - 1) / 2f;   // passage is dead centre of the art
                 float gy = ground - gh;              // base sits on the ground line, like the old door
                 g.spr(Art.GATE, gx, gy, gw, gh, false);
-                if (Art.PROP_CHEST != null)
-                    g.spr(Art.PROP_CHEST, gx - Art.PROP_CHEST.getWidth() - 6, ground - Art.PROP_CHEST.getHeight(),
+                if (locked) {
+                    // barred: three gold bars and a crossbar across the passage, dark behind them
+                    g.rectA(gx + gw * 0.28f, gy + 4, gw * 0.44f, gh - 8, 0xE0120C10, 225);
+                    for (int b = 0; b < 3; b++) {
+                        float bx0 = gx + gw * (0.31f + b * 0.13f);
+                        g.rect(bx0, gy + 6, 3, gh - 12, Art.GOLD_D);
+                        g.rect(bx0, gy + 6, 1, gh - 12, Art.GOLD_L);
+                    }
+                    g.rect(gx + gw * 0.27f, gy + gh * 0.44f, gw * 0.46f, 4, Art.GOLD_D);
+                    g.rect(gx + gw * 0.27f, gy + gh * 0.44f, gw * 0.46f, 1, Art.GOLD_L);
+                } else if (arenaDoor) {
+                    g.rectA(gx - 5, gy - 5, gw + 10, gh + 10, Art.GOLD_L, 45 + (int) (Math.sin(time * 3) * 18));
+                }
+                if (!arenaDoor && Art.PROP_CHEST != null)
+                    // slid 24 px further from the gate so the papyrus can stand in front of the door
+                    g.spr(Art.PROP_CHEST, gx - Art.PROP_CHEST.getWidth() - 30, ground - Art.PROP_CHEST.getHeight(),
                           Art.PROP_CHEST.getWidth(), Art.PROP_CHEST.getHeight(), false);
             } else {
                 g.rect(ex, ey, 16, 64, 0xFF120C10);
@@ -1145,7 +1197,7 @@ public class Game {
             if (e.type == 9) {
                 g.uiA(0, 0, 0, 0, 0, 0);
             }
-            Art.mon(g, e.type, g.snapX(e.x), g.snapY(e.y), e.w, e.h, e.t, e.dir < 0, e.flash > 0 ? 1 : 0, monPose(e));
+            Art.mon(g, e.type, g.snapX(e.x), g.snapY(e.y), e.w, e.h, e.t, e.dir < 0, e.flash > 0 ? 1 : 0, monPose(e), e.gait);
         }
         // boss
         if (boss != null) {
@@ -1183,10 +1235,10 @@ public class Game {
         if (e.dying > 0) return 3;
         switch (Art.sheetType(e.type)) {
             case 0: return 0;                              // scarab: always the fly pose
-            case 1: return Math.abs(px - e.x) < 20 ? 2 : 1; // mummy: shuffle, swing when close
+            case 1: return e.atkWin > 0 ? 2 : 1;           // mummy: shuffle, and hold the swing it started
             case 4: return e.onGround ? 1 : 2;             // cat: walk, leap = attack pose
             case 13: return e.onGround ? 0 : 2;            // croc: idle, lunge = attack pose
-            case 14: return e.timer > 2.1f ? 2 : 0;        // priest: raise staff right after casting
+            case 14: return e.timer > 2.4f ? 2 : 0;        // priest: staff raised for 0.4s after casting
             case 7: return e.timer > 2.1f ? 2 : 0;         // snake warrior: strike pose right after firing
             default: return 0;
         }
@@ -1418,9 +1470,18 @@ public class Game {
             g.ui(x, y, w, 3, 0xFFC9B383);
             g.ui(x, y + h - 3, w, 3, 0xFFC9B383);
         }
-        g.textC(Story.PAPYRUS_FOUND, Px.VW / 2f, y + 22, 0xFF5A3A1A, 12);
-        g.para(paperText, x + w - 20, y + 44, w - 40, 0xFF3A2410, 9, 13);
-        g.textC(Story.TAP, Px.VW / 2f, y + h - 10, 0xFF8A6A3A, 8);
+        g.textC(Story.PAPYRUS_FOUND, Px.VW / 2f, y + 40, 0xFF5A3A1A, 16);
+        // the writing area is the flat part of the papyrus between the two rolled edges: measured off
+        // the card art it is x 102..368, y 66..210. The text is wrapped inside that, measured first,
+        // then centred, so it can neither run over a roll nor sit jammed under the title.
+        float bx = x + w - 52, bwid = w - 94;      // 368 right edge, 266 wide
+        float bsize = 14, blh = 18;
+        int lines = g.paraLines(paperText, bwid, bsize);
+        float blockH = lines * blh;
+        float top = y + 48, bot = y + 176;
+        float ty = top + Math.max(0, (bot - top - blockH) / 2f) + bsize;
+        g.para(paperText, bx, ty, bwid, 0xFF3A2410, bsize, blh);
+        g.textC(Story.TAP, Px.VW / 2f, y + h - 14, 0xFF8A6A3A, 9);
         g.camX = sx; g.camY = sy; g.zoom = sz;
     }
 
@@ -1642,6 +1703,15 @@ public class Game {
 
     // ---------------- ending ----------------
     void renderEnding() {
+        if (Art.ENDING_ART != null) {
+            // his ending scene, whole picture and never cropped: 480x240 inside the 480x270 screen,
+            // with the two bands filled from the picture's own edge colours so the frame reads as one
+            g.ui(0, 0, Px.VW, 15, 0xFF4B2C1F);
+            g.ui(0, 255, Px.VW, 15, 0xFFE48A2F);
+            g.uiSpr(Art.ENDING_ART, 0, 15, Px.VW, 240);
+            renderEndingScript();
+            return;
+        }
         for (int i = 0; i < 27; i++) g.ui(0, i * 10, Px.VW, 10, Px.mix(0xFF08060A, 0xFF241018, i / 26f));
         // pyramid under a red moon
         g.uiCircle(415, 55, 16, 0xFFE85A4A);
@@ -1649,23 +1719,26 @@ public class Game {
         for (int i = 0; i < 190; i++) g.ui(150 + i, 190 - i / 2, 1, 40 + i / 2, 0xFF1E1216);
         for (int i = 0; i < 190; i++) g.ui(150 + i, 190 - i / 2, 1, 2, 0xFF2A1A20);
         g.ui(0, 190, Px.VW, 40, 0xFF2A1418);
-        if (endPanel < 4) {
-            String[] lines = Story.ENDING_TEXT[endPanel];
-            float y = 90;
-            for (String s : lines) {
-                if (s.length() > 0) {
-                    g.textC(s, Px.VW / 2f, y, Art.TAN_L, 11);
-                    y += 18;
-                }
-            }
-            Art.hero(g, 120, 196, 0, time, false, 0);
-            if (endPanel >= 2) Art.mon(g, 1, 360, 196, 16, 22, time, true, 0);
-            g.textC(Story.TAP, Px.VW - 40, 262, 0xFF7A6A70, 8);
+        renderEndingScript();
+    }
+
+    /** his script over the scene, one line per tap, in a band that always stays inside the frame.
+     *  The size shrinks until the line fits, so no screen width can cut a line off. */
+    void renderEndingScript() {
+        if (endPanel < Story.ENDING_SCRIPT.length) {
+            String s = Story.ENDING_SCRIPT[endPanel];
+            float size = 15;
+            while (size > 8 && g.textWidth(s, size) > Px.VW - 36) size -= 0.5f;
+            g.ui(0, 202, Px.VW, 50, 0xB8120C10);
+            g.ui(0, 202, Px.VW, 1, 0x66FFD98A);
+            g.textC(s, Px.VW / 2f, 234, 0xFFF3E3BC, size);
+            g.textC(Story.TAP, Px.VW - 44, 264, 0xFFBFA98A, 8);
         } else {
-            g.textShadowC(Story.TO_BE_CONTINUED, Px.VW / 2f, 120, Art.GOLD_L, 0xFF3A1A10, 20);
-            g.textC(Story.TITLE, Px.VW / 2f, 96, Art.RED, 14);
-            g.textC(Story.CREDIT, Px.VW / 2f, 258, 0xFF9A8470, 8);
-            g.textC(Story.TAP, Px.VW - 40, 262, 0xFF7A6A70, 8);
+            g.ui(0, 202, Px.VW, 50, 0xB8120C10);
+            g.ui(0, 202, Px.VW, 1, 0x66FFD98A);
+            g.textShadowC(Story.TO_BE_CONTINUED, Px.VW / 2f, 220, Art.GOLD_L, 0xFF3A1A10, 14);
+            g.textC(Story.TITLE, Px.VW / 2f, 236, Art.RED, 10);
+            g.textC(Story.CREDIT, Px.VW / 2f, 248, 0xFFC9B79A, 8);
         }
     }
 
@@ -1788,7 +1861,7 @@ public class Game {
             if (endT < 0.4f) return;
             endPanel++;
             endT = 0;
-            if (endPanel > 4) {
+            if (endPanel > Story.ENDING_SCRIPT.length) {
                 state = MENU;
                 endPanel = 0;
             }
