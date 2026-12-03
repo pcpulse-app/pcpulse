@@ -53,6 +53,47 @@ public class Px {
         }
     }
 
+    /**
+     * Menu backdrop: cover the whole surface (the letterbox included), nearest sampling.
+     * Draws outside the virtual-screen clip, so the caller must finish with clipVirtual().
+     */
+    public void fullBleed(Bitmap b) {
+        if (b == null || c == null) return;
+        int bw = b.getWidth(), bh = b.getHeight();
+        float s = Math.max(devW / (float) bw, devH / (float) bh);
+        float si = (float) Math.ceil(s);
+        if (si - s < 0.15f) s = si;   // snap to a whole factor when it costs almost no crop: square pixels
+        if (s < 0.05f) s = 0.05f;
+        int dw = Math.round(bw * s), dh = Math.round(bh * s);
+        int dx = (devW - dw) / 2, dy = (devH - dh) / 2;
+        c.restore();                  // step outside the clip begin() set
+        srcR.set(0, 0, bw, bh);
+        dstR.set(dx, dy, dx + dw, dy + dh);
+        sp.setAlpha(255);
+        c.drawBitmap(b, srcR, dstR, sp);
+    }
+
+    /** darkening band across the whole surface, in device pixels, clamped to the surface */
+    public void bandDev(int dy0, int dy1, int a0, int a1) {
+        if (c == null) return;
+        int y0 = Math.max(0, Math.min(devH, dy0)), y1 = Math.max(0, Math.min(devH, dy1));
+        if (y1 <= y0) return;
+        int n = y1 - y0;
+        for (int i = 0; i < n; i++) {
+            int a = a0 + (a1 - a0) * i / Math.max(1, n - 1);
+            p.setColor((a & 0xFF) << 24);
+            c.drawRect(0, y0 + i, devW, y0 + i + 1, p);
+        }
+    }
+
+    /** put the virtual-screen clip back after a fullBleed() */
+    public void clipVirtual() {
+        c.save();
+        c.translate(ox, oy);
+        c.scale(sf, sf);
+        c.clipRect(0, 0, VW, VH);
+    }
+
     public void end() {
         c.restore();
     }
