@@ -149,6 +149,10 @@ public class Art {
     public static void setSword(Bitmap b) { PROP_SWORD = b; }
     public static Bitmap PROP_PILLAR; // the user's pillar, 22x48, base anchored at ground
     public static void setPillar(Bitmap b) { PROP_PILLAR = b; }
+    public static Bitmap[] PROP_JARS; // the 4 canopic jar props, used only by the background decor (never by an enemy)
+    public static void setJars(Bitmap[] b) { PROP_JARS = b; }
+    public static Bitmap TREAS_S, TREAS_B; // the user's treasure chest: 14x8 for the small blob, 20x12 for the big one
+    public static void setTreasure(Bitmap s, Bitmap b) { TREAS_S = s; TREAS_B = b; }
     public static Bitmap[] INTRO;
     public static void setIntro(Bitmap[] b) { INTRO = b; }
 
@@ -189,7 +193,29 @@ public class Art {
         mon(g, type, cx, by, w, h, t, flip, flash, 0);
     }
 
+    /** every behavior type resolves to one of the user's own sheets; no generated monster art remains.
+     *  2 scorpion, 8 worm -> croc; 3 cobra, 10 statue -> priest; 5 vulture, 9 ghost, 11 fire spirit, 12 bat -> scarab;
+     *  6 guard -> mummy; 7 jar turret -> its own sheet (the snake warrior) */
+    public static final int[] SHEET = {0, 1, 13, 14, 4, 0, 1, 7, 13, 0, 14, 0, 0, 13, 14};
+    public static int sheetType(int t) { return t >= 0 && t < SHEET.length ? SHEET[t] : t; }
+
+    /** spare sheets ready to wire later (bat and friends). Only a preview harness fills this; the game leaves it null. */
+    public static Bitmap[][] MON_EXTRA;
+    public static void setMonsterExtra(int type, Bitmap[] poses) {
+        if (MON_EXTRA == null) MON_EXTRA = new Bitmap[15][];
+        if (type >= 0 && type < MON_EXTRA.length) MON_EXTRA[type] = poses;
+    }
+
     public static void mon(Px g, int type, float cx, float by, float w, float h, float t, boolean flip, int flash, int pose) {
+        if (MON_EXTRA != null && type >= 0 && type < MON_EXTRA.length && MON_EXTRA[type] != null) {
+            int pi = Math.max(0, Math.min(3, pose));
+            Bitmap b = MON_EXTRA[type][pi];
+            if (b == null) b = MON_EXTRA[type][0];
+            float bw = b.getWidth(), bh = b.getHeight();
+            g.spr(b, cx - bw / 2f, by - (bh - 2), bw, bh, flip);
+            return;
+        }
+        type = sheetType(type);
         // user's sprite sheets take over these types when loaded
         if (MON != null && type >= 0 && type < MON.length && MON[type] != null && MON[type][0] != null) {
             int pi = Math.max(0, Math.min(3, pose));
@@ -591,18 +617,20 @@ public class Art {
     }
 
     /** torch flame, drawn in world space at the given top point */
+    /** the torch stands on cy: the sprite's bottom edge sits exactly on that line, so a torch placed on
+     *  the ground line touches the floor and never floats. */
     public static void torch(Px g, float cx, float cy, float t) {
-        if (PROP_TORCH != null) { // the user's torch, 26px tall; cy = old flame-base anchor
+        if (PROP_TORCH != null) { // the user's torch, 16px tall in game
             float h = 16, w = h * PROP_TORCH.getWidth() / PROP_TORCH.getHeight();
-            g.spr(PROP_TORCH, cx - w / 2, cy - 2, w, h, false);
+            g.spr(PROP_TORCH, cx - w / 2, cy - h, w, h, false);
             return;
         }
-        r(g, cx - 1, cy, 2, 8, BR);
+        r(g, cx - 1, cy - 8, 2, 8, BR);
         int f = (int) (Math.sin(t * 12 + cx) * 1);
-        r(g, cx - 2, cy - 5 + f, 4, 6, 0xFFE8621E);
-        r(g, cx - 1, cy - 7 + f, 2, 4, 0xFFF5A623);
-        r(g, cx - 1, cy - 6 + f, 1, 2, 0xFFFFE07A);
-        ra(g, cx - 6, cy - 10 + f, 12, 14, 0xFFF5A623, 45);
+        r(g, cx - 2, cy - 13 + f, 4, 6, 0xFFE8621E);
+        r(g, cx - 1, cy - 15 + f, 2, 4, 0xFFF5A623);
+        r(g, cx - 1, cy - 14 + f, 1, 2, 0xFFFFE07A);
+        ra(g, cx - 6, cy - 18 + f, 12, 14, 0xFFF5A623, 45);
     }
 
     public static void jar(Px g, float x, float y, int col) {
