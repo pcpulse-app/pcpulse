@@ -210,18 +210,33 @@ public class Level {
             }
 
         // ---- enemies ----
+        // 1.0.10: an enemy is only placed on real, flat, walkable ground. The old test used
+        // solidAt(), which counts the one-way floating ledges as solid, so a monster could spawn on
+        // a ledge 2 tiles up in the air, and because a walking monster never turned at an edge it
+        // then paced along the ledge and off the end, hovering over the gap for the rest of the
+        // level where the player could neither reach nor fight it. Placement now uses surfaceRow()
+        // (which ignores ledges), demands flat ground with headroom, and is re-checked afterwards.
         int count = 7 + index;
         int placed = 0, tries = 0;
-        while (placed < count && tries < 800) {
+        while (placed < count && tries < 1200) {
             tries++;
             int col = 20 + rnd.nextInt(Math.max(1, L.cols - 45));
-            int r = ground - 1;
-            while (r > 2 && !L.solidAt(col, r + 1)) r--;
-            if (L.at(col, r) != EMPTY || L.solidAt(col, r)) continue;
-            int type = rnd.nextInt(15);
-            // keep flying types for open areas, no statue on flat air
-            L.enemies.add(new int[]{type, col * TILE + 8, (r + 1) * TILE});
+            int r = L.surfaceRow(col);                          // real ground: ledges do not count
+            if (r < 3 || r > ground) continue;                  // no ground / pit / off the level
+            if (L.at(col, r) != SOLID) continue;                // must be the ground tile itself
+            if (L.at(col, r - 1) != EMPTY || L.at(col, r - 2) != EMPTY) continue;   // headroom
+            if (L.surfaceRow(col - 1) != r || L.surfaceRow(col + 1) != r) continue; // flat: it can walk
+            boolean near = false;
+            for (int[] o : L.enemies) if (Math.abs(o[1] / TILE - col) < 7) { near = true; break; }
+            if (near) continue;
+            L.enemies.add(new int[]{rnd.nextInt(15), col * TILE + 8, r * TILE});
             placed++;
+        }
+        // safety net: drop any spawn that is not standing on the ground with room to stand
+        for (int i = L.enemies.size() - 1; i >= 0; i--) {
+            int[] e = L.enemies.get(i);
+            int c2 = e[1] / TILE, r2 = e[2] / TILE;
+            if (L.at(c2, r2) != SOLID || L.at(c2, r2 - 1) != EMPTY) L.enemies.remove(i);
         }
 
         // ---- coins and jewels along the path ----
