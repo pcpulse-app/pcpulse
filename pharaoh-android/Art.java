@@ -77,6 +77,81 @@ public class Art {
         }
     }
 
+    // MONSTERS from the user's sheets: [type][pose 0=idle 1=walk 2=attack 3=dead]
+    public static Bitmap[][] MON;
+    public static Bitmap[][] MON_W;
+    // level backdrop photos (index = theme/level), pre-darkened, drawn with parallax
+    public static Bitmap[] BG;
+    // the user's prop sheet: pickups, jar turret variants, decor, story panel
+    public static Bitmap PROP_COIN, PROP_JEWEL, PROP_SCROLL, PROP_CHEST, PROP_SARC, PROP_PAPYRUS;
+
+    public static void setProps(Bitmap coin, Bitmap jewel, Bitmap scroll, Bitmap chest, Bitmap sarc, Bitmap papyrus) {
+        PROP_COIN = coin; PROP_JEWEL = jewel; PROP_SCROLL = scroll;
+        PROP_CHEST = chest; PROP_SARC = sarc; PROP_PAPYRUS = papyrus;
+    }
+
+    static Bitmap whiteOf(Bitmap s) {
+        if (s == null) return null;
+        int w = s.getWidth(), h = s.getHeight();
+        Bitmap wh = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int c = s.getPixel(x, y);
+                int al = c >>> 24;
+                if (al != 0) wh.setPixel(x, y, (al << 24) | 0x00FBF7EC);
+            }
+        return wh;
+    }
+
+    public static void setMonsters(Bitmap[][] m) {
+        MON = m;
+        MON_W = new Bitmap[m.length][];
+        for (int i = 0; i < m.length; i++) {
+            if (m[i] == null) continue;
+            MON_W[i] = new Bitmap[m[i].length];
+            for (int k = 0; k < m[i].length; k++) MON_W[i][k] = whiteOf(m[i][k]);
+        }
+    }
+
+    public static void setBackgrounds(Bitmap[] b) { BG = b; }
+    public static Bitmap[] BOSS, BOSS_W;
+    public static void setBoss(Bitmap[] b) {
+        BOSS = b;
+        BOSS_W = new Bitmap[b.length];
+        for (int i = 0; i < b.length; i++) BOSS_W[i] = b[i] == null ? null : whiteOf(b[i]);
+    }
+    /** Anubis sprite: i = 0 idle R,1 idle L,2 walk L,3 walk R,4 claw L,5 claw R,6 dead R. Feet centre cx, ground by. */
+    public static void bossSpr(Px g, float cx, float by, int i, boolean flash) {
+        Bitmap b = (flash ? BOSS_W : BOSS)[i];
+        g.spr(b, cx - b.getWidth() / 2f, by - b.getHeight(), b.getWidth(), b.getHeight(), false);
+    }
+    public static Bitmap[] BTN, BTN_D; // attack, jump, left, right (+ dimmed pressed versions)
+    public static void setButtons(Bitmap[] b) {
+        BTN = b;
+        BTN_D = new Bitmap[b.length];
+        for (int i = 0; i < b.length; i++) {
+            Bitmap s = b[i];
+            Bitmap d = Bitmap.createBitmap(s.getWidth(), s.getHeight(), Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < s.getHeight(); y++)
+                for (int x = 0; x < s.getWidth(); x++) {
+                    int c = s.getPixel(x, y);
+                    int al = c >>> 24;
+                    if (al == 0) continue;
+                    int r = (int) (((c >> 16) & 255) * 0.68f), gg = (int) (((c >> 8) & 255) * 0.68f), bb = (int) ((c & 255) * 0.68f);
+                    d.setPixel(x, y, (al << 24) | (r << 16) | (gg << 8) | bb);
+                }
+            BTN_D[i] = d;
+        }
+    }
+    public static Bitmap PROP_TORCH;
+    public static void setTorch(Bitmap b) { PROP_TORCH = b; }
+    public static Bitmap PROP_SWORD;
+    public static void setSword(Bitmap b) { PROP_SWORD = b; }
+    public static Bitmap PROP_PILLAR; // the user's pillar, 22x48, base anchored at ground
+    public static void setPillar(Bitmap b) { PROP_PILLAR = b; }
+    public static Bitmap[] INTRO;
+    public static void setIntro(Bitmap[] b) { INTRO = b; }
+
     /**
      * Hero drawn from the four PNG poses. cx = feet centre, by = ground line.
      * The PNGs are cut, cleaned and scaled from the user's sheet, all four share one canvas
@@ -102,7 +177,8 @@ public class Art {
         float w = b.getWidth(), h = b.getHeight();
         float x = cx - w / 2f;
         float y = by - (h - 2) + bob; // 2 rows of the canvas sit under the feet
-        g.spr(b, x, y, w, h, flip);
+        // the attack pose is drawn facing LEFT in the sheet (the rest face right): flip it the other way
+        g.spr(b, x, y, w, h, i == 2 ? !flip : flip);
     }
 
     // =====================================================================
@@ -110,6 +186,20 @@ public class Art {
     // x,y = bottom centre, w,h = box.
     // =====================================================================
     public static void mon(Px g, int type, float cx, float by, float w, float h, float t, boolean flip, int flash) {
+        mon(g, type, cx, by, w, h, t, flip, flash, 0);
+    }
+
+    public static void mon(Px g, int type, float cx, float by, float w, float h, float t, boolean flip, int flash, int pose) {
+        // user's sprite sheets take over these types when loaded
+        if (MON != null && type >= 0 && type < MON.length && MON[type] != null && MON[type][0] != null) {
+            int pi = Math.max(0, Math.min(3, pose));
+            Bitmap b = (flash > 0 && MON_W[type] != null ? MON_W[type] : MON[type])[pi];
+            if (b == null) b = MON[type][0];
+            float bob = (pi == 1 && type != 7) ? (((int) (t * 8)) % 2 == 0 ? 0 : -0.5f) : 0; // walk shuffle
+            float bw = b.getWidth(), bh = b.getHeight();
+            g.spr(b, cx - bw / 2f, by - (bh - 2) + bob, bw, bh, flip);
+            return;
+        }
         float x = Math.round(cx - w / 2), y = Math.round(by - h);
         int F = flash > 0 ? WHITE : 0;
         switch (type) {
@@ -344,13 +434,40 @@ public class Art {
     // PICKUPS + PROPS
     // =====================================================================
     public static void coin(Px g, float cx, float cy, float t) {
-        int f = (int) (Math.abs(Math.cos(t * 4)) * 3);
-        r(g, cx - 3, cy - 5, 6 - f, 10, GOLD);
-        r(g, cx - 3 + (6 - f) / 2, cy - 4, Math.max(1, 2 - f / 2), 8, GOLD_L);
-        r(g, cx - 3, cy - 5, 6 - f, 1, GOLD_D);
+        final float SC = 0.45f; // in-level coins at 45% size (about 8px) (HUD icon unchanged)
+        if (PROP_COIN != null) { // the user's Eye-of-Horus gold coin, spinning
+            float w = PROP_COIN.getWidth() * SC, h = PROP_COIN.getHeight() * SC; // always the full round coin, no squash
+            g.spr(PROP_COIN, cx - w / 2, cy - h / 2, w, h, false);
+            return;
+        }
+        // round gold coin that spins: the face narrows as it turns edge-on
+        float s = (float) Math.abs(Math.cos(t * 4));
+        if (s < 0.25f) { // edge-on: a thin gold line
+            r(g, cx - 1, cy - 2.5f, 2, 5, GOLD_D);
+            r(g, cx, cy - 2.5f, 1, 5, GOLD_L);
+            return;
+        }
+        int[] rows = {2, 5, 5, 5, 2};
+        for (int i = 0; i < 5; i++) {
+            int wRow = Math.max(2, Math.round(rows[i] * s));
+            float y = cy - 2.5f + i;
+            r(g, cx - wRow / 2f, y, wRow, 1, GOLD_D);                    // rim
+            if (wRow > 2) r(g, cx - wRow / 2f + 1, y, wRow - 2, 1, GOLD); // face
+        }
+        if (s > 0.55f) { // shine, only while the face is readable
+            r(g, cx - 2, cy - 2, 1, 1, GOLD_L);
+            r(g, cx - 1, cy - 1, 1, 2, GOLD_L);
+            r(g, cx - 2, cy - 1, 1, 1, GOLD_L);
+        }
     }
 
     public static void jewel(Px g, float cx, float cy, float t) {
+        if (PROP_JEWEL != null) { // the user's diamond
+            float b = (float) Math.sin(t * 3);
+            float w = PROP_JEWEL.getWidth() * 0.8f, h = PROP_JEWEL.getHeight() * 0.8f;
+            g.spr(PROP_JEWEL, cx - w / 2, cy - 2 - h / 2 + b, w, h, false);
+            return;
+        }
         int b = (int) (Math.sin(t * 3) * 1);
         r(g, cx - 2, cy - 6 + b, 4, 3, 0xFF6FE0F0);
         r(g, cx - 3, cy - 4 + b, 6, 3, 0xFF39B8D8);
@@ -377,6 +494,11 @@ public class Art {
 
     /** small coin icon with an ankh stamped on it */
     public static void coinIcon(Px g, float cx, float cy, float s, float t) {
+        if (PROP_COIN != null) {
+            float h = 6 * s, w = h * PROP_COIN.getWidth() / PROP_COIN.getHeight();
+            g.spr(PROP_COIN, cx - w / 2, cy - h / 2, w, h, false);
+            return;
+        }
         float w = 8 * s, h = 8 * s;
         float x = cx - w / 2, y = cy - h / 2;
         g.rect(x + s, y, 6 * s, 8 * s, GOLD);
@@ -391,6 +513,11 @@ public class Art {
 
     /** jewel icon */
     public static void jewelIcon(Px g, float cx, float cy, float s) {
+        if (PROP_JEWEL != null) {
+            float h = 5 * s, w = h * PROP_JEWEL.getWidth() / PROP_JEWEL.getHeight();
+            g.spr(PROP_JEWEL, cx - w / 2, cy - h / 2, w, h, false);
+            return;
+        }
         float w = 7 * s, h = 8 * s;
         float x = cx - w / 2, y = cy - h / 2;
         g.rect(x + 2 * s, y, 3 * s, s, 0xFF9BF0FF);
@@ -401,6 +528,11 @@ public class Art {
     }
 
     /** attack icon: khopesh sword with a bright edge and a strike arc */
+    public static void swordIcon(Px g, float cx, float cy, float h, boolean down) {
+        float w = h * PROP_SWORD.getWidth() / PROP_SWORD.getHeight();
+        g.uiSpr(PROP_SWORD, cx - w / 2, cy - h / 2, w, h);
+        if (down) g.uiA(cx - w / 2 - 2, cy - h / 2, w + 4, h, 0xFFF0D060, 50);
+    }
     public static void attackIcon(Px g, float cx, float cy, float s, boolean down) {
         int steel = down ? 0xFFFFFFFF : 0xFFE8EEF4;
         int steelD = down ? 0xFFBFCBD8 : 0xFF9AA7B4;
@@ -427,6 +559,13 @@ public class Art {
     }
 
     public static void papyrus(Px g, float cx, float cy, float t) {
+        if (PROP_SCROLL != null) { // the user's closed scroll
+            float b = (float) Math.sin(t * 3);
+            float w = PROP_SCROLL.getWidth(), h = PROP_SCROLL.getHeight();
+            g.spr(PROP_SCROLL, cx - w / 2, cy - 1 - h / 2 + b, w, h, false);
+            ra(g, cx - 8, cy - 10 + b, 16, 18, 0xFFF0D060, 40);
+            return;
+        }
         int b = (int) (Math.sin(t * 3) * 1);
         r(g, cx - 5, cy - 7 + b, 10, 12, 0xFFE8D7A8);
         r(g, cx - 5, cy - 7 + b, 10, 1, 0xFFC9B383);
@@ -439,6 +578,11 @@ public class Art {
 
     public static void khopeshPickup(Px g, float cx, float cy, float t) {
         int b = (int) (Math.sin(t * 3) * 1);
+        if (PROP_SWORD != null) { // the user's sword
+            float h = 18, w = h * PROP_SWORD.getWidth() / PROP_SWORD.getHeight();
+            g.spr(PROP_SWORD, cx - w / 2, cy - 12 + b, w, h, false);
+            return;
+        }
         r(g, cx - 1, cy - 2 + b, 2, 8, BR);
         r(g, cx - 1, cy - 9 + b, 2, 7, GOLD_L);
         r(g, cx + 1, cy - 8 + b, 2, 5, GOLD);
@@ -448,6 +592,11 @@ public class Art {
 
     /** torch flame, drawn in world space at the given top point */
     public static void torch(Px g, float cx, float cy, float t) {
+        if (PROP_TORCH != null) { // the user's torch, 26px tall; cy = old flame-base anchor
+            float h = 16, w = h * PROP_TORCH.getWidth() / PROP_TORCH.getHeight();
+            g.spr(PROP_TORCH, cx - w / 2, cy - 2, w, h, false);
+            return;
+        }
         r(g, cx - 1, cy, 2, 8, BR);
         int f = (int) (Math.sin(t * 12 + cx) * 1);
         r(g, cx - 2, cy - 5 + f, 4, 6, 0xFFE8621E);
