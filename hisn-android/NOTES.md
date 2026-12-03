@@ -1,4 +1,5 @@
-# حصن المسلم — Hisn al-Muslim (Android)
+# حصن المسلم - Android, v1.0.1
+# v1.0.1: launcher icon replaced with the user-provided design (mosque, crescent, حصن المسلم). Adaptive bg #195336.
 
 ## 1.0.0
 - Text: the complete Hisn al-Muslim from the publisher's own API (hisnmuslim.com): `husn_ar.json` index (132 chapters) plus one JSON per chapter. 267 adhkar, 50,626 characters, diacritics kept verbatim. `tools/fetch_husn.py` re-fetches it, `tools/gen_data.py` regenerates `Data.java`, and `tools/husn_ar_merged.json` is the exact text that shipped.
