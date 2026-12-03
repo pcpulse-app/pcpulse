@@ -133,7 +133,8 @@ public class Game {
     public void startMusic() { musicState(); }
 
     void musicState() {
-        if (host != null) host.music(musOn);
+        // music removed in 1.0.1; sound effects only
+        if (host != null) host.music(false);
     }
 
     public void resize(int w, int h) {
@@ -248,7 +249,7 @@ public class Game {
         float max = lv.widthPx() - viewW;
         if (target < 0) target = 0;
         if (target > max) target = max;
-        camX += (target - camX) * Math.min(1, dt * 8);
+        camX = target;
         if (camX < 0) camX = 0;
         g.camX = Math.round(camX);
         float viewH = Px.VH / g.zoom;
@@ -942,7 +943,9 @@ public class Game {
         g.begin(c, W, H);
         g.p.setTypeface(ar != null ? ar : lat);
         g.zoom = 2.0f;
-        if (state == MENU || state == LEVELSEL || state == SETTINGS || state == INTRO || state == ENDING) { g.camX = 0; g.camY = 0; }
+        if (state != PLAY && state != PAUSE && state != DEAD && state != WIN && state != PAPER) {
+            g.camX = 0; g.camY = 0; g.zoom = 1f;
+        }
         if (state == MENU) renderMenu();
         else if (state == LEVELSEL) renderLevelSel();
         else if (state == SETTINGS) renderSettings();
@@ -1010,10 +1013,10 @@ public class Game {
             if (e.type == 9) {
                 g.uiA(0, 0, 0, 0, 0, 0);
             }
-            Art.mon(g, e.type, e.x, e.y, e.w, e.h, e.t, e.dir < 0, e.flash > 0 ? 1 : 0);
+            Art.mon(g, e.type, g.snapX(e.x), g.snapY(e.y), e.w, e.h, e.t, e.dir < 0, e.flash > 0 ? 1 : 0);
         }
         // boss
-        if (boss != null) Art.boss(g, boss.x, boss.y, boss.t, boss.act, boss.flash > 0 ? 1 : 0);
+        if (boss != null) Art.boss(g, g.snapX(boss.x), g.snapY(boss.y), boss.t, boss.act, boss.flash > 0 ? 1 : 0);
         // shots
         for (Shot s : shots) {
             if (s.kind == 1) { g.rect(s.x - 2, s.y - 2, 4, 4, Art.CYAN); g.rectA(s.x - 5, s.y - 5, 10, 10, Art.CYAN, 90); }
@@ -1024,13 +1027,14 @@ public class Game {
         if (invuln > 0 && ((int) (invuln * 14) % 2 == 0)) {
             // blink: skip
         } else {
+            float hx = g.snapX(px), hy = g.snapY(py);
             Art.OVER = 0xFF120C10;
-            Art.hero(g, px - 1, py, pose, animT, !faceRight, 0);
-            Art.hero(g, px + 1, py, pose, animT, !faceRight, 0);
-            Art.hero(g, px, py - 1, pose, animT, !faceRight, 0);
-            Art.hero(g, px, py + 1, pose, animT, !faceRight, 0);
+            Art.hero(g, hx - 1, hy, pose, animT, !faceRight, 0);
+            Art.hero(g, hx + 1, hy, pose, animT, !faceRight, 0);
+            Art.hero(g, hx, hy - 1, pose, animT, !faceRight, 0);
+            Art.hero(g, hx, hy + 1, pose, animT, !faceRight, 0);
             Art.OVER = 0;
-            Art.hero(g, px, py, pose, animT, !faceRight, hurtT > 0 ? 1 : 0);
+            Art.hero(g, hx, hy, pose, animT, !faceRight, hurtT > 0 ? 1 : 0);
         }
         // particles
         for (Part p : parts) g.rect(p.x, p.y, p.s, p.s, p.col);
@@ -1119,20 +1123,25 @@ public class Game {
 
     // ---------------- HUD ----------------
     void renderHud() {
+        float sx = g.camX, sy = g.camY, sz = g.zoom;
+        g.camX = 0;
+        g.camY = 0;
+        g.zoom = 1f;
         // hearts top-left
         for (int i = 0; i < maxHearts; i++) {
-            boolean full = i < hearts;
-            if (full) Art.heart(g, 14 + i * 13, 14, 1);
-            else {
-                g.ui(9 + i * 13, 9, 10, 10, 0x66000000);
-                g.uiFrame(9 + i * 13, 9, 10, 10, 0xFF3A2A30, 1);
+            float hx = 16 + i * 20;
+            if (i < hearts) {
+                Art.heart(g, hx, 16, 2f);
+            } else {
+                g.uiCircle(hx, 16, 7, 0x66000000);
+                g.uiFrame(hx - 7, 9, 14, 14, 0xFF3A2A30, 1);
             }
         }
         // coins + jewels top-right
-        Art.coin(g, Px.VW - 96, 15, time);
-        g.text(String.valueOf(coins + runCoins), Px.VW - 88, 19, Art.GOLD_L, 10, Paint.Align.LEFT);
-        Art.jewel(g, Px.VW - 50, 15, time);
-        g.text(String.valueOf(jewels + runJewels), Px.VW - 42, 19, Art.CYAN, 10, Paint.Align.LEFT);
+        Art.coinIcon(g, Px.VW - 104, 15, 2f, time);
+        g.textShadow(String.valueOf(coins + runCoins), Px.VW - 94, 19, Art.GOLD_L, 0xFF120C10, 11, Paint.Align.LEFT);
+        Art.jewelIcon(g, Px.VW - 52, 15, 2f);
+        g.textShadow(String.valueOf(jewels + runJewels), Px.VW - 42, 19, 0xFF9BF0FF, 0xFF120C10, 11, Paint.Align.LEFT);
         // level name top-centre
         if (lv != null) g.textShadowC(Story.LEVEL_NAMES[lv.index], Px.VW / 2f, 18, Art.TAN_L, 0xFF120C10, 9);
         // boss bar
@@ -1145,6 +1154,9 @@ public class Game {
             g.textShadowC(Story.BOSS_NAME, Px.VW / 2f, 22, Art.RED, 0xFF120C10, 8);
         }
         drawButtons();
+        g.camX = sx;
+        g.camY = sy;
+        g.zoom = sz;
     }
 
     void drawButtons() {
@@ -1178,12 +1190,7 @@ public class Game {
             }
             g.ui(x - 1, y - 2, 3, 9, c);
         } else {
-            g.ui(x - 1, y + 1, 3, 9, Art.BR_L);
-            g.ui(x - 4, y + 2, 9, 2, Art.GOLD_D);
-            for (int i = 0; i < 7; i++) {
-                g.ui(x - 1 + (i / 3), y - 9 + i, 3, 2, i > 4 ? Art.WHITE : Art.GOLD_L);
-            }
-            g.ui(x + 2, y - 4, 3, 3, Art.GOLD_L);
+            Art.attackIcon(g, x, y + 2, 1.4f, down);
         }
     }
 
@@ -1196,24 +1203,32 @@ public class Game {
     }
 
     void renderPause() {
+        float sx = g.camX, sy = g.camY, sz = g.zoom;
+        g.camX = 0; g.camY = 0; g.zoom = 1f;
         g.uiA(0, 0, Px.VW, Px.VH, 0xFF000000, 150);
         panel(150, 70, 180, 130);
         g.textShadowC(Story.PAUSED, Px.VW / 2f, 100, Art.GOLD_L, 0xFF120C10, 16);
         button(170, 116, 140, 22, Story.RESUME);
         button(170, 144, 140, 22, Story.RETRY);
         button(170, 172, 140, 22, Story.MENU);
+        g.camX = sx; g.camY = sy; g.zoom = sz;
     }
 
     void renderDead() {
+        float sx = g.camX, sy = g.camY, sz = g.zoom;
+        g.camX = 0; g.camY = 0; g.zoom = 1f;
         g.uiA(0, 0, Px.VW, Px.VH, 0xFF000000, 170);
         panel(140, 60, 200, 150);
         g.textShadowC(Story.GAME_OVER, Px.VW / 2f, 96, Art.RED, 0xFF120C10, 18);
         g.textC(Story.COINS + " " + runCoins, Px.VW / 2f, 116, Art.GOLD_L, 10);
         button(160, 130, 160, 22, Story.RETRY);
         button(160, 160, 160, 22, Story.LEVELS);
+        g.camX = sx; g.camY = sy; g.zoom = sz;
     }
 
     void renderWin() {
+        float sx = g.camX, sy = g.camY, sz = g.zoom;
+        g.camX = 0; g.camY = 0; g.zoom = 1f;
         g.uiA(0, 0, Px.VW, Px.VH, 0xFF000000, 150);
         panel(130, 56, 220, 158);
         g.textShadowC(Story.COMPLETE, Px.VW / 2f, 88, Art.GOLD_L, 0xFF120C10, 16);
@@ -1223,9 +1238,12 @@ public class Game {
         if (lv.index < 9) button(150, 148, 180, 22, Story.LEVELS);
         else button(150, 148, 180, 22, Story.LEVELS);
         button(150, 176, 180, 22, Story.MENU);
+        g.camX = sx; g.camY = sy; g.zoom = sz;
     }
 
     void renderPaper() {
+        float sx = g.camX, sy = g.camY, sz = g.zoom;
+        g.camX = 0; g.camY = 0; g.zoom = 1f;
         g.uiA(0, 0, Px.VW, Px.VH, 0xFF000000, 190);
         float x = 60, y = 34, w = 360, h = 202;
         g.ui(x, y, w, h, 0xFFE8D7A8);
@@ -1235,6 +1253,7 @@ public class Game {
         g.textC(Story.PAPYRUS_FOUND, Px.VW / 2f, y + 22, 0xFF5A3A1A, 12);
         g.para(paperText, x + w - 20, y + 44, w - 40, 0xFF3A2410, 9, 13);
         g.textC(Story.TAP, Px.VW / 2f, y + h - 10, 0xFF8A6A3A, 8);
+        g.camX = sx; g.camY = sy; g.zoom = sz;
     }
 
     void button(float x, float y, float w, float h, String label) {
@@ -1279,9 +1298,6 @@ public class Game {
         for (int i = 0; i < 150; i++) g.ui(150 + i, 190 - i / 2, 1, 2, 0xFF3A2430);
         // sand
         for (int i = 0; i < 27; i++) g.ui(0, 190 + i * 3, Px.VW, 3, Px.mix(0xFF6A4226, 0xFF3A2016, i / 26f));
-        // mummy silhouette walking
-        float mx = 60 + (float) Math.sin(time * 0.35) * 30;
-        Art.mon(g, 1, mx, 210, 14, 18, time, true, 0);
         // dust
         for (int i = 0; i < 16; i++) {
             float dx = (i * 61 + time * 14) % 480;
@@ -1296,11 +1312,11 @@ public class Game {
         g.uiFrame(R_START[0], R_START[1], R_START[2], R_START[3], Art.GOLD, 2);
         g.textShadowC(Story.START, Px.VW / 2f, R_START[1] + 18, Art.GOLD_L, 0xFF3A1A10, 14);
         button(R_SET[0], R_SET[1], R_SET[2], R_SET[3], Story.SETTINGS);
-        g.textC(Story.LEVEL + " " + Math.min(unlocked, 10) + " / 10", Px.VW / 2f, 196, Art.TAN_L, 9);
-        Art.coin(g, Px.VW / 2f - 46, 214, time);
-        g.text(String.valueOf(coins), Px.VW / 2f - 38, 218, Art.GOLD_L, 9, Paint.Align.LEFT);
-        Art.jewel(g, Px.VW / 2f + 14, 214, time);
-        g.text(String.valueOf(jewels), Px.VW / 2f + 22, 218, Art.CYAN, 9, Paint.Align.LEFT);
+        g.textC(Story.LEVEL + " " + Math.min(unlocked, 10) + " من 10", Px.VW / 2f, 196, Art.TAN_L, 10);
+        Art.coinIcon(g, Px.VW / 2f - 44, 214, 2f, time);
+        g.text(String.valueOf(coins), Px.VW / 2f - 34, 218, Art.GOLD_L, 11, Paint.Align.LEFT);
+        Art.jewelIcon(g, Px.VW / 2f + 16, 214, 2f);
+        g.text(String.valueOf(jewels), Px.VW / 2f + 26, 218, 0xFF9BF0FF, 11, Paint.Align.LEFT);
         g.textC(Story.CREDIT, Px.VW / 2f, 258, 0xFF9A8470, 8);
     }
 
@@ -1337,7 +1353,6 @@ public class Game {
         g.textShadowC(Story.SETTINGS, Px.VW / 2f, 44, Art.GOLD_L, 0xFF120C10, 18);
         button(R_BACK[0], R_BACK[1], R_BACK[2], R_BACK[3], Story.BACK);
         toggle(R_SFX[0], R_SFX[1], R_SFX[2], R_SFX[3], Story.SFX, sfxOn);
-        toggle(R_MUS[0], R_MUS[1], R_MUS[2], R_MUS[3], Story.MUSIC, musOn);
         g.textC(Story.CREDIT, Px.VW / 2f, 258, 0xFF7A6A70, 8);
     }
 
@@ -1530,7 +1545,6 @@ public class Game {
         if (state == SETTINGS) {
             if (hit(R_BACK, vx, vy)) { sfx(Sound.SELECT); state = MENU; save(); return; }
             if (hit(R_SFX, vx, vy)) { sfxOn = !sfxOn; save(); sfx(Sound.SELECT); return; }
-            if (hit(R_MUS, vx, vy)) { musOn = !musOn; save(); musicState(); return; }
             return;
         }
         if (state == LEVELSEL) {
