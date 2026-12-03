@@ -293,8 +293,10 @@ public class Game {
         if (targetY > maxY) targetY = maxY;
         camY += (targetY - camY) * Math.min(1, dt * 6);
         g.camY = camY;
-        // falling in a pit
-        if (py > Level.ROWS * Level.TILE + 40) fallOut();
+        // falling in a pit: pits are the empty rows below the ground and bottom out on the
+        // invisible world-boundary floor, so catch him the instant his feet pass below the rim -
+        // same life-lost + safe-footing respawn as any fall, never a landing at the bottom
+        if (py > Level.ROWS * Level.TILE - 8) fallOut();
         // reached the exit
         if (lv.index < 9 && px + 8 > lv.exitX && px - 8 < lv.exitX + Level.TILE && py > lv.exitY - 8) winLevel();
         // boss arena
@@ -378,10 +380,10 @@ public class Game {
 
     void moveX(float dx) {
         float nx = px + dx;
-        if (!lv.boxHitsNoPlat(nx - 5, py - 15, 10, 15)) px = nx;
+        if (!lv.boxHits(nx - 5, py - 15, 10, 15)) px = nx;
         else {
             // try a small step up (stair assist)
-            if (onGround && !lv.boxHitsNoPlat(nx - 5, py - 15 - 6, 10, 15)) {
+            if (onGround && !lv.boxHits(nx - 5, py - 15 - 6, 10, 15)) {
                 px = nx;
                 py -= 6;
             } else {
@@ -414,9 +416,10 @@ public class Game {
                 return;
             }
         }
-        // rising: floating platforms are one-way, so they must not block the head
-        boolean blocked = dy < 0 ? lv.boxHitsNoPlat(px - 5, ny - 15, 10, 15)
-                                 : lv.boxHits(px - 5, ny - 15, 10, 15);
+        // floating platforms are fully solid: a jump from below bonks the underside and the
+        // sides block like any wall. One-way pass-through let him embed inside the tile, where
+        // the landing snap and the push-out fought every frame and the hero jittered in place.
+        boolean blocked = lv.boxHits(px - 5, ny - 15, 10, 15);
         if (!blocked) {
             py = ny;
             if (dy > 0) onGround = false;
@@ -530,7 +533,6 @@ public class Game {
         e.y = y;
         e.homeX = x;
         e.homeY = y;
-        if (type == 7) e.variant = rnd.nextInt(4); // 4 canopic jar heads
         if (type == 0) e.homeY = y - 12;   // scarab hovers a tile above its spawn
         if (type == 5) e.homeY = y - 24;   // vulture cruises above the ground line
         e.dir = rnd.nextBoolean() ? 1 : -1;
@@ -570,10 +572,9 @@ public class Game {
         e.awake = 3;
         sfx(Sound.HIT);
         if (e.hp <= 0) {
-            // types with a sprite sheet get a short death pose before removal
-            if (e.type == 0 || e.type == 1 || e.type == 4 || e.type == 13 || e.type == 14) {
-                if (Art.MON != null && e.type < Art.MON.length && Art.MON[e.type] != null) { e.dying = 0.9f; } else e.dead = true;
-            } else e.dead = true;
+            // every type now renders from one of the user's sheets (Art.sheetType remaps the old
+            // generated ones), so every non-jar monster gets a death pose; jars still shatter at once
+            if (e.type != 7 && Art.MON != null && Art.sheetType(e.type) < Art.MON.length && Art.MON[Art.sheetType(e.type)] != null) { e.dying = 0.9f; } else e.dead = true;
             for (int i = 0; i < 10; i++)
                 parts.add(new Part(e.x, e.y - 8, (float) (rnd.nextDouble() * 140 - 70), (float) (-rnd.nextDouble() * 120), 0.6f, Art.RED_D, 2));
             if (rnd.nextInt(100) < 55) picks.add(new Pick(0, e.x, e.y - 10));
@@ -1076,8 +1077,8 @@ public class Game {
             if (x < camX - 40 || x > camX + Px.VW + 40) continue;
             switch (d[0]) {
                 case 0:
-                    if (Art.MON != null && Art.MON.length > 7 && Art.MON[7] != null) {
-                        android.graphics.Bitmap jb = Art.MON[7][((int) (x / Level.TILE)) & 3];
+                    if (Art.PROP_JARS != null) {
+                        android.graphics.Bitmap jb = Art.PROP_JARS[((int) (x / Level.TILE)) & 3];
                         g.spr(jb, x, y - jb.getHeight(), jb.getWidth(), jb.getHeight(), false);
                     } else Art.jar(g, x, y - 14, 0xFFB8894E);
                     break;
@@ -1091,8 +1092,16 @@ public class Game {
                         g.spr(Art.PROP_PILLAR, x + 6 - Art.PROP_PILLAR.getWidth() / 2, y - Art.PROP_PILLAR.getHeight(), Art.PROP_PILLAR.getWidth(), Art.PROP_PILLAR.getHeight(), false);
                     else Art.column(g, x, y - 44, 44, Level.stone(theme));
                     break;
-                case 3: Art.rock(g, x, y - 8, 12, 8, Px.mul(Level.stone(theme), 0.7f)); break;
-                case 4: Art.rock(g, x, y - 12, 18, 12, Px.mul(Level.stone(theme), 0.55f)); break;
+                case 3:
+                    if (Art.TREAS_S != null)
+                        g.spr(Art.TREAS_S, x, y - Art.TREAS_S.getHeight(), Art.TREAS_S.getWidth(), Art.TREAS_S.getHeight(), false);
+                    else Art.rock(g, x, y - 8, 12, 8, Px.mul(Level.stone(theme), 0.7f));
+                    break;
+                case 4:
+                    if (Art.TREAS_B != null)
+                        g.spr(Art.TREAS_B, x, y - Art.TREAS_B.getHeight(), Art.TREAS_B.getWidth(), Art.TREAS_B.getHeight(), false);
+                    else Art.rock(g, x, y - 12, 18, 12, Px.mul(Level.stone(theme), 0.55f));
+                    break;
                 case 5: break; // removed: the purple jar decor
                 default: Art.torch(g, x, y, time); break;
             }
@@ -1161,13 +1170,13 @@ public class Game {
     /** pose index for sprite monsters: 0 idle, 1 walk, 2 attack, 3 dead */
     int monPose(Ent e) {
         if (e.dying > 0) return 3;
-        switch (e.type) {
+        switch (Art.sheetType(e.type)) {
             case 0: return 0;                              // scarab: always the fly pose
             case 1: return Math.abs(px - e.x) < 20 ? 2 : 1; // mummy: shuffle, swing when close
             case 4: return e.onGround ? 1 : 2;             // cat: walk, leap = attack pose
             case 13: return e.onGround ? 0 : 2;            // croc: idle, lunge = attack pose
-            case 7: return e.variant;                     // canopic jar: 4 head variants
             case 14: return e.timer > 2.1f ? 2 : 0;        // priest: raise staff right after casting
+            case 7: return e.timer > 2.1f ? 2 : 0;         // snake warrior: strike pose right after firing
             default: return 0;
         }
     }
@@ -1223,7 +1232,7 @@ public class Game {
     }
 
     void drawTiles(int theme) {
-        int stone = Level.stone(theme);
+        int stone = Level.ground(theme);
         int c0 = (int) (camX / Level.TILE) - 1, c1 = c0 + Px.VW / Level.TILE + 3;
         for (int c = Math.max(0, c0); c <= Math.min(lv.cols - 1, c1); c++) {
             for (int r = 0; r < Level.ROWS; r++) {
@@ -1239,7 +1248,7 @@ public class Game {
                     if (((c + r) & 1) == 0) g.rect(x + 7, y + 3, 1, 11, Px.mul(base, 0.82f));
                     else g.rect(x + 3, y + 8, 10, 1, Px.mul(base, 0.82f));
                     if (r > 0 && lv.at(c, r - 1) == Level.EMPTY) {
-                        g.rect(x, y, 16, 1, Px.mul(base, 1.35f));
+                        g.rect(x, y, 16, 1, Px.mul(base, 1.45f));
                         if (((c * 7) % 5) == 0) g.rect(x + 2, y + 1, 2, 1, Px.mul(base, 1.1f));
                     }
                 } else if (t == Level.PLAT) {
