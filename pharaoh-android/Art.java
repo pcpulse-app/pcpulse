@@ -88,20 +88,20 @@ public class Art {
         float bob = 0;
         if (pose == 1) {              // run: only one run pose exists, so bob it to fake the cycle
             i = 1;
-            bob = ((int) (t * 9)) % 2 == 0 ? 0 : -1;
+            bob = ((int) (t * 9)) % 2 == 0 ? 0 : -0.5f;
         } else if (pose == 4) {       // attack
             i = 2;
         } else if (pose == 2 || pose == 3) { // rising / falling
             i = 3;
-            bob = pose == 2 ? -1 : 0;
+            bob = pose == 2 ? -0.5f : 0;
         } else {                      // idle, and hurt (idle flashing white)
             i = 0;
         }
         Bitmap b = (flash > 0 ? HERO_W : HERO)[i];
         if (b == null) return;
         float w = b.getWidth(), h = b.getHeight();
-        float x = Math.round(cx - w / 2f);
-        float y = Math.round(by - (h - 2)) + bob; // 2 rows of the canvas sit under the feet
+        float x = cx - w / 2f;
+        float y = by - (h - 2) + bob; // 2 rows of the canvas sit under the feet
         g.spr(b, x, y, w, h, flip);
     }
 
