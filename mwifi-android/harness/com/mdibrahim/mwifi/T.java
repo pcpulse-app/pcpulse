@@ -11,6 +11,7 @@ public class T {
 
     public static void main(String[] x) throws Exception {
         NetCore.loadOui(new FileInputStream("/home/sandbox/build/mwifi/assets/oui.dat"));
+        NetCore.loadModels(new FileInputStream("/home/sandbox/build/mwifi/assets/models.dat"));
         ok("Apple".equals(NetCore.vendor("f0:d1:a9:11:22:33")), "vendor apple");
         ok("Samsung".equals(NetCore.vendor("3c:5a:37:11:22:33")), "vendor samsung");
         ok(NetCore.vendor("06:00:00:11:22:33") == null, "vendor unknown");
@@ -38,6 +39,14 @@ public class T {
         ok(NetCore.guessCat(null, null) == NetCore.CAT_UNKNOWN, "cat unknown");
         ok("iPhone / iPad".equals(NetCore.typeName(NetCore.CAT_PHONE, "Apple", "iPhone")), "typename iphone");
 
+        ok("Samsung Galaxy S23".equals(NetCore.modelOf("SM-S911B")), "model code exact " + NetCore.modelOf("SM-S911B"));
+        ok("Samsung Galaxy A52".equals(NetCore.modelOf("Galaxy-A52")), "model pattern galaxy " + NetCore.modelOf("Galaxy-A52"));
+        ok("Xiaomi Redmi Note 10".equals(NetCore.modelOf("Redmi-Note-10")), "model pattern redmi " + NetCore.modelOf("Redmi-Note-10"));
+        ok("Google Pixel 7".equals(NetCore.modelOf("Pixel-7")), "model pattern pixel " + NetCore.modelOf("Pixel-7"));
+        ok("Apple iPhone".equals(NetCore.modelOf("Johns-iPhone")), "model iphone " + NetCore.modelOf("Johns-iPhone"));
+        ok("realme 8".equals(NetCore.modelOf("RMX3085")), "model code realme " + NetCore.modelOf("RMX3085"));
+        ok("Motorola Moto X Style".equals(NetCore.modelOf("XT1570")), "model code moto " + NetCore.modelOf("XT1570"));
+        ok(NetCore.modelOf("DESKTOP-ABC123") == null, "model unknown host");
         ok(Math.abs(NetCore.distFromRssi(-40) - 1f) < 0.01f, "dist 1m " + NetCore.distFromRssi(-40));
         ok(Math.abs(NetCore.distFromRssi(-70) - 10f) < 0.1f, "dist 10m " + NetCore.distFromRssi(-70));
         ok(NetCore.distFromRssi(-100) <= 60f, "dist clamp");
