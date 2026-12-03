@@ -216,6 +216,7 @@ public class Px {
 
     public float awidth(String s, float size) { return measure(txtA, s, size); }
     public void atextC(String s, float cx, float y, float size, int col) { drawT(txtA, s, cx - awidth(s, size) / 2f, y, size, col); }
+    public void atextL(String s, float x, float y, float size, int col) { drawT(txtA, s, x, y, size, col); }
     public void atextR(String s, float x, float y, float size, int col) { drawT(txtA, s, x - awidth(s, size), y, size, col); }
 
     public void ktextR(String s, float x, float y, float size, int col) { drawMix(txtK, txtA, FB_KUFI, s, x, y, size, col); }
