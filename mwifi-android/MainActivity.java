@@ -76,6 +76,9 @@ public class MainActivity extends Activity {
             }
         });
         reader.setBackend(new Net(this));
+        try { NetCore.loadModels(getAssets().open("models.dat")); } catch (Exception e) {
+            Toast.makeText(this, "Could not read the model database", Toast.LENGTH_LONG).show();
+        }
         try { NetCore.loadOui(getAssets().open("oui.dat")); } catch (Exception e) {
             Toast.makeText(this, "Could not read the vendor database", Toast.LENGTH_LONG).show();
         }
