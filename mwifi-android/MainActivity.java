@@ -34,7 +34,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.2";
+    static final String VERSION = "1.0.3";
     static final String PREFIX = "mwifi-android-v";
     final Handler ui = new Handler(Looper.getMainLooper());
     Ui reader;
@@ -71,13 +71,13 @@ public class MainActivity extends Activity {
                 try {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text));
-                    Toast.makeText(MainActivity.this, "اتنسخ", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Copied", Toast.LENGTH_SHORT).show();
                 } catch (Exception ignored) {}
             }
         });
         reader.setBackend(new Net(this));
         try { NetCore.loadOui(getAssets().open("oui.dat")); } catch (Exception e) {
-            Toast.makeText(this, "تعذر قراءة قاعدة الشركات", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Could not read the vendor database", Toast.LENGTH_LONG).show();
         }
         Typeface body, bodyB, kufi, kufiR, display;
         try { body = Typeface.createFromAsset(getAssets(), "sans_ar.ttf"); } catch (Exception e) { body = Typeface.DEFAULT; }
@@ -171,17 +171,17 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (fLatest != null && newer(fLatest, VERSION) && fApk != null) {
                     new AlertDialog.Builder(this)
-                            .setTitle("تحديث جديد " + fLatest)
-                            .setMessage("سيتم تنزيل النسخة الجديدة ثم فتح التثبيت.")
-                            .setPositiveButton("تحديث الآن", (x, y) -> downloadAndInstall(fApk))
-                            .setNegativeButton("لاحقًا", null).show();
+                            .setTitle("Update available: " + fLatest)
+                            .setMessage("The new version will download, then the installer opens.")
+                            .setPositiveButton("Update now", (x, y) -> downloadAndInstall(fApk))
+                            .setNegativeButton("Later", null).show();
                 }
             });
         }, "update").start();
     }
 
     void downloadAndInstall(final String url) {
-        final AlertDialog d = new AlertDialog.Builder(this).setTitle("جارٍ التنزيل…").setView(new ProgressBar(this)).setCancelable(false).create();
+        final AlertDialog d = new AlertDialog.Builder(this).setTitle("Downloading…").setView(new ProgressBar(this)).setCancelable(false).create();
         d.show();
         new Thread(() -> {
             boolean ok = false;
@@ -207,12 +207,12 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 d.dismiss();
                 if (!fok) {
-                    new AlertDialog.Builder(this).setMessage("تعذر التنزيل. حاول مرة أخرى.").setPositiveButton("حسنًا", null).show();
+                    new AlertDialog.Builder(this).setMessage("Download failed. Try again.").setPositiveButton("OK", null).show();
                     return;
                 }
                 try {
                     if (!getPackageManager().canRequestPackageInstalls()) {
-                        Toast.makeText(this, "اسمح بتثبيت التطبيقات من هذا التطبيق ثم عُد", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Allow installing apps from M wifi, then try again", Toast.LENGTH_LONG).show();
                         startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
                         return;
                     }
@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                 } catch (Exception e) {
-                    new AlertDialog.Builder(this).setMessage("تعذر فتح المثبّت: " + e.getMessage()).setPositiveButton("حسنًا", null).show();
+                    new AlertDialog.Builder(this).setMessage("Could not open the installer: " + e.getMessage()).setPositiveButton("OK", null).show();
                 }
             });
         }, "download").start();
