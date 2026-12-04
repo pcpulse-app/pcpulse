@@ -2,12 +2,36 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.11'
-NAME = 'Meed for Zpeed v1.0.11'
+TAG = 'meedforzpeed-android-v1.0.12'
+NAME = 'Meed for Zpeed v1.0.12'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.11.apk')
-ASSET = 'MeedForZpeed-1.0.11.apk'
-BODY = """Meed for Zpeed 1.0.11
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.12.apk')
+ASSET = 'MeedForZpeed-1.0.12.apk'
+BODY = """Meed for Zpeed 1.0.12
+
+A top-down police chase game, made from the user's own HTML game, on the phone.
+
+New in 1.0.12
+- Daily missions. Three missions every day, a different mix each day, each one paying coins
+  the moment it is done. They are drawn from: collect a set number of coins in one run, wreck
+  a set number of police cars in one run, reach a set score in one run, survive a set time in
+  one run, drive a set distance today, or collect a set number of coins today. Rewards run
+  from 40 to 70 coins, harder targets pay more.
+- Mission progress shows in a thin line at the bottom of the screen while driving, and in
+  full behind a new "مهام اليوم" button on the start screen, with a bar and the exact count on
+  each one. A finished mission is marked and paid on the spot, with a short toast and the coin
+  sound. The day changes at midnight and progress is kept when the app is closed.
+- Six new cars in the garage, built from his own car sprites by recolouring them, so the
+  garage now runs from the free black sedan to a 9500 coin car: البنفسجي الشبح 4800,
+  الليموني الصاروخ 5500, الوردي المتوحش 6300, الذهبي الملكي 7200, الأزرق الجليدي 8200,
+  النيون الأخضر 9500. Each card shows its speed and handling, and they really do drive faster
+  and steer quicker than the older cars. The ten cars already there are untouched.
+- New end screen: the run's score large in the middle, the best score underneath with a clear
+  note when it has been beaten and by how much is left when it has not, plus coins collected,
+  police cars wrecked and the wallet. Buttons for play again, garage and back to the start
+  screen. Built to fit a 360 pixel wide phone without scrolling.
+
+New in 1.0.11
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
 
