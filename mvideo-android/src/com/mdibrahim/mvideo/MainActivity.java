@@ -2,6 +2,7 @@ package com.mdibrahim.mvideo;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -41,7 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.7";
+    static final String VERSION = "1.0.8";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -59,6 +60,10 @@ public class MainActivity extends Activity {
     int selected = 0;
     volatile boolean cancelFlag = false;
     volatile boolean busy = false;
+    Button updBtn;
+    volatile boolean updateBusy = false;
+    volatile boolean updateReady = false;
+    boolean updatePromptShown = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -163,9 +168,9 @@ public class MainActivity extends Activity {
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button upd = ghostButton("Updates");
-        upd.setOnClickListener(v -> checkUpdate());
-        header.addView(upd);
+        updBtn = ghostButton("Updates");
+        updBtn.setOnClickListener(v -> onUpdatesTapped());
+        header.addView(updBtn);
         root.addView(header);
 
         View sep = new View(this);
@@ -286,6 +291,9 @@ public class MainActivity extends Activity {
 
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         setContentView(root);
+
+        // every launch: look for a newer version, fetch it in the background, then offer one tap
+        ui.postDelayed(this::autoCheckUpdate, 900);
     }
 
     // ---------------- actions ----------------
@@ -601,10 +609,128 @@ public class MainActivity extends Activity {
 
     // ---------------- update ----------------
 
-    void checkUpdate() {
-        final AlertDialog d = new AlertDialog.Builder(this)
-                .setMessage("Checking…").setCancelable(true).create();
-        d.show();
+    // ---------------- updates ----------------
+
+    File updateFile() { return new File(getCacheDir(), "update.apk"); }
+
+    int apkVersionCode(File f) {
+        try {
+            android.content.pm.PackageInfo pi =
+                    getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            if (pi == null || !getPackageName().equals(pi.packageName)) return -1;
+            return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    String apkVersionName(File f) {
+        try {
+            android.content.pm.PackageInfo pi =
+                    getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            return pi == null || pi.versionName == null ? "" : pi.versionName;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    int myVersionCode() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** The header pill doubles as the update button: it shows progress, then says what to tap. */
+    void setPill(String text, boolean accent) {
+        if (updBtn == null) return;
+        updBtn.setText(text);
+        updBtn.setTextColor(accent ? Color.WHITE : DIM);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(accent ? RED : Color.TRANSPARENT);
+        g.setCornerRadius(dp(20));
+        g.setStroke(dp(1), accent ? RED : Color.rgb(60, 60, 60));
+        updBtn.setBackground(g);
+    }
+
+    /** Runs on every launch: look for a newer release, download it, then offer one tap to install. */
+    void autoCheckUpdate() {
+        if (updateBusy) return;
+        File f = updateFile();
+        if (f.exists() && f.length() > 10000 && apkVersionCode(f) > myVersionCode()) {
+            showInstallReady(apkVersionName(f).isEmpty() ? "a new version" : apkVersionName(f));
+            return;
+        }
+        if (f.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+        updateBusy = true;
+        new Thread(() -> {
+            Updater.Rel rel = null;
+            try {
+                rel = Updater.latest();
+            } catch (Exception ignored) {}
+            final Updater.Rel r = rel;
+            ui.post(() -> {
+                updateBusy = false;
+                if (r != null && Updater.newer(r.version, VERSION)) startAutoDownload(r);
+            });
+        }, "update-check").start();
+    }
+
+    void startAutoDownload(final Updater.Rel rel) {
+        if (updateBusy) return;
+        updateBusy = true;
+        updateReady = false;
+        setPill("Update 0%", false);
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                File f = updateFile();
+                Fetcher.download(f, rel.apkUrl, null, (done, total) -> {
+                    if (total <= 0) return;
+                    final int pct = (int) (done * 100 / total);
+                    ui.post(() -> setPill("Update " + pct + "%", false));
+                }, null);
+                ok = f.length() > 10000 && apkVersionCode(f) > myVersionCode();
+            } catch (Exception ignored) {}
+            final boolean fok = ok;
+            ui.post(() -> {
+                updateBusy = false;
+                if (fok) showInstallReady(rel.version);
+                else setPill("Updates", false);
+            });
+        }, "update-download").start();
+    }
+
+    void showInstallReady(String version) {
+        updateReady = true;
+        setPill("Install update", true);
+        if (updatePromptShown) return;
+        updatePromptShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Update ready")
+                .setMessage("M Tube " + version + " is downloaded. Tap Install, then tap Update on the "
+                        + "screen Android shows.")
+                .setPositiveButton("Install update", (d, w) -> installUpdate())
+                .setNegativeButton("Later", null)
+                .show();
+    }
+
+    void onUpdatesTapped() {
+        if (updateReady) {
+            installUpdate();
+            return;
+        }
+        if (updateBusy) {
+            toast("The update is still downloading");
+            return;
+        }
+        updateBusy = true;
+        setPill("Checking…", false);
         new Thread(() -> {
             Updater.Rel rel = null;
             String err = null;
@@ -613,68 +739,101 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 err = msg(e);
             }
-            final Updater.Rel f = rel;
+            final Updater.Rel r = rel;
             final String fe = err;
             ui.post(() -> {
-                d.dismiss();
+                updateBusy = false;
+                setPill("Updates", false);
                 if (fe != null) {
-                    new AlertDialog.Builder(this).setMessage("Could not reach GitHub. " + fe)
-                            .setPositiveButton("OK", null).show();
+                    toast("Could not reach GitHub. " + fe);
                     return;
                 }
-                if (f == null) {
-                    new AlertDialog.Builder(this).setMessage("No release found yet.").setPositiveButton("OK", null).show();
+                if (r == null) {
+                    toast("No release found yet");
                     return;
                 }
-                if (Updater.newer(f.version, VERSION)) {
-                    new AlertDialog.Builder(this)
-                            .setTitle("New version v" + f.version)
-                            .setMessage("It will download and open the installer.")
-                            .setPositiveButton("Update Now", (x, y) -> downloadAndInstall(f.apkUrl))
-                            .setNegativeButton("Later", null).show();
-                } else {
-                    new AlertDialog.Builder(this).setMessage("You are up to date ✓").setPositiveButton("OK", null).show();
-                }
+                if (Updater.newer(r.version, VERSION)) startAutoDownload(r);
+                else toast("You are on the newest version (" + VERSION + ")");
             });
-        }, "update").start();
+        }, "update-check").start();
     }
 
-    void downloadAndInstall(final String url) {
-        final ProgressBar pb = new ProgressBar(this);
-        final AlertDialog d = new AlertDialog.Builder(this).setTitle("Downloading update...")
-                .setView(pb).setCancelable(false).create();
-        d.show();
-        new Thread(() -> {
-            boolean ok = false;
+    void installUpdate() {
+        final File f = updateFile();
+        if (!f.exists() || f.length() < 10000) {
+            toast("The update file is gone, checking again");
+            updateReady = false;
+            setPill("Updates", false);
+            autoCheckUpdate();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            toast("Allow \"Install unknown apps\" for M Tube, then come back");
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        try {
+            installWithSession(f);
+        } catch (Throwable t) {
             try {
-                File f = new File(getCacheDir(), "update.apk");
-                Fetcher.download(f, url, null, null, null);
-                ok = f.length() > 10000;
-            } catch (Exception ignored) {}
-            final boolean fok = ok;
-            ui.post(() -> {
-                d.dismiss();
-                if (!fok) {
-                    new AlertDialog.Builder(this).setMessage("Download failed. Try again.").setPositiveButton("OK", null).show();
-                    return;
-                }
-                try {
-                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                        toast("Allow \"Install unknown apps\" for M Tube, then come back");
-                        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + getPackageName())));
-                        return;
-                    }
-                    Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(Uri.parse("content://com.mdibrahim.mvideo.apk/update.apk"),
-                            "application/vnd.android.package-archive");
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(i);
-                } catch (Exception e) {
-                    new AlertDialog.Builder(this).setMessage("Could not open the installer: " + msg(e))
-                            .setPositiveButton("OK", null).show();
-                }
-            });
-        }, "download").start();
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(Uri.parse("content://com.mdibrahim.mvideo.apk/update.apk"),
+                        "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                new AlertDialog.Builder(this).setMessage("Could not open the installer: " + msg(e))
+                        .setPositiveButton("OK", null).show();
+            }
+        }
+    }
+
+    /**
+     * PackageInstaller session. Android 12+ can be asked to skip its own confirmation, but that
+     * request needs the INSTALL_PACKAGES permission a normal app does not have, so the session is
+     * created again without it when the platform refuses, and the user confirms on the system screen.
+     */
+    void installWithSession(File apk) throws Exception {
+        android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+        android.content.pm.PackageInstaller.SessionParams p = sessionParams();
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                p.setRequireUserAction(
+                        android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            } catch (Throwable ignored) {}
+        }
+        int id;
+        try {
+            id = pi.createSession(p);
+        } catch (SecurityException se) {
+            id = pi.createSession(sessionParams());
+        }
+        android.content.pm.PackageInstaller.Session s = pi.openSession(id);
+        try {
+            try (OutputStream out = s.openWrite("base.apk", 0, apk.length());
+                 InputStream in = new java.io.FileInputStream(apk)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                out.flush();
+            }
+            Intent done = new Intent(this, InstallReceiver.class)
+                    .setAction(getPackageName() + ".INSTALL_RESULT");
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+            PendingIntent target = PendingIntent.getBroadcast(this, id, done, flags);
+            s.commit(target.getIntentSender());
+        } finally {
+            try { s.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    android.content.pm.PackageInstaller.SessionParams sessionParams() {
+        android.content.pm.PackageInstaller.SessionParams p =
+                new android.content.pm.PackageInstaller.SessionParams(
+                        android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        p.setAppPackageName(getPackageName());
+        return p;
     }
 }

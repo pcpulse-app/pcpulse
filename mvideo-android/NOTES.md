@@ -150,3 +150,17 @@ video id (218290650409748), so it is kept only as a fallback and no longer count
 The failure message now says which stage stopped: the page's HTTP code and kind (login wall, consent,
 video unavailable, script shell, no video fields), the phone-agent pass, whether an id was found, and
 what each embed answered. Still unverified on a phone: his own link.
+
+## Automatic updates (1.0.8)
+He was tired of the manual update dance, so the app now does the work: on every launch it asks GitHub
+for the newest mvideo-android-v release, downloads the APK into the cache by itself (the Updates pill
+shows the percentage), and checks the file before offering it (right package, versionCode higher than
+the running one). When it checks out the pill turns red and says "Install update", and one dialog
+appears; either one starts a PackageInstaller session.
+Android 12+ is asked to skip its own confirmation with setRequireUserAction(USER_ACTION_NOT_REQUIRED).
+That request needs INSTALL_PACKAGES, which a sideloaded app does not hold, so createSession is retried
+without it and the system shows its "Do you want to update this app?" screen. Two taps, no silent
+install: only privileged or device-owner installers get to skip the system screen.
+No service, no polling loop, no wake locks: one check per launch on a short-lived thread.
+Unverified on a device: the whole flow (no phone here). The session API, the receiver and the version
+comparison compile and are wired, but the first real run is his.
