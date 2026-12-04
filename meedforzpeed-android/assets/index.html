@@ -116,9 +116,8 @@
 
         .stat-box { min-width: 0; }
 
-        /* النجوم الخمسة تفضل جوه خانتها */
-        #wanted-val { font-size: 0.92rem; letter-spacing: -0.2px; }
-        .stat-box-wanted { flex: 1.12; }
+        /* صف النجوم: نفس الحجم والمسافة والبيسلاين، الممتلئ واضح عن الفاضي */
+        .stat-box-wanted { flex: 1.75; padding: 6px 5px; }
 
         /* على شاشات الموبايل الضيقة نصغّر الخط شوية عشان كل حاجة تفضل جوه خانتها */
         @media (max-width: 430px) {
@@ -127,13 +126,34 @@
             .stat-value { font-size: 0.9rem; }
             #speed-num { font-size: 0.94rem; }
             .stat-unit { font-size: 0.52rem; }
-            #wanted-val { font-size: 0.78rem; letter-spacing: -0.4px; }
         }
         #wanted-val {
-            color: #f87171;
-            font-size: 0.92rem;
-            letter-spacing: 1px;
-            text-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 19px;
+            padding: 0;
+        }
+
+        #wanted-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            overflow: visible;
+        }
+
+        #wanted-svg .wstar {
+            fill: none;
+            stroke: rgba(165, 180, 199, 0.78);
+            stroke-width: 2.3;
+            stroke-linejoin: round;
+        }
+
+        #wanted-svg .wstar.on {
+            fill: #f87171;
+            stroke: #f87171;
+            stroke-width: 1;
+            filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.5));
         }
 
         /* زر الصوت جوه صف العدادات */
@@ -440,7 +460,15 @@
         </div>
         <div class="stat-box stat-box-wanted">
             <span class="stat-label">المطاردة</span>
-            <span class="stat-value" id="wanted-val">★☆☆☆☆</span>
+            <span class="stat-value" id="wanted-val">
+                <svg id="wanted-svg" viewBox="0 0 105 20" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                    <path class="wstar on" transform="translate(0,0)" d="M10.00 0.60 L12.29 6.84 L18.94 7.10 L13.71 11.21 L15.53 17.60 L10.00 13.90 L4.47 17.60 L6.29 11.21 L1.06 7.10 L7.71 6.84 Z"></path>
+                    <path class="wstar" transform="translate(21,0)" d="M10.00 0.60 L12.29 6.84 L18.94 7.10 L13.71 11.21 L15.53 17.60 L10.00 13.90 L4.47 17.60 L6.29 11.21 L1.06 7.10 L7.71 6.84 Z"></path>
+                    <path class="wstar" transform="translate(42,0)" d="M10.00 0.60 L12.29 6.84 L18.94 7.10 L13.71 11.21 L15.53 17.60 L10.00 13.90 L4.47 17.60 L6.29 11.21 L1.06 7.10 L7.71 6.84 Z"></path>
+                    <path class="wstar" transform="translate(63,0)" d="M10.00 0.60 L12.29 6.84 L18.94 7.10 L13.71 11.21 L15.53 17.60 L10.00 13.90 L4.47 17.60 L6.29 11.21 L1.06 7.10 L7.71 6.84 Z"></path>
+                    <path class="wstar" transform="translate(84,0)" d="M10.00 0.60 L12.29 6.84 L18.94 7.10 L13.71 11.21 L15.53 17.60 L10.00 13.90 L4.47 17.60 L6.29 11.21 L1.06 7.10 L7.71 6.84 Z"></path>
+                </svg>
+            </span>
         </div>
         <div class="stat-box stat-box-speed">
             <span class="stat-label">السرعة</span>
@@ -566,6 +594,12 @@ const ctx = canvas.getContext('2d');
 // عناصر واجهة المستخدم
 const scoreEl = document.getElementById('score-val');
 const wantedEl = document.getElementById('wanted-val');
+const wantedStars = document.querySelectorAll('#wanted-svg .wstar');
+function updateWantedStars() {
+    for (let i = 0; i < wantedStars.length; i++) {
+        wantedStars[i].classList.toggle('on', i < wantedLevel);
+    }
+}
 const highScoreEl = document.getElementById('highscore-val');
 const speedEl = document.getElementById('speed-val');
 const speedNumEl = document.getElementById('speed-num');
@@ -1583,7 +1617,7 @@ function updateHUD() {
     updateCoinsHUD();
     const kmh = Math.max(0, Math.round(currentSpeed * 16));
     if (speedNumEl) speedNumEl.textContent = kmh;
-    wantedEl.textContent = '★'.repeat(wantedLevel) + '☆'.repeat(5 - wantedLevel);
+    updateWantedStars();
 }
 
 // --- دوال الرسم المتجهي (HTML5 Canvas 2D) ---
