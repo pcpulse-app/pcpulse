@@ -774,15 +774,33 @@ const muteBtn = document.getElementById('mute-btn');
 const soundOnIcon = document.getElementById('sound-on-icon');
 const soundOffIcon = document.getElementById('sound-off-icon');
 
+
+// --- سارينة الشرطة (ملف الصوت بتاعه) ---
+const SIREN_VOL = 0.70;
+const SIREN_EL = new Audio('siren.mp3');
+SIREN_EL.loop = true;
+SIREN_EL.preload = 'auto';
+SIREN_EL.volume = SIREN_VOL;
+
+// --- صوت العملة (ملفه، 0.45 ثانية، 3 أصوات بتتبادل) ---
+const COIN_VOL = 0.50;
+const COIN_EL = [];
+for (let ci = 0; ci < 3; ci++) {
+    const ca = new Audio('coin.mp3');
+    ca.preload = 'auto';
+    ca.volume = COIN_VOL;
+    COIN_EL.push(ca);
+}
+let coinVoice = 0, coinLast = 0;
+
 // --- نظام المؤثرات الصوتية وسارينة الشرطة ---
 class SoundManager {
     constructor() {
         this.ctx = null;
         this.muted = false;
-        this.sirenOsc = null;
-        this.sirenGain = null;
+        this.sirenEl = SIREN_EL;
+        this.sirenFade = null;
         this.sirenActive = false;
-        this.sirenPhase = 0;
     }
 
     init() {
@@ -803,38 +821,50 @@ class SoundManager {
     }
 
     updateSiren(isChasing) {
-        if (this.muted || !this.ctx || !isChasing || gameState !== 'PLAYING') {
+        if (this.muted || !isChasing || gameState !== 'PLAYING') {
             this.stopSiren();
             return;
         }
-        try {
-            if (!this.sirenActive) {
-                this.sirenOsc = this.ctx.createOscillator();
-                this.sirenGain = this.ctx.createGain();
-                this.sirenOsc.type = 'triangle';
-                this.sirenGain.gain.setValueAtTime(0.07, this.ctx.currentTime);
-                this.sirenOsc.connect(this.sirenGain);
-                this.sirenGain.connect(this.ctx.destination);
-                this.sirenOsc.start();
-                this.sirenActive = true;
-            }
-            this.sirenPhase += 0.09;
-            const freq = 660 + Math.sin(this.sirenPhase) * 200;
-            this.sirenOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.03);
-        } catch (e) {}
+        if (this.sirenFade) { clearInterval(this.sirenFade); this.sirenFade = null; }
+        this.sirenEl.volume = SIREN_VOL;
+        if (!this.sirenActive) {
+            this.sirenActive = true;
+            try {
+                const p = this.sirenEl.play();
+                if (p && p.catch) p.catch(function () {});
+            } catch (e) {}
+        }
     }
 
     stopSiren() {
-        if (this.sirenActive && this.sirenOsc) {
-            try {
-                this.sirenOsc.stop();
-                this.sirenOsc.disconnect();
-                this.sirenGain.disconnect();
-            } catch (e) {}
-            this.sirenOsc = null;
-            this.sirenGain = null;
-            this.sirenActive = false;
-        }
+        if (!this.sirenActive || !this.sirenEl) return;
+        this.sirenActive = false;
+        const el = this.sirenEl;
+        if (this.sirenFade) { clearInterval(this.sirenFade); this.sirenFade = null; }
+        this.sirenFade = setInterval(() => {
+            el.volume = Math.max(0, el.volume - SIREN_VOL / 6);
+            if (el.volume <= 0.001) {
+                clearInterval(this.sirenFade);
+                this.sirenFade = null;
+                try { el.pause(); el.currentTime = 0; } catch (e) {}
+            }
+        }, 30);
+    }
+
+    // عملة: ياخد صوت فاضي من التلاتة ويبدأ من الأول، فالصوت الجديد بيقطع القديم
+    // بدل ما يتراكبوا فوق بعض، وفيه فاصل بسيط لو أكتر من عملة في نفس اللحظة
+    playCoin() {
+        if (this.muted) return;
+        const now = (window.performance && performance.now) ? performance.now() : Date.now();
+        if (now - coinLast < 55) return;
+        coinLast = now;
+        const el = COIN_EL[coinVoice];
+        coinVoice = (coinVoice + 1) % COIN_EL.length;
+        try {
+            el.currentTime = 0;
+            const p = el.play();
+            if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
     }
 
     playPickup(freq1 = 880, freq2 = 1320) {
@@ -845,7 +875,7 @@ class SoundManager {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq1, this.ctx.currentTime);
             osc.frequency.exponentialRampToValueAtTime(freq2, this.ctx.currentTime + 0.12);
-            gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.24, this.ctx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.16);
             osc.connect(gain);
             gain.connect(this.ctx.destination);
@@ -862,7 +892,7 @@ class SoundManager {
             osc.type = 'square';
             osc.frequency.setValueAtTime(210, this.ctx.currentTime);
             osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.35);
-            gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
             osc.connect(gain);
             gain.connect(this.ctx.destination);
@@ -880,7 +910,7 @@ class SoundManager {
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(140, this.ctx.currentTime);
             osc.frequency.exponentialRampToValueAtTime(28, this.ctx.currentTime + 0.45);
-            gain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.45, this.ctx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.45);
             osc.connect(gain);
             gain.connect(this.ctx.destination);
@@ -1720,8 +1750,7 @@ function update() {
         policeCooldown = 160;
     }
 
-    const activeChase = policeCars.length > 0;
-    sound.updateSiren(activeChase);
+    sound.updateSiren(wantedLevel > 0);
 
     // زحمة معتدلة: عربيات مدنية أقل ومسافة أطول بينها
     const spawnInterval = Math.max(48, Math.floor(72 - score / 240));
@@ -1876,7 +1905,7 @@ function update() {
                 coinsCollected++;
                 runCoins += coinValue();
                 updateCoinsHUD();
-                sound.playPickup(880, 1320);
+                sound.playCoin();
                 createExplosion(p.x, p.y, '#fbbf24', 12);
                 addFloatingText(p.x, p.y, '+25', '#fbbf24');
             }
