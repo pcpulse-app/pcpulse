@@ -22,9 +22,9 @@ def blob_sha(b):
 tree = api('GET', '/repos/%s/git/trees/main?recursive=1' % REPO)['tree']
 remote = {e['path']: e['sha'] for e in tree if e['type'] == 'blob'}
 
-locals_ = ['AndroidManifest.xml', 'build.sh', 'cars.json', 'police.json']
+locals_ = ['AndroidManifest.xml', 'build.sh', 'cars.json', 'police.json', 'traffic.json', 'roads.json']
 locals_ += [PKG + f for f in ['MainActivity.java', 'ApkProvider.java']]
-locals_ += ['assets/index.html', 'assets/cairo.ttf'] + sorted(glob.glob('assets/*.png'))
+locals_ += ['assets/index.html', 'assets/cairo.ttf'] + sorted(glob.glob('assets/*.png')) + sorted(glob.glob('assets/*.jpg'))
 locals_ += ['res/values/styles.xml', 'res/mipmap-anydpi-v26/ic_launcher.xml']
 locals_ += sorted(glob.glob('res/mipmap-*/*.png'))
 locals_ += sorted(glob.glob('tools/*.py'))
@@ -38,7 +38,7 @@ for lp in locals_:
     if remote.get(rpath) == blob_sha(content):
         print('same   ', rpath)
         continue
-    body = {'message': 'meed for zpeed 1.0.1: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
+    body = {'message': 'meed for zpeed 1.0.2: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
     if rpath in remote:
         body['sha'] = remote[rpath]
     api('PUT', '/repos/%s/contents/%s' % (REPO, rpath), body)
