@@ -677,6 +677,7 @@ exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_position.py'), encod
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_pause.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_music.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_siren.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_engine.py'), encoding='utf-8').read())
 
 import json
 CARS = json.load(io.open(os.path.expanduser('~/build/mchase/cars.json'), encoding='utf-8'))
