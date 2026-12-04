@@ -85,6 +85,7 @@ START_CSS = """
 
         #start-screen .road-pick {
             display: flex;
+            direction: ltr;
             gap: 8px;
             width: 100%;
             margin-top: 9px;
