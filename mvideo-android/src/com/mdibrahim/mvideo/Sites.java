@@ -237,31 +237,58 @@ class Sites {
     static Media facebook(String url) throws Exception {
         Media m = new Media();
         m.site = "Facebook";
-
-        // 1. follow the link. Share links redirect to the page that actually holds the video.
+        StringBuilder diag = new StringBuilder();
         Net.Reply page = null;
         String finalUrl = url;
         String problem = "";
+
+        // 1. follow the link. Share links redirect to the page that actually holds the video.
         try {
             page = Net.get(url, headers());
             finalUrl = page.finalUrl == null || page.finalUrl.isEmpty() ? url : page.finalUrl;
+            fillFacebook(m, page.body);
+            diag.append("page HTTP ").append(page.code).append(" ").append(shortUrl(finalUrl))
+                    .append(" (").append(pageKind(page.body)).append(")");
         } catch (Exception e) {
             problem = "Facebook refused the page (" + e.getMessage() + ").";
-        }
-        if (page != null) {
-            fillFacebook(m, page.body);
-            if (m.options.isEmpty()) problem = facebookProblem(page.body);
+            diag.append("page failed: ").append(e.getMessage());
         }
 
-        // 2. the embed plugin resolves a canonical link on its own
+        // 2. some share links answer with a page that only moves in the browser (meta refresh or
+        //    script). An HTTP client does not follow that, so follow it by hand, once.
+        if (m.options.isEmpty() && page != null) {
+            String hop = pageRedirect(page.body);
+            if (hop != null) {
+                try {
+                    Net.Reply p2 = Net.get(absolute(finalUrl, hop), headers());
+                    fillFacebook(m, p2.body);
+                    diag.append("; then ").append(shortUrl(p2.finalUrl)).append(" HTTP ").append(p2.code)
+                            .append(" (").append(pageKind(p2.body)).append(")");
+                    if (m.options.isEmpty()) { page = p2; finalUrl = p2.finalUrl; }
+                } catch (Exception e) {
+                    diag.append("; then failed: ").append(e.getMessage());
+                }
+            }
+        }
+
+        // 3. the phone version of the page sometimes carries the video where the desktop shell
+        //    does not, so ask once with a phone agent before giving up
         if (m.options.isEmpty()) {
             try {
-                fillFacebook(m, Net.get("https://www.facebook.com/plugins/video.php?href="
-                        + java.net.URLEncoder.encode(finalUrl, "UTF-8"), headers()).body);
-            } catch (Exception ignored) {}
+                Map<String, String> ph = new LinkedHashMap<>();
+                ph.put("User-Agent", Net.UA_PHONE);
+                ph.put("Accept-Language", "en-US,en;q=0.9");
+                Net.Reply p3 = Net.get(url, ph);
+                fillFacebook(m, p3.body);
+                diag.append("; phone agent ").append(shortUrl(p3.finalUrl)).append(" HTTP ").append(p3.code)
+                        .append(" (").append(pageKind(p3.body)).append(")");
+            } catch (Exception e) {
+                diag.append("; phone agent failed: ").append(e.getMessage());
+            }
         }
 
-        // 3. and the plain embed endpoint takes a numeric id
+        // 4. a numeric id, from the link, the page it landed on, the page body, or the "next=" a
+        //    login wall carries (that is where the canonical address hides)
         String id = null;
         Matcher mt = FB_ID.matcher(finalUrl);
         if (mt.find()) id = mt.group(1);
@@ -269,20 +296,108 @@ class Sites {
             Matcher m2 = Pattern.compile("\"video_id\":\"(\\d+)\"").matcher(page.body);
             if (m2.find()) id = m2.group(1);
         }
+        if (id == null && page != null) {
+            Matcher m3 = Pattern.compile("(?:/reel/|/videos/(?:[^/\"]+/)?)(\\d{6,})").matcher(page.body);
+            if (m3.find()) id = m3.group(1);
+        }
+        if (id == null) {
+            Matcher nx = Pattern.compile("next(?:=|%3D)([^\"'&<>]+)")
+                    .matcher(finalUrl + " " + (page == null ? "" : page.body));
+            if (nx.find()) {
+                try {
+                    String dec = java.net.URLDecoder.decode(
+                            java.net.URLDecoder.decode(nx.group(1), "UTF-8"), "UTF-8");
+                    Matcher m4 = FB_ID.matcher(dec);
+                    if (m4.find()) id = m4.group(1);
+                    diag.append("; next ").append(shortUrl(dec));
+                } catch (Exception ignored) {}
+            }
+        }
+        diag.append("; id ").append(id == null ? "not found" : id);
+
+        // 5. the embed plugin resolves a link on its own. Ask it about the link we were given and
+        //    about the page it landed on.
+        if (m.options.isEmpty()) {
+            String[] targets = new String[] { finalUrl, url };
+            for (String target : targets) {
+                if (!m.options.isEmpty()) break;
+                try {
+                    Net.Reply p = Net.get("https://www.facebook.com/plugins/video.php?href="
+                            + java.net.URLEncoder.encode(target, "UTF-8"), headers());
+                    fillFacebook(m, p.body);
+                    diag.append("; embed HTTP ").append(p.code).append(" (").append(pageKind(p.body)).append(")");
+                } catch (Exception e) {
+                    diag.append("; embed failed: ").append(e.getMessage());
+                }
+            }
+        }
+
+        // 6. and the plain embed endpoint takes a numeric id
         if (m.options.isEmpty() && id != null) {
             try {
-                fillFacebook(m, Net.get("https://www.facebook.com/video/embed?video_id=" + id, headers()).body);
-            } catch (Exception ignored) {}
+                Net.Reply p = Net.get("https://www.facebook.com/video/embed?video_id=" + id, headers());
+                fillFacebook(m, p.body);
+                diag.append("; id embed HTTP ").append(p.code).append(" (").append(pageKind(p.body)).append(")");
+            } catch (Exception e) {
+                diag.append("; id embed failed: ").append(e.getMessage());
+            }
         }
 
         if (m.options.isEmpty()) {
-            if (problem.isEmpty())
-                problem = "Facebook did not return a video for this link. If it plays inside Facebook, "
-                        + "it is one Facebook only shows to people signed in.";
-            throw new Exception(problem);
+            String head = problem.isEmpty()
+                    ? "Facebook did not return a video for this link." : problem;
+            throw new Exception(head + "\nWhere it stopped: " + diag);
         }
         if (m.title.isEmpty()) m.title = "Facebook video";
         return m;
+    }
+
+    /** A compact label for what Facebook actually sent, so a screenshot names the stage that failed. */
+    static String pageKind(String html) {
+        if (html == null || html.isEmpty()) return "empty page";
+        String lower = html.toLowerCase(java.util.Locale.US);
+        if (lower.contains("video unavailable")) return "video unavailable";
+        if (lower.contains("checkpoint") || lower.contains("login_form") || lower.contains("/login/")
+                || lower.contains("you must log in")) return "login wall";
+        if (lower.contains("unsupported browser") || lower.contains("consent")) return "consent page";
+        if (first(html, "hd_src", "playable_url", "browser_native_hd_url", "og:video") != null)
+            return "video fields present";
+        if (html.length() < 3000) return "short page " + html.length() + " chars";
+        return "no video fields, " + (html.length() / 1024) + " KB";
+    }
+
+    static String shortUrl(String url) {
+        if (url == null || url.isEmpty()) return "?";
+        String s = url;
+        int q = s.indexOf('?');
+        if (q > 0) s = s.substring(0, q);
+        s = s.replace("https://www.facebook.com", "fb").replace("https://web.facebook.com", "fb")
+                .replace("https://m.facebook.com", "m.fb").replace("https://mbasic.facebook.com", "mbasic");
+        if (s.length() > 64) s = s.substring(0, 61) + "...";
+        return s;
+    }
+
+    /** meta refresh or a script redirect: a browser follows it, a plain HTTP client does not. */
+    static String pageRedirect(String html) {
+        if (html == null) return null;
+        Matcher r = Pattern.compile("http-equiv=[\"']refresh[\"'][^>]*content=[\"'][^\"']*url=([^\"']+)",
+                Pattern.CASE_INSENSITIVE).matcher(html);
+        if (r.find()) return r.group(1).trim();
+        Matcher k = Pattern.compile("location\\.replace\\(\\s*[\"']([^\"']+)[\"']").matcher(html);
+        if (k.find()) return k.group(1);
+        Matcher j = Pattern.compile("(?:window\\.)?location(?:\\.href)?\\s*=\\s*[\"']([^\"']+)[\"']").matcher(html);
+        if (j.find()) return j.group(1);
+        return null;
+    }
+
+    static String absolute(String base, String href) {
+        if (href.startsWith("http")) return href;
+        if (href.startsWith("//")) return "https:" + href;
+        try {
+            return new java.net.URL(new java.net.URL(base), href).toString();
+        } catch (Exception e) {
+            return href;
+        }
     }
 
     /** Pulls whatever media addresses a Facebook page carries into the option list. */

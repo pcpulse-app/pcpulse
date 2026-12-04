@@ -134,3 +134,19 @@ So Instagram video needs a logged-in session. The app keeps saying that instead 
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code
 was run end to end on the JVM against real links (see the table above).
+
+## Facebook diagnostics and id recovery (1.0.7)
+His phone still failed /share/r/18tfn2XfiQ/ on 1.0.6 with the generic "did not return a video".
+The reader now does four things a plain fetch did not:
+- follows a meta-refresh or script redirect inside the page (a browser follows those, an HTTP client does not)
+- asks a second time with the phone user agent, because the mobile page sometimes carries the video
+- digs a numeric id out of the page body, or out of the "next=" a login wall carries, which is where
+  the canonical /reel/<id>/ address hides
+- asks video/embed?video_id=<id>, which is the route that still works
+Checked on the JVM: a share URL that redirects to a login wall with next=<reel url> now resolves HD+SD
+and the HD file downloaded 5,959,761 bytes starting with ftypisom.
+Also found: plugins/video.php answers "Video Unavailable" for every href now, including a known good
+video id (218290650409748), so it is kept only as a fallback and no longer counted on.
+The failure message now says which stage stopped: the page's HTTP code and kind (login wall, consent,
+video unavailable, script shell, no video fields), the phone-agent pass, whether an id was found, and
+what each embed answered. Still unverified on a phone: his own link.

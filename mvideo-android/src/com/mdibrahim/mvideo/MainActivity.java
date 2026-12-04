@@ -41,7 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.6";
+    static final String VERSION = "1.0.7";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -359,7 +359,7 @@ public class MainActivity extends Activity {
     static String msg(Exception e) {
         String s = e.getMessage();
         if (s == null || s.isEmpty()) s = e.getClass().getSimpleName();
-        if (s.length() > 240) s = s.substring(0, 240) + "…";
+        if (s.length() > 500) s = s.substring(0, 500) + "…";
         return s;
     }
 

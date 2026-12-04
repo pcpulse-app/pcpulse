@@ -121,7 +121,8 @@ class Net {
     }
 
     static String unescape(String s) {
-        return s.replace("\\/", "/").replace("\\u0026", "&").replace("\\u002F", "/").replace("&amp;", "&");
+        return s.replace("\\/", "/").replace("\\u0026", "&").replace("\\u002F", "/")
+                .replace("\\u0025", "%").replace("&amp;", "&");
     }
 
     /** Headers a file download needs: the agent the page was read with, its referer, and the cookies. */
