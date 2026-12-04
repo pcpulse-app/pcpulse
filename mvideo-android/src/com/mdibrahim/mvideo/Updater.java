@@ -14,7 +14,7 @@ class Updater {
     }
 
     static Rel latest() throws Exception {
-        String body = Net.get("https://api.github.com/repos/pcpulse-app/pcpulse/releases?per_page=40", "MVideo");
+        String body = Net.get("https://api.github.com/repos/pcpulse-app/pcpulse/releases?per_page=40", "MTube");
         JSONArray arr = new JSONArray(body);
         for (int i = 0; i < arr.length(); i++) {
             JSONObject r = arr.optJSONObject(i);

@@ -41,13 +41,13 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.2";
+    static final String VERSION = "1.0.3";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
     static final int DIM = Color.rgb(154, 154, 154);
     static final int GREEN = Color.rgb(57, 211, 83);
-    static final String FOLDER = "M Video";
+    static final String FOLDER = "M Tube";
 
     final Handler ui = new Handler(Looper.getMainLooper());
     EditText linkBox;
@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(16), dp(14), dp(16), dp(14));
         TextView title = new TextView(this);
-        title.setText("M Video");
+        title.setText("M Tube");
         title.setTextColor(Color.WHITE);
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -634,7 +634,7 @@ public class MainActivity extends Activity {
                 }
                 try {
                     if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                        toast("Allow \"Install unknown apps\" for M Video, then come back");
+                        toast("Allow \"Install unknown apps\" for M Tube, then come back");
                         startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                 Uri.parse("package:" + getPackageName())));
                         return;

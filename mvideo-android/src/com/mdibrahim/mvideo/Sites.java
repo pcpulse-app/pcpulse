@@ -284,7 +284,7 @@ class Sites {
     static Media instagram(String url) throws Exception {
         // Instagram stopped serving public reels to anonymous requests; both the __a=1 route
         // and the embed page come back empty now, so there is nothing honest to extract.
-        throw new Exception("Instagram needs a login now, so M Video cannot fetch it. YouTube, TikTok, Facebook and X work.");
+        throw new Exception("Instagram needs a login now, so M Tube cannot fetch it. YouTube, TikTok, Facebook and X work.");
     }
 
     static Map<String, String> headers() {

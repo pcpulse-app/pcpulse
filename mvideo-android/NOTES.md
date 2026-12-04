@@ -55,6 +55,21 @@ and a youtube.com Referer. If a leg still fails, MainActivity asks the site for 
 and tries once more, then the error line names the stage, the bytes reached, the last HTTP code and
 the exception class, so a phone report says where it died.
 
+## Name and icon (1.0.3)
+The app is M Tube now (his word, and his icon). The package id stays com.mdibrahim.mvideo and the
+tag prefix stays mvideo-android-v so it installs over the old builds and keeps updating. Visible
+renames: launcher label, in-app title, the install-permission toast, the Instagram message, and the
+Movies folder (new downloads land in Movies/M Tube; videos from the M Video builds stay in
+Movies/M Video).
+
+Icon: his artwork cropped to the red rounded square (411,91)-(997,677) of the source image, alpha
+taken from the black surround so his own rounded corners survive. Legacy mipmaps are that square at
+48/72/96/144/192. The adaptive icon uses a foreground layer at 66% of the 108dp canvas with the
+square's edge feathered into a flat #C5221D fill, because his layout puts "M tube" and "VIDEO
+DOWNLOADER" close to the square's bottom edge and the adaptive mask only shows the middle 72dp:
+at 88% the sub-line was clipped, at 66% nothing is. "M tube" stays legible down to about 96px; the
+"VIDEO DOWNLOADER" line turns to mush below ~144px and at 48px the whole lockup is mush.
+
 ## Not verified
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code
