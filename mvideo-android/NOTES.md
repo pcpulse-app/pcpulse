@@ -164,3 +164,19 @@ install: only privileged or device-owner installers get to skip the system scree
 No service, no polling loop, no wake locks: one check per launch on a short-lived thread.
 Unverified on a device: the whole flow (no phone here). The session API, the receiver and the version
 comparison compile and are wired, but the first real run is his.
+
+## Network reality check (1.0.9)
+His phone cannot reach cdn.syndication.twimg.com at all (15 s connect timeout, twice), so X now treats
+that host as optional: 6 s timeout, and on any failure it goes straight to the mirrors
+(api.fxtwitter.com, then api.fixupx.com, then api.vxtwitter.com) with 7 s timeouts. The failure line
+now names every route and what it said. Verified on the JVM with his own post: syndication answered a
+tombstone, fxtwitter resolved a 1126p mp4 in about a second.
+Facebook: the 400 was never about the URL. curl and python with a plain User-Agent plus the browser
+header set get a 302 to /reel/<id>, while desktop Java gets 400 with exactly the same headers, so
+Facebook is refusing the TLS/client fingerprint, not the headers. Android's HttpsURLConnection runs on
+BoringSSL, not desktop Java's stack, so the app now sends the full browser header set (Accept,
+Accept-Language, Upgrade-Insecure-Requests, sec-ch-ua*, Sec-Fetch-*) and, when that still yields no
+video id, loads the link once in a WebView (desktop agent, JavaScript on) purely to read the address
+it lands on, then destroys it and clears its cookies. No sign-in, nothing typed, nothing kept.
+All HTTP timeouts dropped from 15 s/25 s to 8 s/20 s per hop, with per-route overrides.
+Still unverified on a device: whether Android's TLS gets past Facebook's check, and the WebView hop.

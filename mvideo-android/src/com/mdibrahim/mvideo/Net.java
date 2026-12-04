@@ -68,7 +68,11 @@ class Net {
     }
 
     static Reply get(String url, Map<String, String> headers) throws IOException {
-        HttpURLConnection c = open(url, headers);
+        return get(url, headers, 8000, 20000);
+    }
+
+    static Reply get(String url, Map<String, String> headers, int connectMs, int readMs) throws IOException {
+        HttpURLConnection c = open(url, headers, connectMs, readMs);
         Reply r = new Reply();
         try {
             r.code = c.getResponseCode();
@@ -87,19 +91,28 @@ class Net {
     }
 
     static String get(String url, String ua) throws IOException {
+        return get(url, ua, 8000, 20000);
+    }
+
+    static String get(String url, String ua, int connectMs, int readMs) throws IOException {
         Map<String, String> h = new HashMap<>();
         h.put("User-Agent", ua);
         h.put("Accept-Language", "en-US,en;q=0.9");
-        Reply r = get(url, h);
+        Reply r = get(url, h, connectMs, readMs);
         if (r.code >= 400) throw new IOException("HTTP " + r.code + " from " + host(url));
         return r.body;
     }
 
     static HttpURLConnection open(String url, Map<String, String> headers) throws IOException {
+        return open(url, headers, 8000, 20000);
+    }
+
+    static HttpURLConnection open(String url, Map<String, String> headers, int connectMs, int readMs)
+            throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setInstanceFollowRedirects(true);
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(25000);
+        c.setConnectTimeout(connectMs);
+        c.setReadTimeout(readMs);
         if (headers != null) for (Map.Entry<String, String> e : headers.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
         String ck = cookieHeader(host(url));
         if (!ck.isEmpty()) c.setRequestProperty("Cookie", ck);

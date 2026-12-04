@@ -20,6 +20,9 @@ import java.util.regex.Pattern;
 /** Turns a link into downloadable qualities. One method per site, plus the dispatcher. */
 class Sites {
 
+    /** Set once at startup: the browser fallback needs a Context and cannot take one here. */
+    static volatile android.content.Context APP;
+
     static Media resolve(String rawUrl) throws Exception {
         String url = rawUrl == null ? "" : rawUrl.trim();
         if (url.isEmpty()) throw new Exception("Paste a link first.");
@@ -94,23 +97,76 @@ class Sites {
 
     static final Pattern STATUS = Pattern.compile("/status(?:es)?/(\\d+)");
 
+    /** A definite answer about a post ("photos, not a video"), as opposed to a route that failed. */
+    static class Answer extends Exception {
+        Answer(String s) { super(s); }
+    }
+
+    static String xUser(String url) {
+        Matcher m = Pattern.compile("(?:x|twitter)\\.com/([^/]+)/status").matcher(url);
+        return m.find() ? m.group(1) : "";
+    }
+
+    static String shortReason(Exception e) {
+        String s = e.getMessage();
+        if (s == null || s.isEmpty()) s = e.getClass().getSimpleName();
+        s = s.replace("\n", " ");
+        if (s.length() > 90) s = s.substring(0, 87) + "...";
+        return s;
+    }
+
+    /**
+     * X's own syndication host is the cleanest reader, but some networks cannot reach it at all
+     * (it times out), so it gets a short timeout and the mirrors behind it always get a turn.
+     */
     static Media x(String url) throws Exception {
         Matcher mt = STATUS.matcher(url);
         if (!mt.find()) throw new Exception("That X link has no post id.");
-        String id = mt.group(1);
-        JSONObject j = new JSONObject(Net.get(
-                "https://cdn.syndication.twimg.com/tweet-result?id=" + id + "&token=a", Net.UA_DESKTOP));
+        final String id = mt.group(1);
+        final String user = xUser(url);
+        StringBuilder tried = new StringBuilder();
 
-        // X hands a tombstone to anything not signed in: sensitive or protected posts.
-        if (j.optString("__typename", "").contains("Tombstone")) return xGated(id);
+        try {
+            JSONObject j = new JSONObject(Net.get(
+                    "https://cdn.syndication.twimg.com/tweet-result?id=" + id + "&token=a",
+                    Net.UA_DESKTOP, 6000, 12000));
+            if (j.optString("__typename", "").contains("Tombstone")) {
+                tried.append("X page: needs a login. ");
+            } else {
+                return xFromSyndication(j);
+            }
+        } catch (Answer a) {
+            throw a;
+        } catch (Exception e) {
+            tried.append("X page: ").append(shortReason(e)).append(". ");
+        }
 
+        String[][] mirrors = {
+                {"api.fxtwitter.com", "https://api.fxtwitter.com/status/" + id},
+                {"api.fixupx.com", "https://api.fixupx.com/status/" + id},
+                {"api.vxtwitter.com", user.isEmpty()
+                        ? "https://api.vxtwitter.com/status/" + id
+                        : "https://api.vxtwitter.com/" + user + "/status/" + id},
+        };
+        for (String[] mirror : mirrors) {
+            try {
+                return xFromMirror(mirror[1]);
+            } catch (Answer a) {
+                throw a;
+            } catch (Exception e) {
+                tried.append(mirror[0]).append(": ").append(shortReason(e)).append(". ");
+            }
+        }
+        throw new Exception("Could not read that X post. Tried: " + tried.toString().trim());
+    }
+
+    static Media xFromSyndication(JSONObject j) throws Exception {
         Media m = new Media();
         m.site = "X";
         String text = j.optString("text", "");
         m.title = text.isEmpty() ? "X post" : (text.length() > 90 ? text.substring(0, 90) + "…" : text);
         JSONObject user = j.optJSONObject("user");
         if (user != null) m.author = user.optString("name", "");
-
         List<JSONObject> videos = new ArrayList<>();
         JSONArray md = j.optJSONArray("mediaDetails");
         boolean photos = collectVideos(m, md, videos);
@@ -120,8 +176,50 @@ class Sites {
             if (quoted != null) photos = collectVideos(m, quoted.optJSONArray("mediaDetails"), videos) || photos;
         }
         if (videos.isEmpty())
-            throw new Exception(photos ? "That post has photos, not a video." : "That post has no video in it.");
+            throw new Answer(photos ? "That post has photos, not a video." : "That post has no video in it.");
         addXOptions(m, videos);
+        return m;
+    }
+
+    /** The mirror endpoints (fxtwitter family) answer with {tweet:{media:{videos:[...]}}}. */
+    static Media xFromMirror(String apiUrl) throws Exception {
+        JSONObject j = new JSONObject(Net.get(apiUrl, Net.UA_DESKTOP, 7000, 15000));
+        JSONObject t = j.optJSONObject("tweet");
+        if (t == null) throw new Exception("no post in the answer");
+        JSONObject media = t.optJSONObject("media");
+        JSONArray vids = media == null ? null : media.optJSONArray("videos");
+        if (vids == null || vids.length() == 0) throw new Answer("That post has no video in it.");
+        Media m = new Media();
+        m.site = "X";
+        String text = t.optString("text", "");
+        m.title = text.isEmpty() ? "X post" : (text.length() > 90 ? text.substring(0, 90) + "…" : text);
+        JSONObject author = t.optJSONObject("author");
+        if (author != null) m.author = author.optString("name", "");
+
+        for (int i = 0; i < vids.length(); i++) {
+            JSONObject v = vids.optJSONObject(i);
+            if (v == null) continue;
+            JSONArray vars = v.optJSONArray("variants");
+            String best = "";
+            int bestH = 0;
+            for (int k = 0; vars != null && k < vars.length(); k++) {
+                JSONObject va = vars.optJSONObject(k);
+                if (va == null) continue;
+                if (!va.optString("content_type", "").startsWith("video/mp4")) continue;
+                int h = va.optInt("height", 0);
+                String u = va.optString("url", "");
+                if (u.isEmpty()) continue;
+                if (h >= bestH) { bestH = h; best = u; }
+            }
+            if (best.isEmpty()) best = v.optString("url", "");
+            if (best.isEmpty()) continue;
+            if (bestH <= 0) bestH = v.optInt("height", 0);
+            int dur = v.optInt("duration", 0);
+            if (m.durationSec <= 0 && dur > 0) m.durationSec = dur;
+            m.add(bestH > 0 ? bestH + "p" : "MP4",
+                    m.durationSec > 0 ? "MP4 · " + Net.dur(m.durationSec) : "MP4", best, null, bestH);
+        }
+        if (m.options.isEmpty()) throw new Answer("That post has no video in it.");
         return m;
     }
 
@@ -162,66 +260,6 @@ class Sites {
         }
     }
 
-    /**
-     * X will not serve a sensitive or protected post to a client that is not signed in, so the
-     * public endpoints return nothing to read. The free fxtwitter mirror still resolves the media
-     * for exactly those posts, so a gated link is asked there instead of being refused outright.
-     */
-    static Media xGated(String id) throws Exception {
-        String body;
-        try {
-            body = Net.get("https://api.fxtwitter.com/status/" + id, Net.UA_DESKTOP);
-        } catch (Exception e) {
-            throw new Exception("X only shows this post to people signed in, and the backup reader did not answer either.");
-        }
-        JSONObject j = new JSONObject(body);
-        JSONObject t = j.optJSONObject("tweet");
-        JSONObject media = t == null ? null : t.optJSONObject("media");
-        JSONArray vids = media == null ? null : media.optJSONArray("videos");
-        if (vids == null || vids.length() == 0)
-            throw new Exception("X only shows this post to people signed in, and it has no video to fetch.");
-        Media m = new Media();
-        m.site = "X";
-        String text = t.optString("text", "");
-        m.title = text.isEmpty() ? "X post" : (text.length() > 90 ? text.substring(0, 90) + "…" : text);
-        JSONObject author = t.optJSONObject("author");
-        if (author != null) m.author = author.optString("name", "");
-
-        List<int[]> heights = new ArrayList<>();
-        List<String> urls = new ArrayList<>();
-        for (int i = 0; i < vids.length(); i++) {
-            JSONObject v = vids.optJSONObject(i);
-            if (v == null) continue;
-            JSONArray vars = v.optJSONArray("variants");
-            String best = "";
-            int bestH = 0;
-            for (int k = 0; vars != null && k < vars.length(); k++) {
-                JSONObject va = vars.optJSONObject(k);
-                if (va == null) continue;
-                if (!va.optString("content_type", "").startsWith("video/mp4")) continue;
-                int h = va.optInt("height", 0);
-                String u = va.optString("url", "");
-                if (u.isEmpty()) continue;
-                if (h >= bestH) { bestH = h; best = u; }
-            }
-            if (best.isEmpty()) best = v.optString("url", "");
-            if (best.isEmpty()) continue;
-            if (bestH <= 0) bestH = v.optInt("height", 0);
-            int dur = v.optInt("duration", 0);
-            if (m.durationSec <= 0 && dur > 0) m.durationSec = dur;
-            heights.add(new int[]{bestH});
-            urls.add(best);
-        }
-        if (urls.isEmpty()) throw new Exception("X only shows this post to people signed in, and it has no video to fetch.");
-        for (int i = 0; i < urls.size(); i++) {
-            int h = heights.get(i)[0];
-            String label = h > 0 ? h + "p" : "MP4";
-            String note = m.durationSec > 0 ? "MP4 · " + Net.dur(m.durationSec) : "MP4";
-            m.add(label, note, urls.get(i), null, h);
-        }
-        return m;
-    }
-
     // ---------------- Facebook ----------------
 
     static final Pattern FB_ID =
@@ -244,7 +282,7 @@ class Sites {
 
         // 1. follow the link. Share links redirect to the page that actually holds the video.
         try {
-            page = Net.get(url, headers());
+            page = Net.get(url, fbHeaders(false));
             finalUrl = page.finalUrl == null || page.finalUrl.isEmpty() ? url : page.finalUrl;
             fillFacebook(m, page.body);
             diag.append("page HTTP ").append(page.code).append(" ").append(shortUrl(finalUrl))
@@ -260,7 +298,7 @@ class Sites {
             String hop = pageRedirect(page.body);
             if (hop != null) {
                 try {
-                    Net.Reply p2 = Net.get(absolute(finalUrl, hop), headers());
+                    Net.Reply p2 = Net.get(absolute(finalUrl, hop), fbHeaders(false));
                     fillFacebook(m, p2.body);
                     diag.append("; then ").append(shortUrl(p2.finalUrl)).append(" HTTP ").append(p2.code)
                             .append(" (").append(pageKind(p2.body)).append(")");
@@ -275,10 +313,7 @@ class Sites {
         //    does not, so ask once with a phone agent before giving up
         if (m.options.isEmpty()) {
             try {
-                Map<String, String> ph = new LinkedHashMap<>();
-                ph.put("User-Agent", Net.UA_PHONE);
-                ph.put("Accept-Language", "en-US,en;q=0.9");
-                Net.Reply p3 = Net.get(url, ph);
+                Net.Reply p3 = Net.get(url, fbHeaders(true));
                 fillFacebook(m, p3.body);
                 diag.append("; phone agent ").append(shortUrl(p3.finalUrl)).append(" HTTP ").append(p3.code)
                         .append(" (").append(pageKind(p3.body)).append(")");
@@ -313,6 +348,26 @@ class Sites {
                 } catch (Exception ignored) {}
             }
         }
+        // 4b. last resort: let the real browser engine follow the link and read where it lands
+        if (id == null && APP != null) {
+            String landed = FbWeb.finalUrl(APP, url, 12000);
+            if (landed != null && !landed.isEmpty()) {
+                diag.append("; browser landed on ").append(shortUrl(landed));
+                Matcher w1 = FB_ID.matcher(landed);
+                if (w1.find()) {
+                    id = w1.group(1);
+                } else {
+                    Matcher w2 = Pattern.compile("next(?:=|%3D)([^\"'&<>]+)").matcher(landed);
+                    if (w2.find()) {
+                        try {
+                            Matcher w3 = FB_ID.matcher(
+                                    java.net.URLDecoder.decode(w2.group(1), "UTF-8"));
+                            if (w3.find()) id = w3.group(1);
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }
+        }
         diag.append("; id ").append(id == null ? "not found" : id);
 
         // 5. the embed plugin resolves a link on its own. Ask it about the link we were given and
@@ -323,7 +378,7 @@ class Sites {
                 if (!m.options.isEmpty()) break;
                 try {
                     Net.Reply p = Net.get("https://www.facebook.com/plugins/video.php?href="
-                            + java.net.URLEncoder.encode(target, "UTF-8"), headers());
+                            + java.net.URLEncoder.encode(target, "UTF-8"), embedHeaders(finalUrl));
                     fillFacebook(m, p.body);
                     diag.append("; embed HTTP ").append(p.code).append(" (").append(pageKind(p.body)).append(")");
                 } catch (Exception e) {
@@ -335,7 +390,7 @@ class Sites {
         // 6. and the plain embed endpoint takes a numeric id
         if (m.options.isEmpty() && id != null) {
             try {
-                Net.Reply p = Net.get("https://www.facebook.com/video/embed?video_id=" + id, headers());
+                Net.Reply p = Net.get("https://www.facebook.com/video/embed?video_id=" + id, embedHeaders(finalUrl));
                 fillFacebook(m, p.body);
                 diag.append("; id embed HTTP ").append(p.code).append(" (").append(pageKind(p.body)).append(")");
             } catch (Exception e) {
@@ -573,6 +628,35 @@ class Sites {
         // Instagram stopped serving public reels to anonymous requests; both the __a=1 route
         // and the embed page come back empty now, so there is nothing honest to extract.
         throw new Exception("Instagram needs a login now, so M Tube cannot fetch it. YouTube, TikTok, Facebook and X work.");
+    }
+
+    /**
+     * The header set Facebook actually answers. With only a User-Agent it replies HTTP 400
+     * "Sorry, something went wrong" to every share link, on a phone as well as on a server; with
+     * the sec-ch-ua and Sec-Fetch pair a real browser sends, the same link redirects to the reel.
+     */
+    static Map<String, String> fbHeaders(boolean phone) {
+        Map<String, String> h = new LinkedHashMap<>();
+        h.put("User-Agent", phone ? Net.UA_PHONE : Net.UA_DESKTOP);
+        h.put("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8");
+        h.put("Accept-Language", "en-US,en;q=0.9");
+        h.put("Upgrade-Insecure-Requests", "1");
+        h.put("sec-ch-ua", "\"Chromium\";v=\"124\", \"Google Chrome\";v=\"124\", \"Not-A.Brand\";v=\"99\"");
+        h.put("sec-ch-ua-mobile", phone ? "?1" : "?0");
+        h.put("sec-ch-ua-platform", phone ? "\"Android\"" : "\"Windows\"");
+        h.put("Sec-Fetch-Dest", "document");
+        h.put("Sec-Fetch-Mode", "navigate");
+        h.put("Sec-Fetch-Site", "none");
+        h.put("Sec-Fetch-User", "?1");
+        return h;
+    }
+
+    static Map<String, String> embedHeaders(String referer) {
+        Map<String, String> h = fbHeaders(false);
+        h.put("Sec-Fetch-Dest", "iframe");
+        h.put("Sec-Fetch-Site", "same-origin");
+        if (referer != null && referer.startsWith("http")) h.put("Referer", referer);
+        return h;
     }
 
     static Map<String, String> headers() {
