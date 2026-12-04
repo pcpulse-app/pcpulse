@@ -670,6 +670,7 @@ exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_bounds.py'), encodin
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_scroll.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_traffic_density.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_touch.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_stars.py'), encoding='utf-8').read())
 
 import json
 CARS = json.load(io.open(os.path.expanduser('~/build/mchase/cars.json'), encoding='utf-8'))
