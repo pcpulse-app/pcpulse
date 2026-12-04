@@ -1,0 +1,34 @@
+[
+  {
+    "type": "taxi",
+    "file": "traffic_yellow.png"
+  },
+  {
+    "type": "sedan",
+    "file": "traffic_grey.png"
+  },
+  {
+    "type": "sedan2",
+    "file": "traffic_white.png"
+  },
+  {
+    "type": "suv",
+    "file": "traffic_white.png"
+  },
+  {
+    "type": "truck",
+    "file": "traffic_purple.png"
+  },
+  {
+    "type": "truck2",
+    "file": "traffic_grey.png"
+  },
+  {
+    "type": "van",
+    "file": "traffic_white.png"
+  },
+  {
+    "type": "sport",
+    "file": "traffic_yellow.png"
+  }
+]
