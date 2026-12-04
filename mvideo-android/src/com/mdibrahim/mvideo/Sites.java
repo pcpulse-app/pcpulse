@@ -92,13 +92,18 @@ class Sites {
 
     // ---------------- X / Twitter ----------------
 
-    static final Pattern STATUS = Pattern.compile("/status/(\\d+)");
+    static final Pattern STATUS = Pattern.compile("/status(?:es)?/(\\d+)");
 
     static Media x(String url) throws Exception {
         Matcher mt = STATUS.matcher(url);
         if (!mt.find()) throw new Exception("That X link has no post id.");
-        String body = Net.get("https://cdn.syndication.twimg.com/tweet-result?id=" + mt.group(1) + "&token=a", Net.UA_DESKTOP);
-        JSONObject j = new JSONObject(body);
+        String id = mt.group(1);
+        JSONObject j = new JSONObject(Net.get(
+                "https://cdn.syndication.twimg.com/tweet-result?id=" + id + "&token=a", Net.UA_DESKTOP));
+
+        // X hands a tombstone to anything not signed in: sensitive or protected posts.
+        if (j.optString("__typename", "").contains("Tombstone")) return xGated(id);
+
         Media m = new Media();
         m.site = "X";
         String text = j.optString("text", "");
@@ -106,32 +111,113 @@ class Sites {
         JSONObject user = j.optJSONObject("user");
         if (user != null) m.author = user.optString("name", "");
 
-        List<JSONObject> variants = new ArrayList<>();
+        List<JSONObject> videos = new ArrayList<>();
         JSONArray md = j.optJSONArray("mediaDetails");
+        boolean photos = collectVideos(m, md, videos);
+        // a post that only quotes a video still deserves to work
+        if (videos.isEmpty()) {
+            JSONObject quoted = j.optJSONObject("quoted_tweet");
+            if (quoted != null) photos = collectVideos(m, quoted.optJSONArray("mediaDetails"), videos) || photos;
+        }
+        if (videos.isEmpty())
+            throw new Exception(photos ? "That post has photos, not a video." : "That post has no video in it.");
+        addXOptions(m, videos);
+        return m;
+    }
+
+    /** Pulls the mp4 variants out of mediaDetails. Returns true when it saw photos and no video. */
+    static boolean collectVideos(Media m, JSONArray md, List<JSONObject> out) {
+        boolean photos = false;
         for (int i = 0; md != null && i < md.length(); i++) {
             JSONObject media = md.optJSONObject(i);
             if (media == null) continue;
             JSONObject vi = media.optJSONObject("video_info");
-            if (vi == null) continue;
+            if (vi == null) {
+                if ("photo".equals(media.optString("type", ""))) photos = true;
+                continue;
+            }
+            long dm = vi.optLong("duration_millis", 0);
+            if (dm > 0 && m.durationSec <= 0) m.durationSec = dm / 1000;
             JSONArray vs = vi.optJSONArray("variants");
             for (int k = 0; vs != null && k < vs.length(); k++) {
                 JSONObject v = vs.optJSONObject(k);
                 if (v == null) continue;
-                String ct = v.optString("content_type", "");
-                if (!ct.startsWith("video/mp4")) continue;
-                variants.add(v);
+                if (!v.optString("content_type", "").startsWith("video/mp4")) continue;
+                out.add(v);
             }
         }
-        if (variants.isEmpty()) throw new Exception("That post has no video in it.");
-        Collections.sort(variants, (a, b) -> b.optInt("bitrate", 0) - a.optInt("bitrate", 0));
+        return photos;
+    }
+
+    static void addXOptions(Media m, List<JSONObject> videos) {
+        Collections.sort(videos, (a, b) -> b.optInt("bitrate", 0) - a.optInt("bitrate", 0));
         Map<String, Boolean> seen = new LinkedHashMap<>();
-        for (JSONObject v : variants) {
+        for (JSONObject v : videos) {
             String u = v.optString("url", "");
             if (u.isEmpty() || seen.containsKey(u)) continue;
             seen.put(u, true);
             int br = v.optInt("bitrate", 0);
             String size = br > 0 && m.durationSec > 0 ? Net.human(br * m.durationSec / 8) : "";
             m.add(br > 0 ? (br / 1000) + " kbps" : "MP4", size.isEmpty() ? "MP4" : "MP4 · " + size, u, null, 0);
+        }
+    }
+
+    /**
+     * X will not serve a sensitive or protected post to a client that is not signed in, so the
+     * public endpoints return nothing to read. The free fxtwitter mirror still resolves the media
+     * for exactly those posts, so a gated link is asked there instead of being refused outright.
+     */
+    static Media xGated(String id) throws Exception {
+        String body;
+        try {
+            body = Net.get("https://api.fxtwitter.com/status/" + id, Net.UA_DESKTOP);
+        } catch (Exception e) {
+            throw new Exception("X only shows this post to people signed in, and the backup reader did not answer either.");
+        }
+        JSONObject j = new JSONObject(body);
+        JSONObject t = j.optJSONObject("tweet");
+        JSONObject media = t == null ? null : t.optJSONObject("media");
+        JSONArray vids = media == null ? null : media.optJSONArray("videos");
+        if (vids == null || vids.length() == 0)
+            throw new Exception("X only shows this post to people signed in, and it has no video to fetch.");
+        Media m = new Media();
+        m.site = "X";
+        String text = t.optString("text", "");
+        m.title = text.isEmpty() ? "X post" : (text.length() > 90 ? text.substring(0, 90) + "…" : text);
+        JSONObject author = t.optJSONObject("author");
+        if (author != null) m.author = author.optString("name", "");
+
+        List<int[]> heights = new ArrayList<>();
+        List<String> urls = new ArrayList<>();
+        for (int i = 0; i < vids.length(); i++) {
+            JSONObject v = vids.optJSONObject(i);
+            if (v == null) continue;
+            JSONArray vars = v.optJSONArray("variants");
+            String best = "";
+            int bestH = 0;
+            for (int k = 0; vars != null && k < vars.length(); k++) {
+                JSONObject va = vars.optJSONObject(k);
+                if (va == null) continue;
+                if (!va.optString("content_type", "").startsWith("video/mp4")) continue;
+                int h = va.optInt("height", 0);
+                String u = va.optString("url", "");
+                if (u.isEmpty()) continue;
+                if (h >= bestH) { bestH = h; best = u; }
+            }
+            if (best.isEmpty()) best = v.optString("url", "");
+            if (best.isEmpty()) continue;
+            if (bestH <= 0) bestH = v.optInt("height", 0);
+            int dur = v.optInt("duration", 0);
+            if (m.durationSec <= 0 && dur > 0) m.durationSec = dur;
+            heights.add(new int[]{bestH});
+            urls.add(best);
+        }
+        if (urls.isEmpty()) throw new Exception("X only shows this post to people signed in, and it has no video to fetch.");
+        for (int i = 0; i < urls.size(); i++) {
+            int h = heights.get(i)[0];
+            String label = h > 0 ? h + "p" : "MP4";
+            String note = m.durationSec > 0 ? "MP4 · " + Net.dur(m.durationSec) : "MP4";
+            m.add(label, note, urls.get(i), null, h);
         }
         return m;
     }

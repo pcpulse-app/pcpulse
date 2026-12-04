@@ -77,6 +77,23 @@ style as Paste. clearLink() empties the field, drops the resolved media, hides t
 its option rows, hides the download/stop buttons and the progress bar, clears the status line, and
 puts the cursor back in the field. It does nothing while a resolve or a download is running.
 
+## X links (1.0.5)
+Two X facts, both checked from the build machine:
+- A post that is sensitive or from a protected account comes back from cdn.syndication.twimg.com as
+  {"__typename":"TweetTombstone"} for any client that is not signed in, with token=a and with the
+  computed react-tweet token alike, and the public page HTML carries no media for it either. That is
+  why a real video post was being reported as "no video in it".
+- The free fxtwitter mirror (api.fxtwitter.com/status/<id>, no key) still resolves the media for
+  those posts, so Sites.xGated() asks there when it sees a tombstone. This is a third party: only
+  gated posts are sent to it, and the app still reads everything else straight from X.
+
+Also in Sites.x: quoted-tweet videos are read when the post itself has none, photo-only posts get
+their own message, animated GIFs (single mp4 variant) work, and duration comes from
+video_info.duration_millis so X sizes are estimated.
+
+Link forms verified with the app's own code: x.com, twitter.com, mobile.twitter.com, a bare
+x.com/... without a scheme, and the ?a=...&s=19 and ?s=20&t=... tracking strings.
+
 ## Not verified
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code
