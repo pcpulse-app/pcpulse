@@ -2,74 +2,38 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.12'
-NAME = 'Meed for Zpeed v1.0.12'
+TAG = 'meedforzpeed-android-v1.0.13'
+NAME = 'Meed for Zpeed v1.0.13'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.12.apk')
-ASSET = 'MeedForZpeed-1.0.12.apk'
-BODY = """Meed for Zpeed 1.0.12
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.13.apk')
+ASSET = 'MeedForZpeed-1.0.13.apk'
+BODY = """Meed for Zpeed 1.0.13
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
 
-New in 1.0.12
-- Daily missions. Three missions every day, a different mix each day, each one paying coins
-  the moment it is done. They are drawn from: collect a set number of coins in one run, wreck
-  a set number of police cars in one run, reach a set score in one run, survive a set time in
-  one run, drive a set distance today, or collect a set number of coins today. Rewards run
-  from 40 to 90 coins, harder targets pay more.
-- Mission progress shows in a thin line at the bottom of the screen while driving, and in
-  full behind a new "مهام اليوم" button on the start screen, with a bar and the exact count on
-  each one. A finished mission is marked and paid on the spot, with a short toast and the coin
-  sound. The day changes at midnight and progress is kept when the app is closed.
-- Six new cars in the garage, built from his own car sprites by recolouring them, so the
-  garage now runs from the free black sedan to a 9500 coin car: البنفسجي الشبح 4800,
-  الليموني الصاروخ 5500, الوردي المتوحش 6300, الذهبي الملكي 7200, الأزرق الجليدي 8200,
-  النيون الأخضر 9500. Each card shows its speed and handling, and they really do drive faster
-  and steer quicker than the older cars. The ten cars already there are untouched.
-- New end screen: the run's score large in the middle, the best score underneath with a clear
-  note when it has been beaten and by how much is left when it has not, plus coins collected,
-  police cars wrecked and the wallet. Buttons for play again, garage and back to the start
-  screen. Built to fit a 360 pixel wide phone without scrolling.
+New in 1.0.13
+- No music. The three background tracks are out of the app completely: nothing plays behind the
+  game, and no music file ships in this build. Everything else is unchanged: his siren, his coin
+  chime and his engine sound are the same files at the same levels, and the sound button and the
+  pause button still start and stop them exactly as before.
+- Same signature as before, so it installs straight over the old version and keeps coins, cars,
+  upgrades and mission progress.
 
-New in 1.0.11
-
-A top-down police chase game, made from the user's own HTML game, on the phone.
-
-New in 1.0.11
-- The player car has its own engine sound now, from his recording. It loops while he is
-  driving and its pitch and level follow the car's speed, so it revs when he speeds up and
-  settles when he slows instead of droning at one note. Nitro pushes it a little higher.
-- The engine sits under the music, the music stays under the siren: engine about 5.5 dB below
-  the music when slow and 3 dB below at top speed, siren about 5 dB above the music.
-- The engine stops at game over and while paused, comes back where it left off on resume,
-  starts from the top on a new run, and follows the sound button like everything else.
-
-New in 1.0.10
-- The police siren is now his own siren recording instead of the generated tone. It loops
-  while a chase is on and stops when the chase is over. It is trimmed to whole sweep cycles
-  with the join blended, so the loop has no gap and no click.
-- The coin sound is his own chime as well, cut to 0.45 seconds. Quick pickups restart it
-  instead of stacking on top of each other, so a handful of coins does not turn into noise.
-- Levels: music at 26% of full, siren at 70%, coin at 50%, and the crash and nitro sounds
-  raised so they still cut through both.
-- The sound button stops the siren and the coin along with the music and the effects, and the
-  pause button stops them too, both with a short fade instead of a cut.
-
-New in 1.0.9
-- Background music: three hype tracks that hand over to each other instead of stopping at
-  the end of a track. One plays on the start screen and the same rotation carries on through
-  the run: track 1, then 2, then 3, then back to 1, about 8 minutes 23 seconds before it comes
-  round again. Every change is a crossfade, so there is never silence between tracks.
-- The sound button controls the music too: tap it and everything goes quiet, tap again and the
-  music carries on from the same second.
-- Pausing the game pauses the music, and resuming continues from exactly where it stopped, so
-  it never starts over.
-- The siren and the crash, pickup and nitro sounds play over the music, and the siren is a
-  little louder so it is heard through it.
-- The two road buttons on the start screen are now in the order of the design: طريق ليل on the
-  left and طريق نهار on the right.
-- The update check now compares against the real version, so it no longer offers an update
-  when the app is already up to date.
+Included since 1.0.8
+- His own police siren, looping while a chase is on and stopping when it is over.
+- His own coin chime on every pickup, with a short floor between them so a handful of coins does
+  not turn into a machine gun.
+- His own engine recording on the player car: pitch and level follow the speed, it stops at game
+  over and while paused, and it carries on where it left off when he resumes.
+- Daily missions: three a day, a different mix each day, paying coins the moment one is done.
+  Progress shows in a thin line at the bottom while driving and in full on the start screen, and
+  it is kept when the app is closed.
+- Six extra cars in the garage, built from his own sprites by recolouring them, from 4800 to 9500
+  coins, each with speed and handling numbers that really change how it drives. The ten original
+  cars are untouched.
+- New end screen: the run's score, the best score with a clear note when it has been beaten, coins
+  collected, police cars wrecked and the wallet, with buttons for play again, garage and the start
+  screen. Fits a 360 pixel wide phone without scrolling.
 
 New in 1.0.8
 - New start screen, built from the new design: his logo on a see-through red panel with the
