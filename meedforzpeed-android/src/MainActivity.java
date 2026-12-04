@@ -38,7 +38,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.0.9";
     static final String PREFIX = "meedforzpeed-android-v";
 
     final Handler ui = new Handler(Looper.getMainLooper());
