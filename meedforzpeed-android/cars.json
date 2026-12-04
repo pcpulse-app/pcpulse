@@ -1,0 +1,72 @@
+[
+  {
+    "id": "black",
+    "name": "الأسود الليلي",
+    "file": "car_black.png",
+    "price": 0,
+    "src": "/downloads/image-e74dd583.png"
+  },
+  {
+    "id": "red",
+    "name": "الأحمر الخارق",
+    "file": "car_red.png",
+    "price": 350,
+    "src": null
+  },
+  {
+    "id": "yellow",
+    "name": "الأصفر العضلي",
+    "file": "car_yellow.png",
+    "price": 550,
+    "src": null
+  },
+  {
+    "id": "orange",
+    "name": "البرتقالي الكلاسيك",
+    "file": "car_orange.png",
+    "price": 800,
+    "src": null
+  },
+  {
+    "id": "blue",
+    "name": "الأزرق الخارق",
+    "file": "car_blue.png",
+    "price": 1100,
+    "src": null
+  },
+  {
+    "id": "green",
+    "name": "الأخضر الوحشي",
+    "file": "car_green.png",
+    "price": 1500,
+    "src": "/downloads/image-06862689.png"
+  },
+  {
+    "id": "teal",
+    "name": "الفيروزي المتسابق",
+    "file": "car_teal.png",
+    "price": 2000,
+    "src": "/downloads/image-a61c790f.png"
+  },
+  {
+    "id": "carbon",
+    "name": "الأحمر الكربوني",
+    "file": "car_carbon.png",
+    "price": 2600,
+    "src": "/downloads/image-4a8814e0.png"
+  },
+  {
+    "id": "hyper",
+    "name": "الأزرق الكربوني",
+    "file": "car_hyper.png",
+    "price": 3300,
+    "src": "/downloads/image-370f4cdc.png"
+  },
+  {
+    "id": "armored",
+    "name": "المدرعة الرمادية",
+    "file": "car_armored.png",
+    "price": 4200,
+    "src": "/downloads/image-97a3ff03.png"
+  }
+]
