@@ -418,6 +418,24 @@
         #garage-close { position: sticky; bottom: 0; margin-top: 12px; box-shadow: 0 -14px 22px rgba(15, 23, 42, 0.95); }
         #garage-screen .garage-card { background: #0f172a; }
 
+        .road-pick { display: flex; gap: 7px; align-items: center; justify-content: center; margin-top: 10px; }
+        .road-label { color: #94a3b8; font-weight: 800; font-size: 0.76rem; white-space: nowrap; }
+        .road-btn {
+            flex: 1 1 0;
+            padding: 9px 6px;
+            border-radius: 13px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(30, 41, 59, 0.75);
+            color: #cbd5e1;
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 0.78rem;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .road-btn.active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
+        .road-btn:active { transform: translateY(2px); }
+
         .up-row {
             display: flex;
             align-items: center;
@@ -521,6 +539,11 @@
             <div class="garage-coins">🪙 <strong id="start-coins">0</strong> عملة <small>· مستوى السيارة</small> <strong id="start-level">0</strong></div>
             <button id="start-btn" class="btn-primary">ابدأ المطاردة الآن</button>
             <button id="garage-btn" class="btn-secondary">🛠️ الجراج والتطويرات</button>
+            <div class="road-pick" id="road-pick">
+                <span class="road-label">الطريق</span>
+                <button class="road-btn" data-road="night">🌃 مدينة ليل</button>
+                <button class="road-btn" data-road="day">☀️ طريق نهاري</button>
+            </div>
         </div>
     </div>
 
@@ -749,6 +772,65 @@ class SoundManager {
     }
 }
 
+// ===== الطرق (الخلفيات) =====
+const ROADS = [
+    { id: 'night', name: 'مدينة ليل', file: 'road_night.jpg', imgW: 768, imgH: 1376, roadX0: 198, roadX1: 574, lanes: 4 },
+    { id: 'day', name: 'طريق نهاري', file: 'road_day.jpg', imgW: 768, imgH: 1376, roadX0: 198, roadX1: 574, lanes: 4 }
+];
+const ROAD_IMG = {};
+for (const rd of ROADS) { const rim = new Image(); rim.src = rd.file; ROAD_IMG[rd.id] = rim; }
+let bgOffset = 0;
+let roadImgScale = 1;
+let roadImgX = 0;
+function currentRoad() { return ROADS.find(r => r.id === save.road) || ROADS[0]; }
+
+function renderRoadPick() {
+    const wrap = document.getElementById('road-pick');
+    if (!wrap) return;
+    const btns = wrap.querySelectorAll('.road-btn');
+    for (let i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-road') === save.road);
+    }
+}
+
+function applyRoad(id, redraw) {
+    const rd = ROADS.find(r => r.id === id) || ROADS[0];
+    save.road = rd.id;
+    LANE_COUNT = rd.lanes;
+    renderRoadPick();
+    if (redraw !== false) {
+        try { updateViewportDimensions(); } catch (e) {}
+        if (typeof setupDemoScene === 'function' && gameState === 'START') setupDemoScene();
+    }
+    persist();
+}
+
+function drawRoadTiles() {
+    const rd = currentRoad();
+    const img = ROAD_IMG[rd.id];
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    const drawW = img.naturalWidth * roadImgScale;
+    const tileH = img.naturalHeight * roadImgScale;
+    const period = tileH * 2;
+    const off = ((bgOffset % period) + period) % period;
+    let k = -1;
+    while (k * tileH - off < viewHeight) {
+        const y = k * tileH - off;
+        const flip = (((k % 2) + 2) % 2) === 1;
+        if (flip) {
+            ctx.save();
+            ctx.translate(roadImgX, y + tileH);
+            ctx.scale(1, -1);
+            ctx.drawImage(img, 0, 0, drawW, tileH);
+            ctx.restore();
+        } else {
+            ctx.drawImage(img, roadImgX, y, drawW, tileH);
+        }
+        k++;
+    }
+    return true;
+}
+
 const sound = new SoundManager();
 
 // ===== الحفظ والعملات والتطويرات =====
@@ -760,7 +842,7 @@ const UPGRADES = [
     { id: 'magnet',   name: 'مغناطيس العملات',  desc: 'يجذب العملات من مسافة أكبر',      costs: [35, 80, 160, 300],      max: 4 },
     { id: 'value',    name: 'قيمة العملة',      desc: '+1 عملة لكل عملة تلتقطها',       costs: [50, 120, 250, 480],     max: 4 }
 ];
-let save = { coins: 0, up: { speed: 0, handling: 0, nitro: 0, magnet: 0, value: 0 }, cars: ['black'], car: 'black' };
+let save = { coins: 0, up: { speed: 0, handling: 0, nitro: 0, magnet: 0, value: 0 }, cars: ['black'], car: 'black', road: 'night' };
 let runCoins = 0;
 
 function loadSave() {
@@ -781,6 +863,7 @@ function loadSave() {
             save.cars = owned;
         }
         if (o && typeof o.car === 'string' && save.cars.indexOf(o.car) >= 0) save.car = o.car;
+        if (o && typeof o.road === 'string' && ROADS.some(r => r.id === o.road)) save.road = o.road;
     } catch (e) {}
 }
 function persist() {
@@ -892,11 +975,16 @@ function updateCoinsHUD() {
 }
 
 loadSave();
+setTimeout(function () { applyRoad(save.road, true); }, 0);
+document.addEventListener('click', function (ev) {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.road-btn') : null;
+    if (b) applyRoad(b.getAttribute('data-road'), true);
+});
 
 // --- أبعاد الشاشة والطريق (مضمونة عدم الانهيار إلى 0x0) ---
 let viewWidth = window.innerWidth || 400;
 let viewHeight = window.innerHeight || 700;
-const LANE_COUNT = 4;
+let LANE_COUNT = 4;
 let roadLeft = 0;
 let roadWidth = 340;
 let laneWidth = 85;
@@ -912,9 +1000,15 @@ function updateViewportDimensions() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // جعل عرض الطريق متناسقاً في منتصف الشاشة سواء على الهاتف أو الحاسوب
-    const maxRoadWidth = Math.min(viewWidth - 36, 460);
-    roadWidth = Math.max(240, maxRoadWidth);
+    // أبعاد الطريق مأخوذة من رسم الخلفية نفسه عشان خطوط الحارات تنطبق على العربيات
+    const rd = currentRoad();
+    const painted = rd.roadX1 - rd.roadX0;
+    let rscale = viewWidth / rd.imgW;
+    if (painted * rscale > 460) rscale = 460 / painted;   // على الشاشات العريضة منكبّرش الرسم مش الطريق
+    roadImgScale = rscale;
+    roadWidth = painted * rscale;
     roadLeft = (viewWidth - roadWidth) / 2;
+    roadImgX = roadLeft - rd.roadX0 * rscale;
     laneWidth = roadWidth / LANE_COUNT;
 
     // ضبط أبعاد وموقع سيارة اللاعب بأمان
@@ -1265,6 +1359,7 @@ function update() {
     // حركة استعراضية حية خلف شاشة البداية ليرى اللاعب الرسومات فوراً
     if (gameState === 'START') {
         roadOffset = (roadOffset + 4.5) % 60;
+        bgOffset += 4.5;
         player.x = roadLeft + roadWidth / 2 - player.width / 2 + Math.sin(Date.now() * 0.002) * (roadWidth * 0.22);
         player.tilt = Math.cos(Date.now() * 0.002) * 0.08;
         for (let cop of policeCars) {
@@ -1297,6 +1392,7 @@ function update() {
     currentSpeed += (targetSpeed - currentSpeed) * 0.1;
 
     roadOffset = (roadOffset + currentSpeed) % 60;
+    bgOffset = (bgOffset + currentSpeed) % 100000;
     score += currentSpeed * 0.045;
 
     // حركة اللاعب الأفقية
@@ -1524,6 +1620,9 @@ function drawRoad() {
     ctx.fillStyle = '#0b1120';
     ctx.fillRect(0, 0, viewWidth, viewHeight);
 
+    // خلفية الطريق المرسومة (مدينة ليل / طريق نهاري) متكررة رأسياً ومتحركة مع السرعة
+    if (drawRoadTiles()) return;
+
     // أكتاف الطريق الجانبية
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(roadLeft - 14, 0, roadWidth + 28, viewHeight);
@@ -1572,7 +1671,7 @@ function roundRect(ctx, x, y, width, height, radius) {
 }
 
 function drawCar(x, y, width, height, color, options = {}) {
-    const { isPlayer = false, isPolice = false, isTaxi = false, tilt = 0, sirenTimer = 0, tier = 1 } = options;
+    const { isPlayer = false, isPolice = false, isTaxi = false, tilt = 0, sirenTimer = 0, tier = 1, type = '' } = options;
 
     ctx.save();
     ctx.translate(x + width / 2, y + height / 2);
@@ -1611,12 +1710,17 @@ function drawCar(x, y, width, height, color, options = {}) {
     }
 
     if (isPlayer && spriteReady(playerImg())) {
-        drawSpriteCar(playerImg(), width, height, false);
+        drawSpriteCar(playerImg(), width, height, false, true);
         ctx.restore();
         return;
     }
     if (isPolice && spriteReady(policeImg(tier))) {
         drawSpriteCar(policeImg(tier), width, height, true);
+        ctx.restore();
+        return;
+    }
+    if (!isPlayer && spriteReady(trafficImg(type))) {
+        drawSpriteCar(trafficImg(type), width, height, false, false);
         ctx.restore();
         return;
     }
@@ -1877,7 +1981,8 @@ function draw() {
 
     for (let enemy of enemies) {
         drawCar(enemy.x, enemy.y, enemy.width, enemy.height, enemy.color, {
-            isTaxi: enemy.type === 'taxi'
+            isTaxi: enemy.type === 'taxi',
+            type: enemy.type
         });
     }
 
@@ -2085,6 +2190,21 @@ const SPR = {};
 for (const pc of POLICE) { const im = new Image(); im.src = pc.src; SPR['p' + pc.tier] = im; }
 function policeSpec(t) { return POLICE[Math.min(POLICE.length, Math.max(1, t || 1)) - 1]; }
 function policeImg(t) { return SPR['p' + policeSpec(t).tier]; }
+
+// ===== عربيات المرور العادية =====
+const TRAFFIC = [
+    { type: 'taxi', file: 'traffic_yellow.png' },
+    { type: 'sedan', file: 'traffic_grey.png' },
+    { type: 'sedan2', file: 'traffic_white.png' },
+    { type: 'suv', file: 'traffic_white.png' },
+    { type: 'truck', file: 'traffic_purple.png' },
+    { type: 'truck2', file: 'traffic_grey.png' },
+    { type: 'van', file: 'traffic_white.png' },
+    { type: 'sport', file: 'traffic_yellow.png' }
+];
+const TRAFFIC_IMG = {};
+for (const tv of TRAFFIC) { const tim = new Image(); tim.src = tv.file; TRAFFIC_IMG[tv.type] = tim; }
+function trafficImg(t) { return TRAFFIC_IMG[t] || TRAFFIC_IMG.sedan; }
 function pickPoliceTier() {
     const pool = POLICE_POOLS[Math.min(POLICE_POOLS.length, Math.max(1, wantedLevel)) - 1] || [1];
     return pool[Math.floor(Math.random() * pool.length)];
@@ -2092,11 +2212,11 @@ function pickPoliceTier() {
 
 function spriteReady(img) { return !!img && img.complete && img.naturalWidth > 0; }
 
-function drawSpriteCar(img, w, h, isPolice) {
+function drawSpriteCar(img, w, h, isPolice, glow) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const dh = h * 1.05;
     const dw = dh * (iw / ih);
-    if (!isPolice) {
+    if (!isPolice && glow) {
         // هالة خفيفة تحت سيارة اللاعب عشان تبان على الطريق الليلي
         const gr = Math.max(dw, dh) * 0.66;
         const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, gr);
