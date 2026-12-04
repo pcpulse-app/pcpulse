@@ -135,8 +135,5 @@ sub("""    if (paused) {
     try { music.setPaused(paused); } catch (e) {}
     syncPauseUI();""", 'pause holds music')
 
-# السارينة أعلى شوية عشان تسمع فوق الموسيقى
-sub("this.sirenGain.gain.setValueAtTime(0.04, this.ctx.currentTime);",
-    "this.sirenGain.gain.setValueAtTime(0.07, this.ctx.currentTime);", 'siren over music')
 
 assert "music1.mp3" in html and "music.syncMute" in html and "music.setPaused" in html
