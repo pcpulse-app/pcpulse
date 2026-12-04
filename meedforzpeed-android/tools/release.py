@@ -2,14 +2,30 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.7'
-NAME = 'Meed for Zpeed v1.0.7'
+TAG = 'meedforzpeed-android-v1.0.8'
+NAME = 'Meed for Zpeed v1.0.8'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.7.apk')
-ASSET = 'MeedForZpeed-1.0.7.apk'
-BODY = """Meed for Zpeed 1.0.7
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.8.apk')
+ASSET = 'MeedForZpeed-1.0.8.apk'
+BODY = """Meed for Zpeed 1.0.8
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
+
+New in 1.0.8
+- New start screen, built from the new design: his logo on a see-through red panel with the
+  road showing through it, the description, and his own three buttons (start, garage, road)
+  used as real buttons, unstretched and readable. Pick the road from two thumbnails: the
+  chosen one bright, the other faded.
+- About twice as many coins on the road: 74.7 coins a minute instead of 37, and 93 pickups a
+  minute instead of 48. They still spread across all four lanes and never repeat the same
+  lane twice in a row. Coin value per pickup and the nitro rate are unchanged.
+- The car sits in the middle of the screen instead of low down, so his thumb does not cover
+  it while steering. It is anchored at 50% of the play area height; everything spawns above
+  it and the counters sit well clear of it.
+- Pause button in the game, next to the sound button. Tap it and the whole run freezes: road,
+  traffic, police, timers and score. Tap again and it carries on from exactly the same state.
+  The button turns amber with a play sign while paused, and steering does not work while
+  paused, not even a finger that was already on the screen.
 
 Fixed in 1.0.7
 - A parked van that was painted into the night road art, standing on the right pavement,
