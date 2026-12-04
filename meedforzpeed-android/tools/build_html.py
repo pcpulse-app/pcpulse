@@ -678,6 +678,9 @@ exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_pause.py'), encoding
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_music.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_siren.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_engine.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_missions.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_end.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_cars.py'), encoding='utf-8').read())
 
 import json
 CARS = json.load(io.open(os.path.expanduser('~/build/mchase/cars.json'), encoding='utf-8'))
@@ -687,7 +690,7 @@ for c in CARS:
     if not os.path.exists(os.path.expanduser('~/build/mchase/assets/' + c['file'])):
         print('MISSING SPRITE:', c['file']); sys.exit(1)
 cars_js = '[\n' + ''.join(
-    "    { id: '%s', name: '%s', src: '%s', price: %d },\n" % (c['id'], c['name'], c['file'], c['price'])
+    "    { id: '%s', name: '%s', src: '%s', price: %d, spd: %s, grip: %s },\n" % (c['id'], c['name'], c['file'], c['price'], c.get('spd', 1), c.get('grip', 1))
     for c in CARS) + ']'
 cars_js = cars_js.replace("},\n]", "}\n]")
 assert html.count('__CARS__') == 1
