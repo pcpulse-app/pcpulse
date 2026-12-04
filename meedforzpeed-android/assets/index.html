@@ -96,20 +96,12 @@
             text-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
         }
 
-        /* شريط الأدوات الفرعي (تنبيه الشرطة + الصوت + النيترو) */
-        #sub-hud {
-            position: fixed;
-            top: 68px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100%;
-            max-width: 540px;
-            z-index: 10;
+        /* زر الصوت جوه صف العدادات */
+        #hud-mute {
+            flex: 0 0 auto;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            padding: 0 14px;
-            pointer-events: none;
+            pointer-events: auto;
         }
 
         #mute-btn {
@@ -127,24 +119,6 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
 
-        #chase-alert {
-            background: rgba(15, 23, 42, 0.9);
-            border: 2px solid #ef4444;
-            color: #fca5a5;
-            padding: 5px 14px;
-            border-radius: 20px;
-            font-size: 0.82rem;
-            font-weight: 800;
-            display: none;
-            align-items: center;
-            gap: 6px;
-            animation: sirenFlash 0.5s infinite alternate;
-        }
-
-        @keyframes sirenFlash {
-            0% { border-color: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.6); color: #fca5a5; }
-            100% { border-color: #3b82f6; box-shadow: 0 0 12px rgba(59, 130, 246, 0.6); color: #93c5fd; }
-        }
 
         /* شاشات البداية والنهاية (شفافة جزئياً لتظهر اللعبة خلفها بوضوح) */
         .overlay-screen {
@@ -495,12 +469,8 @@
             <span class="stat-label">العملات</span>
             <span class="stat-value" id="coins-val">0</span>
         </div>
-    </div>
-
-    <!-- شريط تنبيه الشرطة وزر الصوت -->
-    <div id="sub-hud">
-        <div id="chase-alert">🚨 دورية شرطة تطاردك!</div>
-        <button id="mute-btn" title="تبديل الصوت" aria-label="تبديل الصوت">
+        <div id="hud-mute">
+<button id="mute-btn" title="تبديل الصوت" aria-label="تبديل الصوت">
             <svg id="sound-on-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -511,7 +481,9 @@
                 <line x1="17" y1="9" x2="23" y2="15"></line>
             </svg>
         </button>
+        </div>
     </div>
+
 
     <!-- شاشة البداية -->
     <div id="start-screen" class="overlay-screen">
@@ -641,7 +613,6 @@ const scoreEl = document.getElementById('score-val');
 const wantedEl = document.getElementById('wanted-val');
 const highScoreEl = document.getElementById('highscore-val');
 const speedEl = document.getElementById('speed-val');
-const chaseAlertEl = document.getElementById('chase-alert');
 const startScreen = document.getElementById('start-screen');
 const gameOverScreen = document.getElementById('gameover-screen');
 const gameOverReasonEl = document.getElementById('gameover-reason');
@@ -1195,7 +1166,6 @@ function triggerGameOver(reason) {
     sound.playCrash();
     try { if (window.Android && Android.vibrate) Android.vibrate(120); } catch (e) {}
     screenShake = 18;
-    chaseAlertEl.style.display = 'none';
     gameOverReasonEl.textContent = reason;
 
     createExplosion(player.x + player.width / 2, player.y + player.height / 2, '#ef4444', 32);
@@ -1429,7 +1399,6 @@ function update() {
 
     const activeChase = policeCars.length > 0;
     sound.updateSiren(activeChase);
-    chaseAlertEl.style.display = activeChase ? 'flex' : 'none';
 
     // توليد السيارات المدنية بكثافة عالية ومتزايدة مع التقدم
     const spawnInterval = Math.max(16, Math.floor(32 - score / 160));
