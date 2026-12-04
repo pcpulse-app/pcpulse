@@ -16,7 +16,7 @@ New in 1.0.12
   the moment it is done. They are drawn from: collect a set number of coins in one run, wreck
   a set number of police cars in one run, reach a set score in one run, survive a set time in
   one run, drive a set distance today, or collect a set number of coins today. Rewards run
-  from 40 to 70 coins, harder targets pay more.
+  from 40 to 90 coins, harder targets pay more.
 - Mission progress shows in a thin line at the bottom of the screen while driving, and in
   full behind a new "مهام اليوم" button on the start screen, with a bar and the exact count on
   each one. A finished mission is marked and paid on the spot, with a short toast and the coin
