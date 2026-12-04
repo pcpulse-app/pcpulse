@@ -2,26 +2,28 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.4'
-NAME = 'Meed for Zpeed v1.0.4'
+TAG = 'meedforzpeed-android-v1.0.6'
+NAME = 'Meed for Zpeed v1.0.6'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.4.apk')
-ASSET = 'MeedForZpeed-1.0.4.apk'
-BODY = """Meed for Zpeed 1.0.4
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.6.apk')
+ASSET = 'MeedForZpeed-1.0.6.apk'
+BODY = """Meed for Zpeed 1.0.6
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
 
-- Every car now stays inside the road. The player, the civilian traffic and the police
-  are all clamped between the painted lane edges, both when they spawn and on every
-  frame of movement, so nothing can end up on the sidewalk, the grass or the scenery.
-  Two police cars pushing each other apart used to be able to drift off the road one
-  nudge at a time; that is fixed too.
-- The speed counter is rebuilt: the "السرعة" label, the number and the "كم/س" unit each
-  have their own room and never overlap, and the box is a little wider than the others.
-  The number is live and climbs while you drive.
-- The red "a police patrol is chasing you" alert stays removed (from 1.0.3). The
-  five-star wanted box, the siren and the police cars are unchanged.
-- The sound button sits in the top row of counters.
+- The arrow buttons are gone. You drive with your finger: touch anywhere on the road and
+  drag, and the car follows your finger sideways one to one, so it sits under your thumb.
+  Slide your finger up to speed up, down to brake, lift to coast.
+- The road now scrolls the right way: the ground moves behind the car the way it does when
+  you drive forward, instead of reading as driving backwards.
+- Fewer civilian cars: about two on the road at a time instead of five, capped at five, so
+  there is room to dodge. Still random and still builds up with the score.
+- Every car stays inside the road: player, traffic and police are clamped to the painted
+  lanes on spawn and on every frame of movement.
+- The speed counter has the label on its own line and a live number with the unit beside
+  it; the five wanted stars sit inside their box.
+- The red "a police patrol is chasing you" alert is gone (since 1.0.3). The wanted box,
+  the siren and the police cars are unchanged.
 - His road art is the road: a night city street, tiled and scrolling under the traffic,
   with a daytime highway as a second road you can pick on the start screen.
 - Civilian traffic uses his four road cars (yellow, grey, white, purple).
