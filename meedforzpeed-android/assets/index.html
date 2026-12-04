@@ -88,7 +88,47 @@
 
         #score-val { color: #38bdf8; }
         #highscore-val { color: #fbbf24; }
-        #speed-val { color: #4ade80; }
+        #speed-val {
+            color: #4ade80;
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 3px;
+            white-space: nowrap;
+        }
+
+        #speed-num {
+            font-size: 1.02rem;
+            font-weight: 900;
+            line-height: 1.15;
+        }
+
+        .stat-unit {
+            font-size: 0.56rem;
+            font-weight: 700;
+            color: #86efac;
+            opacity: 0.85;
+            white-space: nowrap;
+        }
+
+        /* خانة السرعة أعرض شوية عشان الرقم والوحدة يقعدوا في سطر واحد */
+        .stat-box-speed { flex: 1.5; }
+
+        .stat-box { min-width: 0; }
+
+        /* النجوم الخمسة تفضل جوه خانتها */
+        #wanted-val { font-size: 0.92rem; letter-spacing: -0.2px; }
+        .stat-box-wanted { flex: 1.12; }
+
+        /* على شاشات الموبايل الضيقة نصغّر الخط شوية عشان كل حاجة تفضل جوه خانتها */
+        @media (max-width: 430px) {
+            #hud { gap: 4px; padding: 10px 10px; }
+            .stat-label { font-size: 0.6rem; }
+            .stat-value { font-size: 0.9rem; }
+            #speed-num { font-size: 0.94rem; }
+            .stat-unit { font-size: 0.52rem; }
+            #wanted-val { font-size: 0.78rem; letter-spacing: -0.4px; }
+        }
         #wanted-val {
             color: #f87171;
             font-size: 0.92rem;
@@ -453,13 +493,13 @@
             <span class="stat-label">النقاط</span>
             <span class="stat-value" id="score-val">0</span>
         </div>
-        <div class="stat-box">
+        <div class="stat-box stat-box-wanted">
             <span class="stat-label">المطاردة</span>
             <span class="stat-value" id="wanted-val">★☆☆☆☆</span>
         </div>
-        <div class="stat-box">
+        <div class="stat-box stat-box-speed">
             <span class="stat-label">السرعة</span>
-            <span class="stat-value" id="speed-val">90 كم/س</span>
+            <span class="stat-value" id="speed-val"><span id="speed-num">90</span><span class="stat-unit">كم/س</span></span>
         </div>
         <div class="stat-box">
             <span class="stat-label">أعلى نتيجة</span>
@@ -613,6 +653,7 @@ const scoreEl = document.getElementById('score-val');
 const wantedEl = document.getElementById('wanted-val');
 const highScoreEl = document.getElementById('highscore-val');
 const speedEl = document.getElementById('speed-val');
+const speedNumEl = document.getElementById('speed-num');
 const startScreen = document.getElementById('start-screen');
 const gameOverScreen = document.getElementById('gameover-screen');
 const gameOverReasonEl = document.getElementById('gameover-reason');
@@ -1199,6 +1240,22 @@ function triggerGameOver(reason) {
     }, 650);
 }
 
+// ===== حدود الطريق: كل عربية تفضل جوه الأسفلت بين الرصيفين =====
+// الرصيف والجراس والمناظر بره الطريق ديكور بس، مفيش عربية تدخلها.
+const ROAD_PAD = 4;
+function clampCarToRoad(car) {
+    const min = roadLeft + ROAD_PAD;
+    const max = roadLeft + roadWidth - car.width - ROAD_PAD;
+    if (max <= min) {
+        car.x = roadLeft + (roadWidth - car.width) / 2;
+        if (car.vx) car.vx = 0;
+        return car;
+    }
+    if (car.x < min) { car.x = min; if (car.vx) car.vx = 0; }
+    else if (car.x > max) { car.x = max; if (car.vx) car.vx = 0; }
+    return car;
+}
+
 // --- توليد دورية شرطة ---
 function spawnPoliceCar() {
     const tier = pickPoliceTier();
@@ -1210,8 +1267,8 @@ function spawnPoliceCar() {
     if (policeCars.length > 0) {
         const existing = policeCars[0];
         spawnX = existing.x > roadLeft + roadWidth / 2
-            ? roadLeft + laneWidth * 0.5
-            : roadLeft + roadWidth - laneWidth * 0.5 - w;
+            ? roadLeft + (laneWidth - w) / 2
+            : roadLeft + roadWidth - laneWidth + (laneWidth - w) / 2;
     }
 
     policeCars.push({
@@ -1228,6 +1285,7 @@ function spawnPoliceCar() {
         hp: spec.hp,
         speed: spec.speed
     });
+    clampCarToRoad(policeCars[policeCars.length - 1]);
 }
 
 // --- توليد السيارات المدنية بكثافة عالية مع ترك ممر آمن للمراوغة ---
@@ -1266,6 +1324,7 @@ function spawnEnemy() {
         type: template.type,
         speedFactor: template.speedFactor
     });
+    clampCarToRoad(enemies[enemies.length - 1]);
 }
 
 // --- توليد العملات الذهبية والنيترو ---
@@ -1332,9 +1391,11 @@ function update() {
         bgOffset += 4.5;
         player.x = roadLeft + roadWidth / 2 - player.width / 2 + Math.sin(Date.now() * 0.002) * (roadWidth * 0.22);
         player.tilt = Math.cos(Date.now() * 0.002) * 0.08;
+        clampCarToRoad(player);
         for (let cop of policeCars) {
             cop.sirenTimer += 0.22;
             cop.x += (player.x - cop.x) * 0.08;
+            clampCarToRoad(cop);
             cop.y = player.y + player.height + 30;
             cop.tilt = (player.x - cop.x) * 0.006;
         }
@@ -1381,10 +1442,7 @@ function update() {
     player.y += (targetY - player.y) * 0.1;
 
     // حدود الطريق
-    const minX = roadLeft + 4;
-    const maxX = roadLeft + roadWidth - player.width - 4;
-    if (player.x < minX) { player.x = minX; player.vx = 0; }
-    if (player.x > maxX) { player.x = maxX; player.vx = 0; }
+    clampCarToRoad(player);
 
     // مستوى المطاردة (1 إلى 5 نجوم)
     wantedLevel = Math.min(5, 1 + Math.floor((score + copsDestroyed * 120) / 280));
@@ -1427,8 +1485,7 @@ function update() {
         cop.x += cop.vx;
         cop.tilt = cop.vx * 0.035;
 
-        if (cop.x < minX) { cop.x = minX; cop.vx = 0; }
-        if (cop.x > maxX) { cop.x = maxX; cop.vx = 0; }
+        clampCarToRoad(cop);
 
         // الحفاظ على مسافة مطاردة عادلة خلف اللاعب مع تراجع واضح عند استخدام النيترو أو التسريع
         let desiredY = player.y + player.height + 44 - (wantedLevel * 2);
@@ -1461,6 +1518,8 @@ function update() {
                 cop.x += (cop.x < otherCop.x ? -3 : 3);
             }
         }
+
+        clampCarToRoad(cop);
 
         // اصطدام الشرطة بالسيارات المدنية -> انفجار ومكافأة للاعب!
         let copCrashed = false;
@@ -1578,8 +1637,8 @@ function update() {
 function updateHUD() {
     scoreEl.textContent = Math.floor(score);
     updateCoinsHUD();
-    const kmh = Math.round(currentSpeed * 16);
-    speedEl.textContent = `${kmh} كم/س`;
+    const kmh = Math.max(0, Math.round(currentSpeed * 16));
+    if (speedNumEl) speedNumEl.textContent = kmh;
     wantedEl.textContent = '★'.repeat(wantedLevel) + '☆'.repeat(5 - wantedLevel);
 }
 
