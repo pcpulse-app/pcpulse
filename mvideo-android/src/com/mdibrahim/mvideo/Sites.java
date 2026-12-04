@@ -224,29 +224,116 @@ class Sites {
 
     // ---------------- Facebook ----------------
 
-    static final Pattern FB_ID = Pattern.compile("(?:videos/(?:[^/]+/)?|/video\\.php\\?v=|/videos/|/watch/\\?v=)(\\d{6,})");
+    static final Pattern FB_ID =
+            Pattern.compile("(?:videos/(?:[^/]+/)?|/video\\.php\\?v=|/watch/\\?v=|/reel/)(\\d{6,})");
 
+    /**
+     * Facebook hands out several different pages for the same video: share links (/share/r/, /share/v/)
+     * redirect to the real page, canonical /videos/ links carry "video_id", and the embed endpoints
+     * carry hd_src/sd_src for anything public. Reels and private videos answer with a login wall or
+     * "Video Unavailable" instead, which is a different thing from "no video here" and is reported as
+     * such.
+     */
     static Media facebook(String url) throws Exception {
-        String id = null;
-        Matcher mt = FB_ID.matcher(url);
-        if (mt.find()) id = mt.group(1);
-        if (id == null) {
-            Net.Reply r = Net.get(url, headers());
-            Matcher m2 = Pattern.compile("\"video_id\":\"(\\d+)\"").matcher(r.body);
-            if (m2.find()) id = m2.group(1);
-            if (id == null) throw new Exception("Could not find a video in that Facebook link.");
-        }
-        String html = Net.get("https://www.facebook.com/video/embed?video_id=" + id, Net.UA_DESKTOP);
-        String hd = grab(html, "hd_src");
-        String sd = grab(html, "sd_src");
-        if (hd == null && sd == null) throw new Exception("Facebook did not return the video. It may be private or need a login.");
         Media m = new Media();
         m.site = "Facebook";
-        String t = grab(html, "title");
-        m.title = t != null && !t.isEmpty() ? t : "Facebook video";
-        if (hd != null) m.add("HD", "MP4", hd, null, 0);
-        if (sd != null) m.add("SD", "MP4", sd, null, 0);
+
+        // 1. follow the link. Share links redirect to the page that actually holds the video.
+        Net.Reply page = null;
+        String finalUrl = url;
+        String problem = "";
+        try {
+            page = Net.get(url, headers());
+            finalUrl = page.finalUrl == null || page.finalUrl.isEmpty() ? url : page.finalUrl;
+        } catch (Exception e) {
+            problem = "Facebook refused the page (" + e.getMessage() + ").";
+        }
+        if (page != null) {
+            fillFacebook(m, page.body);
+            if (m.options.isEmpty()) problem = facebookProblem(page.body);
+        }
+
+        // 2. the embed plugin resolves a canonical link on its own
+        if (m.options.isEmpty()) {
+            try {
+                fillFacebook(m, Net.get("https://www.facebook.com/plugins/video.php?href="
+                        + java.net.URLEncoder.encode(finalUrl, "UTF-8"), headers()).body);
+            } catch (Exception ignored) {}
+        }
+
+        // 3. and the plain embed endpoint takes a numeric id
+        String id = null;
+        Matcher mt = FB_ID.matcher(finalUrl);
+        if (mt.find()) id = mt.group(1);
+        if (id == null && page != null) {
+            Matcher m2 = Pattern.compile("\"video_id\":\"(\\d+)\"").matcher(page.body);
+            if (m2.find()) id = m2.group(1);
+        }
+        if (m.options.isEmpty() && id != null) {
+            try {
+                fillFacebook(m, Net.get("https://www.facebook.com/video/embed?video_id=" + id, headers()).body);
+            } catch (Exception ignored) {}
+        }
+
+        if (m.options.isEmpty()) {
+            if (problem.isEmpty())
+                problem = "Facebook did not return a video for this link. If it plays inside Facebook, "
+                        + "it is one Facebook only shows to people signed in.";
+            throw new Exception(problem);
+        }
+        if (m.title.isEmpty()) m.title = "Facebook video";
         return m;
+    }
+
+    /** Pulls whatever media addresses a Facebook page carries into the option list. */
+    static void fillFacebook(Media m, String html) {
+        if (html == null || html.isEmpty()) return;
+        if (m.title.isEmpty()) {
+            String t = grab(html, "title");
+            if (t == null) t = metaContent(html, "og:title");
+            if (t != null && !t.isEmpty() && !"Facebook".equals(t)) m.title = t;
+        }
+        String hd = first(html, "hd_src", "playable_url_quality_hd", "browser_native_hd_url");
+        String sd = first(html, "sd_src", "playable_url", "browser_native_sd_url");
+        if (hd == null) hd = metaContent(html, "og:video");
+        if (sd == null) sd = metaContent(html, "og:video:url");
+        if (hd != null && !hd.equals(sd)) m.add("HD", "MP4", hd, null, 0);
+        if (sd != null) m.add("SD", "MP4", sd, null, 0);
+        // two videos in one post (a carousel) come as a list
+        Matcher list = Pattern.compile("\"playable_url\":\"([^\"]+)\"").matcher(html);
+        while (list.find()) {
+            String u = Net.unescape(list.group(1));
+            boolean seen = false;
+            for (Media.Option o : m.options) if (u.equals(o.videoUrl)) seen = true;
+            if (!seen) m.add("Video " + (m.options.size() + 1), "MP4", u, null, 0);
+        }
+    }
+
+    static String first(String html, String... keys) {
+        for (String k : keys) {
+            String v = grab(html, k);
+            if (v != null && !v.isEmpty()) return v;
+        }
+        return null;
+    }
+
+    static String metaContent(String html, String property) {
+        Matcher m = Pattern.compile("<meta[^>]+(?:property|name)=\"" + Pattern.quote(property)
+                + "\"[^>]+content=\"([^\"]+)\"", Pattern.CASE_INSENSITIVE).matcher(html);
+        return m.find() ? Net.unescape(m.group(1)) : null;
+    }
+
+    /** Turns the page Facebook actually sent into something a person can act on. */
+    static String facebookProblem(String html) {
+        String lower = html == null ? "" : html.toLowerCase(java.util.Locale.US);
+        if (lower.contains("video unavailable"))
+            return "Facebook says this video is unavailable or private, or it needs a login.";
+        if (lower.contains("checkpoint") || lower.contains("/login/") || lower.contains("login_form")
+                || lower.contains("you must log in"))
+            return "Facebook only shows this video to people signed in, so M Tube cannot fetch it.";
+        if (lower.contains("unsupported browser") || lower.contains("consent"))
+            return "Facebook asked for a login or a consent step before it would show this video.";
+        return "Facebook did not return a video for this link.";
     }
 
     static String grab(String html, String key) {

@@ -94,6 +94,24 @@ video_info.duration_millis so X sizes are estimated.
 Link forms verified with the app's own code: x.com, twitter.com, mobile.twitter.com, a bare
 x.com/... without a scheme, and the ?a=...&s=19 and ?s=20&t=... tracking strings.
 
+## Facebook links (1.0.6)
+Facebook serves a different page per link form, and 1.0.5 only understood one of them. Sites.facebook()
+now follows the link first (share links redirect to the real page, and Net.get keeps the final URL),
+then reads whatever media addresses the page carries (hd_src / sd_src / playable_url /
+playable_url_quality_hd / browser_native_hd_url / browser_native_sd_url / og:video), then falls back
+to plugins/video.php?href=<final url> and then to video/embed?video_id=<id>. The id is taken from the
+final URL (/videos/..., /reel/<id>, /watch/?v=, /video.php?v=) or from "video_id" in the page.
+
+Verified live from the build machine: canonical /videos/<name>/<id>/, /watch/?v=<id> and
+/reel/<id> all resolve to HD+SD and the HD file downloads (6,259,523 bytes, real mp4). NOT verified:
+/share/r/<code> and fb.watch codes, because from 21:20 Facebook answered HTTP 400 to every
+facebook.com HTML page from this machine (it had answered fine at 19:26), and fb.watch redirects to a
+login loop here. The share form is expected to work on a phone because the redirect lands on
+/reel/<id>/ which the embed route handles.
+
+Messages now separate the cases: a login wall or checkpoint, "Video Unavailable", and a plain page
+with no media each get their own sentence instead of "could not find a video".
+
 ## Not verified
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code
