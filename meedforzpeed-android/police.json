@@ -1,0 +1,66 @@
+{
+  "pools": [
+    [
+      1
+    ],
+    [
+      1,
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "vehicles": [
+    {
+      "tier": 1,
+      "file": "police1.png",
+      "hp": 1,
+      "speed": 1.0,
+      "wf": 1.0,
+      "aspect": 0.4476
+    },
+    {
+      "tier": 2,
+      "file": "police2.png",
+      "hp": 1,
+      "speed": 1.04,
+      "wf": 1.02,
+      "aspect": 0.4643
+    },
+    {
+      "tier": 3,
+      "file": "police3.png",
+      "hp": 2,
+      "speed": 1.08,
+      "wf": 1.06,
+      "aspect": 0.4833
+    },
+    {
+      "tier": 4,
+      "file": "police4.png",
+      "hp": 3,
+      "speed": 1.12,
+      "wf": 1.12,
+      "aspect": 0.4595
+    },
+    {
+      "tier": 5,
+      "file": "police5.png",
+      "hp": 4,
+      "speed": 1.16,
+      "wf": 1.16,
+      "aspect": 0.5071
+    }
+  ]
+}
