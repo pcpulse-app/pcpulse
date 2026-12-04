@@ -125,7 +125,7 @@ public class Level {
                 c += w;
             } else if (roll < 50) { // floating platform with reward
                 int w = 3 + rnd.nextInt(3);
-                int r = ground - 2;                 // 2 tiles up: the jump clears 3.6, so this is a comfortable hop
+                int r = ground - 3;                 // 3 tiles up: the jump clears 3.6, and the hero sprite needs the headroom
                 for (int i = 0; i < w; i++) L.set(c + i, r, PLAT);
                 for (int i = 0; i < w; i++) L.items.add(new int[]{0, (c + i) * TILE + 4, r * TILE - 6});
                 c += w;
@@ -139,8 +139,8 @@ public class Level {
                     L.set(c + i, ground - 1, SOLID);
                     L.set(c + i, ground - 2, SOLID);
                 }
-                for (int i = 1; i < w - 1; i++) L.set(c + i, ground - 4, PLAT);
-                L.items.add(new int[]{1, (c + w / 2) * TILE, (ground - 4) * TILE - 5});
+                for (int i = 1; i < w - 1; i++) L.set(c + i, ground - 5, PLAT);
+                L.items.add(new int[]{1, (c + w / 2) * TILE, (ground - 5) * TILE - 5});
                 c += w;
             } else {
                 c += 2 + rnd.nextInt(3);
@@ -385,7 +385,7 @@ public class Level {
         }
         // two perches, one on each side of the hall, for jumping over him
         // 2 tiles up, the same hop every other level uses, so the perch is reachable in one jump
-        for (int i = 0; i < 4; i++) { L.set(9 + i, ground - 2, PLAT); L.set(21 + i, ground - 2, PLAT); }
+        for (int i = 0; i < 4; i++) { L.set(9 + i, ground - 3, PLAT); L.set(21 + i, ground - 3, PLAT); }
         // the temple gate, standing against the far wall on the floor line
         int ex = L.cols - 4;
         for (int r = ground - 4; r < ground; r++) L.set(ex, r, EXIT);
