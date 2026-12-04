@@ -33,7 +33,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.10";
+    static final String VERSION = "1.0.11";
     final Handler ui = new Handler(Looper.getMainLooper());
     Game game;
     GameView view;
@@ -116,8 +116,11 @@ public class MainActivity extends Activity {
             o.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
             Art.setHero(
                     android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_idle.png"), null, o),
-                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_run.png"), null, o),
-                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_attack.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_run0.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_run1.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_run2.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_run3.png"), null, o),
+                    android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_atk.png"), null, o),
                     android.graphics.BitmapFactory.decodeStream(getAssets().open("hero_jump.png"), null, o));
         } catch (Exception ignored) {}
         try {
