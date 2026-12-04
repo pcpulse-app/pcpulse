@@ -38,7 +38,7 @@ for lp in locals_:
     if remote.get(rpath) == blob_sha(content):
         print('same   ', rpath)
         continue
-    body = {'message': 'meed for zpeed 1.0.4: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
+    body = {'message': 'meed for zpeed 1.0.6: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
     if rpath in remote:
         body['sha'] = remote[rpath]
     api('PUT', '/repos/%s/contents/%s' % (REPO, rpath), body)
