@@ -130,6 +130,8 @@ class Net {
         h.put("User-Agent", o.agent == null || o.agent.isEmpty() ? UA_DESKTOP : o.agent);
         if (o.referer != null && !o.referer.isEmpty()) h.put("Referer", o.referer);
         else if (host(url).contains("fbcdn")) h.put("Referer", "https://www.facebook.com/");
+        else if (host(url).contains("googlevideo") || host(url).contains("youtube"))
+            h.put("Referer", "https://www.youtube.com/");
         String ck = cookieHeader(host(url));
         if (!ck.isEmpty()) h.put("Cookie", ck);
         return h;

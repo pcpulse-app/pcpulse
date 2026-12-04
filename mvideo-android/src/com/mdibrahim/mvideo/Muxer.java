@@ -32,7 +32,10 @@ class Muxer {
             mux.start();
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            ByteBuffer buf = ByteBuffer.allocateDirect(4 << 20);
+            int cap = Math.max(maxInput(vf), maxInput(af));
+            if (cap <= 0) cap = 1 << 20;
+            cap = Math.min(cap, 64 << 20);
+            ByteBuffer buf = ByteBuffer.allocateDirect(cap);
             long vTime = vx.getSampleTime();
             long aTime = ax.getSampleTime();
             while (vTime >= 0 || aTime >= 0) {
@@ -58,6 +61,11 @@ class Muxer {
             try { ax.release(); } catch (Exception ignored) {}
             if (mux != null) try { mux.release(); } catch (Exception ignored) {}
         }
+    }
+
+    static int maxInput(MediaFormat f) {
+        try { return f.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE) ? f.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) : 0; }
+        catch (Exception e) { return 0; }
     }
 
     static int pick(MediaExtractor ex, String prefix) {

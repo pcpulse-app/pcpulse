@@ -43,6 +43,18 @@ tag with that prefix instead of using /releases/latest.
   (ttwid, tt_chain_token, tt_csrf_token) and the same User-Agent plus a tiktok.com referer.
   Net keeps one in-memory cookie jar for this, and every option remembers the agent that read it.
 
+## Downloads on real phones (1.0.2)
+A single long GET for a whole video dies on mobile networks: the phone reported "Software caused
+connection abort" for both 360p and 720p while the same URL downloaded fine from a build machine.
+So Fetcher now pulls the file in 1 MB ranged chunks, each its own short request, keeps whatever
+arrived and resumes from the byte count on disk, up to 12 resets. Verified: the chunked download of
+a 3,298,778-byte YouTube video is byte-identical (sha256) to the old single-request download, and a
+download forced to die mid-transfer resumes to the same sha256. Downloads also send
+Accept-Encoding: identity (Android's stack adds gzip on its own and googlevideo URLs carry gir=yes)
+and a youtube.com Referer. If a leg still fails, MainActivity asks the site for a fresh stream URL
+and tries once more, then the error line names the stage, the bytes reached, the last HTTP code and
+the exception class, so a phone report says where it died.
+
 ## Not verified
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code

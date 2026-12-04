@@ -5,6 +5,7 @@ import java.util.List;
 
 /** What a link resolved to: a title, and the qualities you can download. */
 class Media {
+    String link = "";           // the link the user pasted, kept so a failed stream can be re-resolved
     String site = "";
     String title = "";
     String author = "";

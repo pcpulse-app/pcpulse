@@ -32,6 +32,7 @@ import org.schabi.newpipe.extractor.NewPipe;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.LinkedHashMap;
@@ -40,7 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.1";
+    static final String VERSION = "1.0.2";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -309,6 +310,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 final Media m = Sites.resolve(url);
+                m.link = url;
                 ui.post(() -> {
                     busy = false;
                     media = m;
@@ -425,13 +427,11 @@ public class MainActivity extends Activity {
             File tmpOut = new File(dir, base + ".mp4");
             try {
                 ui.post(() -> status("Downloading the video…"));
-                Fetcher.download(tmpV, o.videoUrl, Net.downloadHeaders(o, o.videoUrl),
-                        (d, t) -> ui.post(() -> progress(d, t)), () -> cancelFlag);
+                fetchLeg(tmpV, o, true);
                 File ready = tmpV;
                 if (o.audioUrl != null) {
                     ui.post(() -> { bar.setProgress(0); status("Downloading the sound…"); });
-                    Fetcher.download(tmpA, o.audioUrl, Net.downloadHeaders(o, o.audioUrl),
-                            (d, t) -> ui.post(() -> progress(d, t)), () -> cancelFlag);
+                    fetchLeg(tmpA, o, false);
                     ui.post(() -> { bar.setIndeterminate(true); status("Merging sound and video…"); });
                     Muxer.merge(tmpV, tmpA, tmpOut);
                     ready = tmpOut;
@@ -470,6 +470,48 @@ public class MainActivity extends Activity {
                 tmpOut.delete();
             }
         }, "download").start();
+    }
+
+    /** One stream of a download. A dropped transfer resumes inside Fetcher; if the link itself has
+     *  gone stale, ask the site for a fresh one and try that once before giving up. */
+    void fetchLeg(File dest, Media.Option o, boolean video) throws IOException {
+        String stage = video ? "video track" : "sound track";
+        try {
+            fetchLegOnce(dest, o, video);
+        } catch (Fetcher.Cancelled c) {
+            throw c;
+        } catch (IOException e) {
+            throw new IOException(stage + " - " + e.getMessage(), e);
+        }
+    }
+
+    void fetchLegOnce(File dest, Media.Option o, boolean video) throws IOException {
+        String url = video ? o.videoUrl : o.audioUrl;
+        try {
+            Fetcher.download(dest, url, Net.downloadHeaders(o, url),
+                    (d, t) -> ui.post(() -> progress(d, t)), () -> cancelFlag);
+        } catch (Fetcher.Cancelled c) {
+            throw c;
+        } catch (IOException first) {
+            Media fresh = null;
+            if (media != null && media.link != null && !media.link.isEmpty()) {
+                ui.post(() -> status("Connection dropped. Asking the site again…"));
+                try { fresh = Sites.resolve(media.link); } catch (Exception ignored) {}
+            }
+            Media.Option match = null;
+            for (int i = 0; fresh != null && i < fresh.options.size(); i++) {
+                Media.Option x = fresh.options.get(i);
+                if (x.label.equals(o.label) && (x.audioUrl != null) == (o.audioUrl != null)) match = x;
+            }
+            if (match == null) throw first;
+            if (video) { o.videoUrl = match.videoUrl; } else { o.audioUrl = match.audioUrl; }
+            o.agent = match.agent;
+            o.referer = match.referer;
+            String fresh2 = video ? o.videoUrl : o.audioUrl;
+            ui.post(() -> status("Trying again with a fresh link…"));
+            Fetcher.download(dest, fresh2, Net.downloadHeaders(o, fresh2),
+                    (d, t) -> ui.post(() -> progress(d, t)), () -> cancelFlag);
+        }
     }
 
     @Override
