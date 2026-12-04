@@ -2,22 +2,25 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.2'
-NAME = 'Meed for Zpeed v1.0.2'
+TAG = 'meedforzpeed-android-v1.0.3'
+NAME = 'Meed for Zpeed v1.0.3'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.2.apk')
-ASSET = 'MeedForZpeed-1.0.2.apk'
-BODY = """Meed for Zpeed 1.0.2
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.3.apk')
+ASSET = 'MeedForZpeed-1.0.3.apk'
+BODY = """Meed for Zpeed 1.0.3
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
 
-- His road art is now the road: a night city street with buildings, streetlights and a
+- The red "a police patrol is chasing you" alert is gone from the game. The five-star
+  wanted box, the siren, and the police cars are all unchanged.
+- The sound button moved into the top row of counters, so nothing floats over a number
+  any more.
+- His road art is the road: a night city street with buildings, streetlights and a
   crosswalk, tiled and scrolling under the traffic. A daytime highway is a second road
   you can pick on the start screen; the choice is saved.
 - The painted lanes in the art drive the game's lane positions, so the lane lines sit
   under the cars instead of drifting.
-- Civilian traffic uses his four road cars (yellow, grey, white, purple) instead of the
-  plain coloured rectangles.
+- Civilian traffic uses his four road cars (yellow, grey, white, purple).
 - Garage: ten cars, his artwork. Black sedan free and default; red 350, yellow 550,
   orange 800, blue 1100, green Lamborghini 1500, teal race car 2000, dark red carbon 2600,
   black and blue hypercar 3300, grey armoured car 4200 coins.
