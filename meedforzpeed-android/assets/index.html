@@ -161,8 +161,51 @@
             flex: 0 0 auto;
             display: flex;
             align-items: center;
+            gap: 6px;
             pointer-events: auto;
         }
+
+        #pause-btn {
+            pointer-events: auto;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f8fafc;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.09s ease;
+        }
+
+        #pause-btn:active { transform: scale(0.94); }
+
+        #pause-btn.paused {
+            background: #f59e0b;
+            border-color: #fde68a;
+            color: #1f2937;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (max-width: 400px) {
+            #hud-mute #mute-btn, #hud-mute #pause-btn { width: 36px; height: 36px; }
+            #hud-mute { gap: 5px; }
+        }
+
+        #pause-veil {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            background: rgba(8, 12, 20, 0.38);
+            pointer-events: none;
+            display: none;
+        }
+
+        #pause-veil.on { display: block; }
 
         #mute-btn {
             pointer-events: auto;
@@ -445,6 +488,113 @@
         }
         .up-buy:active { transform: translateY(2px); }
         .up-buy.off { background: #334155; color: #94a3b8; }
+
+        /* ===== شاشة البداية الجديدة: شعاره وأزراره كصور حقيقية ===== */
+        #start-screen.start-v2 {
+            background: rgba(6, 10, 18, 0.32);
+            backdrop-filter: blur(3px);
+            padding: 40px 10px 12px;
+            justify-content: flex-start;
+            gap: 0;
+            overflow-y: auto;
+        }
+
+        #start-screen .start-panel {
+            position: relative;
+            width: 100%;
+            max-width: 380px;
+            margin: auto;
+            padding: 0 12px 14px;
+            border-radius: 28px;
+            background: linear-gradient(180deg,
+                rgba(178, 33, 33, 0.48) 0%,
+                rgba(152, 24, 28, 0.60) 42%,
+                rgba(118, 16, 20, 0.70) 100%);
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #start-screen .start-logo {
+            --lw: min(96%, 344px);
+            width: var(--lw);
+            height: auto;
+            margin-top: calc(var(--lw) * -0.083);
+            display: block;
+            filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+        }
+
+        #start-screen .start-desc {
+            margin: 8px 2px 0;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: rgba(214, 124, 26, 0.55);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+            color: #fff8ee;
+            font-size: clamp(11.5px, 3.3vw, 13.5px);
+            font-weight: 700;
+            line-height: 1.55;
+            text-align: center;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+        }
+
+        #start-screen .garage-coins {
+            margin: 10px 0 0;
+            font-size: clamp(11px, 3.1vw, 13px);
+            color: #ffe0b2;
+        }
+
+        #start-screen .art-btn {
+            display: block;
+            width: 100%;
+            padding: 0;
+            border: 0;
+            background: none;
+            line-height: 0;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.09s ease, filter 0.09s ease;
+        }
+
+        #start-screen .art-btn img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        #start-screen .art-btn:active { transform: translateY(2px) scale(0.985); filter: brightness(0.94); }
+        #start-screen .art-start { margin-top: 12px; }
+        #start-screen .art-garage { margin-top: 9px; }
+
+        #start-screen .road-pick {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            margin-top: 9px;
+            align-items: stretch;
+        }
+
+        #start-screen .road-pick .road-btn {
+            flex: 1 1 0;
+            min-width: 0;
+            border: 0;
+            background: none;
+            padding: 0;
+        }
+
+        #start-screen .road-pick .road-btn img {
+            transition: filter 0.18s ease, transform 0.18s ease;
+        }
+
+        #start-screen .road-pick .road-btn:not(.active) img {
+            filter: saturate(0.42) brightness(0.70);
+        }
+
+        #start-screen .road-pick .road-btn.active img {
+            filter: saturate(1.08) brightness(1.06) drop-shadow(0 0 8px rgba(255, 255, 255, 0.55));
+            transform: scale(1.03);
+        }
     </style>
 </head>
 <body>
@@ -453,6 +603,7 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- لوحة العدادات العلوية -->
+    <div id="pause-veil"></div>
     <div id="hud">
         <div class="stat-box">
             <span class="stat-label">النقاط</span>
@@ -494,40 +645,30 @@
                 <line x1="17" y1="9" x2="23" y2="15"></line>
             </svg>
         </button>
+<button id="pause-btn" title="إيقاف مؤقت" aria-label="إيقاف مؤقت" aria-pressed="false">
+            <svg id="pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="9" y1="6" x2="9" y2="18"></line>
+                <line x1="15" y1="6" x2="15" y2="18"></line>
+            </svg>
+            <svg id="play-icon" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <path d="M8.5 5.6v12.8L19 12z"></path>
+            </svg>
+        </button>
         </div>
     </div>
 
 
     <!-- شاشة البداية -->
-    <div id="start-screen" class="overlay-screen">
-        <div class="modal-card">
-            <img src="car_black.png" alt="" class="title-car" id="title-car">
-            <h1 class="game-title" style="direction:ltr;">Meed for Zpeed</h1>
-            <div class="game-tagline">هروب من الشرطة</div>
-            <p class="game-subtitle">قُد سيارتك الرياضية بأقصى سرعة، راوغ دوريات الشرطة لتصطدم بالسيارات الأخرى، واجمع الذهب والنيترو!</p>
-
-            <div class="controls-guide">
-                <div class="guide-row">
-                    <span>التوجيه</span>
-                    <span>اسحب صباعك يمين وشمال</span>
-                </div>
-                <div class="guide-row">
-                    <span>السرعة والفرملة</span>
-                    <span>اسحب لفوق تسريع · لتحت فرملة</span>
-                </div>
-                <div class="guide-row">
-                    <span>تحطيم دورية شرطة</span>
-                    <span style="color:#fbbf24; font-weight:800;">+100 نقطة إضافية</span>
-                </div>
-            </div>
-
+    <div id="start-screen" class="overlay-screen start-v2">
+        <div class="start-panel">
+            <img src="logo_meed.png" alt="Meed for Zpeed" class="start-logo">
+            <div class="start-desc">قد سيارتك بأقصى سرعة للهروب من الشرطة و أحرص من ان تصطدم بالسيارات الاخري و اجمع العملات و النيترو</div>
             <div class="garage-coins">🪙 <strong id="start-coins">0</strong> عملة <small>· مستوى السيارة</small> <strong id="start-level">0</strong></div>
-            <button id="start-btn" class="btn-primary">ابدأ المطاردة الآن</button>
-            <button id="garage-btn" class="btn-secondary">🛠️ الجراج والتطويرات</button>
+            <button id="start-btn" class="art-btn art-start" aria-label="ابدأ المطاردة الآن"><img src="btn_start.png" alt="ابدأ المطاردة الآن"></button>
+            <button id="garage-btn" class="art-btn art-garage" aria-label="ورشة الجراج والتطويرات"><img src="btn_garage.png" alt="ورشة الجراج والتطويرات"></button>
             <div class="road-pick" id="road-pick">
-                <span class="road-label">الطريق</span>
-                <button class="road-btn" data-road="night">🌃 مدينة ليل</button>
-                <button class="road-btn" data-road="day">☀️ طريق نهاري</button>
+                <button class="road-btn art-btn" data-road="night" aria-label="طريق ليل"><img src="btn_road_night.png" alt="طريق ليل"></button>
+                <button class="road-btn art-btn" data-road="day" aria-label="طريق نهار"><img src="btn_road_day.png" alt="طريق نهار"></button>
             </div>
         </div>
     </div>
@@ -607,6 +748,21 @@ const startScreen = document.getElementById('start-screen');
 const gameOverScreen = document.getElementById('gameover-screen');
 const gameOverReasonEl = document.getElementById('gameover-reason');
 const startBtn = document.getElementById('start-btn');
+
+const pauseBtn = document.getElementById('pause-btn');
+if (pauseBtn) pauseBtn.addEventListener('click', function () { setPaused(!paused); });
+
+// شاشة البداية بتغطي الشاشة، فشريط العدادات يختفي وهي ظاهرة
+(function () {
+    const hudEl = document.getElementById('hud');
+    const ssEl = document.getElementById('start-screen');
+    if (!hudEl || !ssEl) return;
+    const syncHud = function () {
+        hudEl.style.visibility = ssEl.classList.contains('hidden') ? '' : 'hidden';
+    };
+    new MutationObserver(syncHud).observe(ssEl, { attributes: true, attributeFilter: ['class'] });
+    syncHud();
+})();
 const restartBtn = document.getElementById('restart-btn');
 const finalScoreEl = document.getElementById('final-score');
 const finalBustedCopsEl = document.getElementById('final-busted-cops');
@@ -979,12 +1135,17 @@ function updateViewportDimensions() {
 
     if (!player.initialized) {
         player.x = roadLeft + roadWidth / 2 - player.width / 2;
-        player.y = viewHeight - player.height - 135;
+        player.y = playerAnchorY();
         player.initialized = true;
     } else {
         player.x = Math.max(roadLeft + 4, Math.min(roadLeft + roadWidth - player.width - 4, player.x));
         player.y = Math.max(90, Math.min(viewHeight - player.height - 95, player.y));
     }
+}
+
+// العربية في نص مساحة اللعب رأسياً
+function playerAnchorY() {
+    return viewHeight * 0.5 - player.height / 2;
 }
 
 // --- حالة اللعبة والمتغيرات ---
@@ -1019,7 +1180,7 @@ function touchAllowed(el) {
 }
 
 function touchStart(e) {
-    if (gameState !== 'PLAYING' || touchDrag) return;
+    if (paused || gameState !== 'PLAYING' || touchDrag) return;
     if (!touchAllowed(e.target)) return;
     touchDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, carX0: player.x, lastX: e.clientX };
     player.vx = 0;
@@ -1031,6 +1192,7 @@ function touchStart(e) {
 }
 
 function touchMove(e) {
+    if (paused) return;
     if (!touchDrag || e.pointerId !== touchDrag.id) return;
     const dx = e.clientX - touchDrag.x0;
     const dy = e.clientY - touchDrag.y0;
@@ -1160,6 +1322,7 @@ function startGame() {
     runCoins = 0;
     updateCoinsHUD();
     frameCount = 0;
+    lastPickupLane = -1;
     screenShake = 0;
 
     enemies = [];
@@ -1169,12 +1332,14 @@ function startGame() {
     floatingTexts = [];
 
     player.x = roadLeft + roadWidth / 2 - player.width / 2;
-    player.y = viewHeight - player.height - 135;
+    player.y = playerAnchorY();
     player.vx = 0;
     player.tilt = 0;
 
     startScreen.classList.add('hidden');
     gameOverScreen.classList.add('hidden');
+    paused = false;
+    syncPauseUI();
     updateHUD();
 }
 
@@ -1307,8 +1472,13 @@ function spawnEnemy() {
 }
 
 // --- توليد العملات الذهبية والنيترو ---
+let lastPickupLane = -1;
 function spawnPickup() {
-    const lane = Math.floor(Math.random() * LANE_COUNT);
+    let lane = Math.floor(Math.random() * LANE_COUNT);
+    if (LANE_COUNT > 1 && lane === lastPickupLane) {
+        lane = (lane + 1 + Math.floor(Math.random() * (LANE_COUNT - 1))) % LANE_COUNT;
+    }
+    lastPickupLane = lane;
     const x = roadLeft + lane * laneWidth + laneWidth / 2;
     const y = -30;
 
@@ -1414,8 +1584,8 @@ function update() {
     player.x += player.vx;
     player.tilt = player.vx * 0.035;
 
-    // حركة اللاعب الرأسية
-    let targetY = viewHeight - player.height - 135;
+    // حركة اللاعب الرأسية: العربية في نص الشاشة عشان صباعه ما يغطيهاش
+    let targetY = playerAnchorY();
     if (keys.up || nitroTimer > 0) targetY -= 32;
     if (keys.down) targetY += 20;
     player.y += (targetY - player.y) * 0.1;
@@ -1445,7 +1615,7 @@ function update() {
             spawnEnemy();
         }
     }
-    if (frameCount % 68 === 0) spawnPickup();
+    if (frameCount % 34 === 0) spawnPickup();
 
     // تحديث سيارات الشرطة المطاردِة (سرعة متوازنة وقابلة للمراوغة بسلاسة)
     for (let i = policeCars.length - 1; i >= 0; i--) {
@@ -2237,7 +2407,7 @@ function drawSpriteCar(img, w, h, isPolice, glow) {
     }
     ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
     if (isPolice) {
-        const on = Math.floor(Date.now() / 110) % 2 === 0;
+        const on = Math.floor((paused ? 0 : Date.now()) / 110) % 2 === 0;
         const rx = dw * 0.20, ry = -dh * 0.05;
         const cx = on ? -rx : rx;
         ctx.save();
@@ -2255,8 +2425,50 @@ function drawSpriteCar(img, w, h, isPolice, glow) {
 }
 
 // --- حلقة التشغيل الرئيسية ---
+// ===== إيقاف مؤقت: اللعبة كلها بتتجمد مكانها =====
+let paused = false;
+
+function syncPauseUI() {
+    const btn = document.getElementById('pause-btn');
+    if (btn) {
+        btn.classList.toggle('paused', paused);
+        btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        btn.setAttribute('title', paused ? 'استكمال' : 'إيقاف مؤقت');
+    }
+    const pi = document.getElementById('pause-icon');
+    const pl = document.getElementById('play-icon');
+    if (pi && pl) {
+        pi.style.display = paused ? 'none' : 'block';
+        pl.style.display = paused ? 'block' : 'none';
+    }
+    const veil = document.getElementById('pause-veil');
+    if (veil) veil.classList.toggle('on', paused);
+}
+
+function setPaused(on) {
+    on = !!on;
+    if (on && gameState !== 'PLAYING') return;
+    if (on === paused) return;
+    paused = on;
+    // أي صباع كان نازل وقت الإيقاف يتلغي، والتحكم يرجع من لمسة جديدة
+    touchDrag = null;
+    touchBoost = false;
+    touchBrake = false;
+    keys.left = false;
+    keys.right = false;
+    keys.up = false;
+    keys.down = false;
+    player.vx = 0;
+    if (paused) {
+        try { sound.updateSiren(false); } catch (e) {}
+    }
+    syncPauseUI();
+}
+
 function gameLoop() {
-    update();
+    if (!paused) {
+        update();
+    }
     draw();
     requestAnimationFrame(gameLoop);
 }
