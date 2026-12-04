@@ -36,6 +36,12 @@ class Fetcher {
     static long debugAbortAfter = 0;
 
     private static final long CHUNK = 1024L * 1024L;   // bytes per request
+    private static final long MIN_CHUNK = 128L * 1024L; // smallest request after repeated drops
+
+    /** Says out loud what a silent retry is doing, so a stall is never just a frozen number. */
+    interface Say { void say(String s); }
+    static volatile Say say;
+    private static void tell(String s) { Say x = say; if (x != null) x.say(s); }
     private static final int FAILURES = 12;            // resets we tolerate before giving up
 
     static void download(File dest, String url, Map<String, String> headers, Progress p, Flag flag) throws IOException {
@@ -45,6 +51,7 @@ class Fetcher {
         int failures = 0;
         IOException last = null;
         int lastCode = 0;
+        long chunk = CHUNK;
 
         while (failures < FAILURES) {
             long have = dest.length();
@@ -55,12 +62,12 @@ class Fetcher {
             }
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setInstanceFollowRedirects(true);
-            c.setConnectTimeout(20000);
-            c.setReadTimeout(30000);
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(15000);
             Map<String, String> h = new LinkedHashMap<>();
             if (headers != null) h.putAll(headers);
             if (!h.containsKey("Accept-Encoding")) h.put("Accept-Encoding", "identity");
-            h.put("Range", "bytes=" + have + "-" + (have + CHUNK - 1));
+            h.put("Range", "bytes=" + have + "-" + (have + chunk - 1));
             for (Map.Entry<String, String> e : h.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
 
             InputStream in = null;
@@ -103,6 +110,9 @@ class Fetcher {
             } catch (IOException io) {
                 last = io;                                  // keep what arrived, resume next time
                 failures++;
+                if (chunk > MIN_CHUNK) chunk /= 2;          // a link that keeps dropping gets smaller bites
+                tell("Connection dropped at " + Net.human(have) + ", retry " + failures + "/" + FAILURES
+                        + " (" + io.getClass().getSimpleName() + ")");
             } finally {
                 try { if (out != null) out.close(); } catch (Exception ignored) {}
                 try { if (in != null) in.close(); } catch (Exception ignored) {}

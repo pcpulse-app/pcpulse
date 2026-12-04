@@ -181,6 +181,27 @@ class Sites {
         return m;
     }
 
+    /** Asks for one byte and reads the total from Content-Range. -1 when the host will not say. */
+    static long realSize(String url) {
+        try {
+            java.util.Map<String, String> h = new LinkedHashMap<>();
+            h.put("User-Agent", Net.UA_DESKTOP);
+            h.put("Range", "bytes=0-0");
+            h.put("Accept-Encoding", "identity");
+            java.net.HttpURLConnection c = Net.open(url, h, 4000, 4000);
+            try {
+                int code = c.getResponseCode();
+                if (code == 206) return Fetcher.totalFromRange(c.getHeaderField("Content-Range"));
+                if (code == 200) return c.getContentLengthLong();
+                return -1;
+            } finally {
+                c.disconnect();
+            }
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     /** The mirror endpoints (fxtwitter family) answer with {tweet:{media:{videos:[...]}}}. */
     static Media xFromMirror(String apiUrl) throws Exception {
         JSONObject j = new JSONObject(Net.get(apiUrl, Net.UA_DESKTOP, 7000, 15000));
@@ -235,8 +256,9 @@ class Sites {
             int w = (Integer) pick[0], h = (Integer) pick[1], br = (Integer) pick[2];
             String u = (String) pick[3];
             String label = (w > 0 && h > 0) ? w + "x" + h : (h > 0 ? h + "p" : "MP4");
-            String size = br > 0 && m.durationSec > 0 ? Net.human(br * m.durationSec / 8) : "";
-            m.add(label, size.isEmpty() ? "MP4" : "MP4 · " + size, u, null, h);
+            // the real size from the file itself; a bitrate estimate was off by more than 2x, so no guess
+            long real = realSize(u);
+            m.add(label, real > 0 ? "MP4 · " + Net.human(real) : "MP4", u, null, h);
         }
         if (m.options.isEmpty()) throw new Answer("That post has no video in it.");
         return m;

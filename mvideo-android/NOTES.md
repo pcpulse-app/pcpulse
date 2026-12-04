@@ -187,3 +187,13 @@ variant as its own button, labelled WxH (size read from the file address, becaus
 out of the JSON), biggest first, with an approximate size. His test post gives 720x1126, 480x750, 320x500.
 Verified on the JVM against his post. Not verified on a phone: the button list rendering (existing
 option list code, unchanged).
+
+## Download stall and real sizes (1.0.11)
+His phone stopped at 1-2 MB on an X file. From here the same file downloads fine (41,399,078 bytes, ranged
+chunks, real mp4), so the cause is his network to video.twimg.com, not the file. Fetcher now: connect 10 s
+/ read 15 s (was 20/30, so a dead link no longer looks frozen for minutes), halves the request size after
+each drop down to 128 KB, and says what it is doing in the status line ("Connection dropped at 1 MB, retry
+3/12 (SocketTimeoutException)"). Simulated drop at 1.5 MB on the JVM: resumed and finished.
+Sizes in the X list are now read from the file (Range 0-0, Content-Range total, 4 s limit); no guess if
+the host does not answer. His post: 74 MB and 39 MB (was 182/94 MB from bitrate x duration).
+Unverified on a phone: whether his network lets the download finish.

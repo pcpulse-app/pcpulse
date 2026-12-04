@@ -42,7 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.10";
+    static final String VERSION = "1.0.11";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -511,6 +511,7 @@ public class MainActivity extends Activity {
      *  gone stale, ask the site for a fresh one and try that once before giving up. */
     void fetchLeg(File dest, Media.Option o, boolean video) throws IOException {
         String stage = video ? "video track" : "sound track";
+        Fetcher.say = msg -> ui.post(() -> status(msg));
         try {
             fetchLegOnce(dest, o, video);
         } catch (Fetcher.Cancelled c) {
