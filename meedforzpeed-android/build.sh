@@ -12,8 +12,8 @@ javac -encoding UTF-8 -source 8 -target 8 -cp $AJ -d classes $(find src gen -nam
 $BT/d8 --min-api 26 --lib $AJ --output dex $(find classes -name '*.class') 2>&1 | grep -v 'Warning\|warning' || true
 cp out/base.apk out/app.apk && (cd dex && zip -q ../out/app.apk classes*.dex)
 $BT/zipalign -f 4 out/app.apk out/aligned.apk
-$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MeedForZpeed-1.0.2.apk out/aligned.apk
-rm -f MeedForZpeed-1.0.2.apk.idsig
-$BT/apksigner verify --print-certs MeedForZpeed-1.0.2.apk | grep SHA-256
-$BT/aapt dump badging MeedForZpeed-1.0.2.apk | head -3
-ls -l MeedForZpeed-1.0.2.apk
+$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MeedForZpeed-1.0.3.apk out/aligned.apk
+rm -f MeedForZpeed-1.0.3.apk.idsig
+$BT/apksigner verify --print-certs MeedForZpeed-1.0.3.apk | grep SHA-256
+$BT/aapt dump badging MeedForZpeed-1.0.3.apk | head -3
+ls -l MeedForZpeed-1.0.3.apk
