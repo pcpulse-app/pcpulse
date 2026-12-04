@@ -2,14 +2,30 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.8'
-NAME = 'Meed for Zpeed v1.0.8'
+TAG = 'meedforzpeed-android-v1.0.9'
+NAME = 'Meed for Zpeed v1.0.9'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.8.apk')
-ASSET = 'MeedForZpeed-1.0.8.apk'
-BODY = """Meed for Zpeed 1.0.8
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.9.apk')
+ASSET = 'MeedForZpeed-1.0.9.apk'
+BODY = """Meed for Zpeed 1.0.9
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
+
+New in 1.0.9
+- Background music: three hype tracks that hand over to each other instead of stopping at
+  the end of a track. One plays on the start screen and the same rotation carries on through
+  the run: track 1, then 2, then 3, then back to 1, about 8 minutes 23 seconds before it comes
+  round again. Every change is a crossfade, so there is never silence between tracks.
+- The sound button controls the music too: tap it and everything goes quiet, tap again and the
+  music carries on from the same second.
+- Pausing the game pauses the music, and resuming continues from exactly where it stopped, so
+  it never starts over.
+- The siren and the crash, pickup and nitro sounds play over the music, and the siren is a
+  little louder so it is heard through it.
+- The two road buttons on the start screen are now in the order of the design: طريق ليل on the
+  left and طريق نهار on the right.
+- The update check now compares against the real version, so it no longer offers an update
+  when the app is already up to date.
 
 New in 1.0.8
 - New start screen, built from the new design: his logo on a see-through red panel with the
