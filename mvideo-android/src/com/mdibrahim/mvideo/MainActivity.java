@@ -42,7 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.12";
+    static final String VERSION = "1.0.13";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -258,8 +258,8 @@ public class MainActivity extends Activity {
             status("Stopping…");
         });
         stopBtn.setVisibility(View.GONE);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.setMargins(dp(8), dp(10), 0, 0);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        slp.setMargins(0, dp(10), 0, dp(4));
         resultCard.addView(stopBtn, slp);
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);

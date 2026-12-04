@@ -13,7 +13,35 @@ class Updater {
         String pageUrl = "";
     }
 
+    /** The releases list on GitHub lags for new releases, so ask the tags list first and fetch the newest tag directly. */
     static Rel latest() throws Exception {
+        try {
+            JSONArray tags = new JSONArray(Net.get("https://api.github.com/repos/pcpulse-app/pcpulse/git/matching-refs/tags/" + PREFIX, "MTube"));
+            String best = null;
+            for (int i = 0; i < tags.length(); i++) {
+                String ref = tags.getJSONObject(i).optString("ref", "");
+                String v = ref.substring(ref.indexOf(PREFIX) + PREFIX.length());
+                if (best == null || newer(v, best)) best = v;
+            }
+            if (best != null) {
+                JSONObject r = new JSONObject(Net.get("https://api.github.com/repos/pcpulse-app/pcpulse/releases/tags/" + PREFIX + best, "MTube"));
+                JSONArray as = r.optJSONArray("assets");
+                for (int k = 0; as != null && k < as.length(); k++) {
+                    JSONObject a = as.optJSONObject(k);
+                    if (a != null && a.optString("name", "").toLowerCase(java.util.Locale.US).endsWith(".apk")) {
+                        Rel rel = new Rel();
+                        rel.version = best;
+                        rel.apkUrl = a.optString("browser_download_url", "");
+                        rel.pageUrl = r.optString("html_url", "");
+                        if (!rel.apkUrl.isEmpty()) return rel;
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+        return fromList();
+    }
+
+    static Rel fromList() throws Exception {
         String body = Net.get("https://api.github.com/repos/pcpulse-app/pcpulse/releases?per_page=40", "MTube");
         JSONArray arr = new JSONArray(body);
         for (int i = 0; i < arr.length(); i++) {
