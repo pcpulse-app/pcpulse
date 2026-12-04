@@ -18,6 +18,8 @@ class Media {
         String audioUrl;            // set when the site serves video and audio separately
         String container = "mp4";
         int height = 0;
+        String agent;               // the user agent the site's own page was fetched with
+        String referer;
     }
 
     void add(String label, String note, String videoUrl, String audioUrl, int height) {

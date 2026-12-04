@@ -40,7 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.0.1";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -425,12 +425,12 @@ public class MainActivity extends Activity {
             File tmpOut = new File(dir, base + ".mp4");
             try {
                 ui.post(() -> status("Downloading the video…"));
-                Fetcher.download(tmpV, o.videoUrl, headersFor(o.videoUrl),
+                Fetcher.download(tmpV, o.videoUrl, Net.downloadHeaders(o, o.videoUrl),
                         (d, t) -> ui.post(() -> progress(d, t)), () -> cancelFlag);
                 File ready = tmpV;
                 if (o.audioUrl != null) {
                     ui.post(() -> { bar.setProgress(0); status("Downloading the sound…"); });
-                    Fetcher.download(tmpA, o.audioUrl, headersFor(o.audioUrl),
+                    Fetcher.download(tmpA, o.audioUrl, Net.downloadHeaders(o, o.audioUrl),
                             (d, t) -> ui.post(() -> progress(d, t)), () -> cancelFlag);
                     ui.post(() -> { bar.setIndeterminate(true); status("Merging sound and video…"); });
                     Muxer.merge(tmpV, tmpA, tmpOut);
@@ -479,14 +479,6 @@ public class MainActivity extends Activity {
             if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) download();
             else toast("Storage permission is needed to save the video");
         }
-    }
-
-    static Map<String, String> headersFor(String url) {
-        Map<String, String> h = new LinkedHashMap<>();
-        h.put("User-Agent", Net.UA_DESKTOP);
-        if (Net.host(url).contains("tiktok")) h.put("Referer", "https://www.tiktok.com/");
-        if (Net.host(url).contains("fbcdn")) h.put("Referer", "https://www.facebook.com/");
-        return h;
     }
 
     static String safeName(String title) {

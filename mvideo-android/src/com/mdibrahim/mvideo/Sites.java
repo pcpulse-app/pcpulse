@@ -171,26 +171,49 @@ class Sites {
 
     // ---------------- TikTok ----------------
 
+    static final Pattern REHYDRATION =
+            Pattern.compile("<script id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\" type=\"application/json\">(.*?)</script>", Pattern.DOTALL);
+
     static Media tiktok(String url) throws Exception {
         String finalUrl = url;
-        if (Net.host(url).contains("vm.tiktok.com") || Net.host(url).contains("vt.tiktok.com")) {
+        String host = Net.host(url);
+        if (host.contains("vm.tiktok.com") || host.contains("vt.tiktok.com")) {
             finalUrl = Net.get(url, headers()).finalUrl;
         }
         Matcher mt = Pattern.compile("/video/(\\d+)").matcher(finalUrl);
         if (!mt.find()) throw new Exception("That TikTok link has no video id.");
-        String page = Net.get(finalUrl, Net.UA_DESKTOP);
-        Matcher sc = Pattern.compile("<script id=\"__UNIVERSAL_DATA_FOR_REHYDRATION__\" type=\"application/json\">(.*?)</script>", Pattern.DOTALL).matcher(page);
-        if (!sc.find()) throw new Exception("TikTok did not return the video data.");
-        JSONObject root = new JSONObject(sc.group(1));
-        JSONObject detail = root.optJSONObject("__DEFAULT_SCOPE__");
-        if (detail == null) throw new Exception("TikTok did not return the video data.");
-        JSONObject vd = detail.optJSONObject("webapp.video-detail");
-        if (vd == null) throw new Exception("TikTok did not return the video data.");
-        int code = vd.optInt("statusCode", 0);
-        if (code != 0) throw new Exception("TikTok says: " + vd.optString("statusMsg", "video not available") + " (" + code + ")");
-        JSONObject item = vd.optJSONObject("itemInfo");
-        item = item == null ? null : item.optJSONObject("itemStruct");
-        if (item == null) throw new Exception("TikTok did not return the video data.");
+        String id = mt.group(1);
+
+        // TikTok serves two different page layouts: the desktop one puts the item in
+        // webapp.video-detail, the phone one in webapp.reflow.video.detail. Both keep it in
+        // itemInfo.itemStruct, so look for that instead of a fixed key, and try both agents.
+        JSONObject item = null;
+        String problem = "";
+        String agent = Net.UA_DESKTOP;
+        String[] agents = {Net.UA_DESKTOP, Net.UA_PHONE};
+        for (int attempt = 0; attempt < agents.length && item == null; attempt++) {
+            String page = Net.get(finalUrl, agents[attempt]);
+            Matcher sc = REHYDRATION.matcher(page);
+            if (!sc.find()) { problem = "the page carried no video data"; continue; }
+            JSONObject root = new JSONObject(sc.group(1));
+            JSONObject scope = root.optJSONObject("__DEFAULT_SCOPE__");
+            if (scope == null) { problem = "the page carried no video data"; continue; }
+            for (java.util.Iterator<String> it = scope.keys(); it.hasNext(); ) {
+                JSONObject v = scope.optJSONObject(it.next());
+                if (v == null) continue;
+                JSONObject info = v.optJSONObject("itemInfo");
+                JSONObject struct = info == null ? null : info.optJSONObject("itemStruct");
+                if (struct != null) { item = struct; agent = agents[attempt]; break; }
+                int code = v.optInt("statusCode", 0);
+                if (code != 0) {
+                    String msg = v.optString("statusMsg", v.optString("statusMessage", ""));
+                    problem = msg.isEmpty() ? ("status " + code) : msg;
+                }
+            }
+        }
+        if (item == null) {
+            throw new Exception("TikTok would not show this video" + (problem.isEmpty() ? "" : " (" + problem + ")") + ".");
+        }
 
         Media m = new Media();
         m.site = "TikTok";
@@ -198,7 +221,7 @@ class Sites {
         JSONObject author = item.optJSONObject("author");
         if (author != null) m.author = author.optString("uniqueId", "");
         JSONObject video = item.optJSONObject("video");
-        if (video == null) throw new Exception("TikTok did not return the video data.");
+        if (video == null) throw new Exception("TikTok returned no video for this link.");
         m.durationSec = video.optLong("duration", 0);
 
         // playAddr is the clean stream; downloadAddr is the one with the TikTok logo burned in
@@ -226,15 +249,22 @@ class Sites {
             }
         }
         if (byHeight.isEmpty() && !play.isEmpty()) byHeight.put(0, play);
-        if (byHeight.isEmpty()) throw new Exception("TikTok returned no video address.");
-        List<Integer> heights2 = new ArrayList<>(byHeight.keySet());
-        Collections.sort(heights2, Collections.reverseOrder());
-        for (Integer h : heights2) {
+        if (byHeight.isEmpty()) throw new Exception("TikTok returned no video address for this link.");
+        List<Integer> heights = new ArrayList<>(byHeight.keySet());
+        Collections.sort(heights, Collections.reverseOrder());
+        for (Integer h : heights) {
             long br = rateOf.containsKey(h) ? rateOf.get(h) : 0;
             String size = br > 0 && m.durationSec > 0 ? Net.human(br * m.durationSec / 8) : "";
-            m.add(h > 0 ? h + "p" : "MP4", size.isEmpty() ? "MP4, no watermark" : "MP4, no watermark · ~" + size,
-                    byHeight.get(h), null, h);
+            Media.Option o = new Media.Option();
+            o.label = h > 0 ? h + "p" : "MP4";
+            o.note = size.isEmpty() ? "MP4, no watermark" : "MP4, no watermark \u00b7 ~" + size;
+            o.videoUrl = byHeight.get(h);
+            o.height = h;
+            o.agent = agent;
+            o.referer = "https://www.tiktok.com/";
+            m.options.add(o);
         }
+        if (m.options.isEmpty()) throw new Exception("TikTok returned no video address for this link.");
         return m;
     }
 
