@@ -2,28 +2,30 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.3'
-NAME = 'Meed for Zpeed v1.0.3'
+TAG = 'meedforzpeed-android-v1.0.4'
+NAME = 'Meed for Zpeed v1.0.4'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.3.apk')
-ASSET = 'MeedForZpeed-1.0.3.apk'
-BODY = """Meed for Zpeed 1.0.3
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.4.apk')
+ASSET = 'MeedForZpeed-1.0.4.apk'
+BODY = """Meed for Zpeed 1.0.4
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
 
-- The red "a police patrol is chasing you" alert is gone from the game. The five-star
-  wanted box, the siren, and the police cars are all unchanged.
-- The sound button moved into the top row of counters, so nothing floats over a number
-  any more.
-- His road art is the road: a night city street with buildings, streetlights and a
-  crosswalk, tiled and scrolling under the traffic. A daytime highway is a second road
-  you can pick on the start screen; the choice is saved.
-- The painted lanes in the art drive the game's lane positions, so the lane lines sit
-  under the cars instead of drifting.
+- Every car now stays inside the road. The player, the civilian traffic and the police
+  are all clamped between the painted lane edges, both when they spawn and on every
+  frame of movement, so nothing can end up on the sidewalk, the grass or the scenery.
+  Two police cars pushing each other apart used to be able to drift off the road one
+  nudge at a time; that is fixed too.
+- The speed counter is rebuilt: the "السرعة" label, the number and the "كم/س" unit each
+  have their own room and never overlap, and the box is a little wider than the others.
+  The number is live and climbs while you drive.
+- The red "a police patrol is chasing you" alert stays removed (from 1.0.3). The
+  five-star wanted box, the siren and the police cars are unchanged.
+- The sound button sits in the top row of counters.
+- His road art is the road: a night city street, tiled and scrolling under the traffic,
+  with a daytime highway as a second road you can pick on the start screen.
 - Civilian traffic uses his four road cars (yellow, grey, white, purple).
-- Garage: ten cars, his artwork. Black sedan free and default; red 350, yellow 550,
-  orange 800, blue 1100, green Lamborghini 1500, teal race car 2000, dark red carbon 2600,
-  black and blue hypercar 3300, grey armoured car 4200 coins.
+- Garage: ten cars, his artwork, from a free black sedan up to a 4200-coin armoured car.
 - Five coin upgrades: top speed, handling, nitro, coin magnet, coin value.
 - Police escalate with the wanted level: white cruiser, blue and white car, black SUV,
   armoured ram truck, SWAT truck. Tougher ones take more hits and drive faster.
