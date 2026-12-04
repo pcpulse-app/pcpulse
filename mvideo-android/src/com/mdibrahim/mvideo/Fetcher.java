@@ -41,6 +41,11 @@ class Fetcher {
     /** Says out loud what a silent retry is doing, so a stall is never just a frozen number. */
     interface Say { void say(String s); }
     static volatile Say say;
+    /** What the transfer is doing right now and since when, so a stall can name the step it is stuck in. */
+    static volatile String phase = "";
+    static volatile long phaseAt = 0;
+    static volatile String route = "";
+    private static void setPhase(String p) { phase = p; phaseAt = System.currentTimeMillis(); }
     private static void tell(String s) { Say x = say; if (x != null) x.say(s); }
     private static final int FAILURES = 12;            // resets we tolerate before giving up
 
@@ -51,7 +56,19 @@ class Fetcher {
         int failures = 0;
         IOException last = null;
         int lastCode = 0;
-        long chunk = CHUNK;
+        // YouTube's servers throttle long requests, so it keeps small ranges. Everything else gets one
+        // long request (one handshake) and only drops to small ranges after a failure.
+        boolean throttler = Net.host(url).contains("googlevideo") || Net.host(url).contains("youtube");
+        long chunk = throttler ? CHUNK : Long.MAX_VALUE / 4;
+        try {
+            java.net.InetAddress[] all = java.net.InetAddress.getAllByName(Net.host(url));
+            int v6 = 0;
+            for (java.net.InetAddress ia : all) if (ia instanceof java.net.Inet6Address) v6++;
+            route = Net.host(url) + ": " + all.length + " addr (" + v6 + " IPv6), first " + all[0].getHostAddress();
+        } catch (Exception e) {
+            route = Net.host(url) + ": lookup failed " + e.getClass().getSimpleName();
+        }
+        setPhase("starting");
 
         while (failures < FAILURES) {
             long have = dest.length();
@@ -67,14 +84,16 @@ class Fetcher {
             Map<String, String> h = new LinkedHashMap<>();
             if (headers != null) h.putAll(headers);
             if (!h.containsKey("Accept-Encoding")) h.put("Accept-Encoding", "identity");
-            h.put("Range", "bytes=" + have + "-" + (have + chunk - 1));
+            h.put("Range", chunk >= Long.MAX_VALUE / 8 ? "bytes=" + have + "-" : "bytes=" + have + "-" + (have + chunk - 1));
             for (Map.Entry<String, String> e : h.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
 
             InputStream in = null;
             OutputStream out = null;
             long got = 0;
             try {
+                setPhase("waiting for the server at " + Net.human(have));
                 int code = c.getResponseCode();
+                setPhase("reading at " + Net.human(have));
                 lastCode = code;
                 if (code == 416) break;                     // nothing left: we already have it all
                 if (code >= 400) throw new IOException("HTTP " + code + " from " + Net.host(url));
@@ -110,7 +129,7 @@ class Fetcher {
             } catch (IOException io) {
                 last = io;                                  // keep what arrived, resume next time
                 failures++;
-                if (chunk > MIN_CHUNK) chunk /= 2;          // a link that keeps dropping gets smaller bites
+                if (chunk > MIN_CHUNK) chunk = chunk > CHUNK ? CHUNK : chunk / 2;  // a link that keeps dropping gets smaller bites
                 tell("Connection dropped at " + Net.human(have) + ", retry " + failures + "/" + FAILURES
                         + " (" + io.getClass().getSimpleName() + ")");
             } finally {

@@ -42,7 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.11";
+    static final String VERSION = "1.0.12";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -425,7 +425,25 @@ public class MainActivity extends Activity {
         return g;
     }
 
+    long lastUiAt = 0, lastMoveAt = 0, lastDone = -1;
+    final Runnable watchdog = new Runnable() {
+        @Override public void run() {
+            if (!busy) return;
+            long now = System.currentTimeMillis();
+            if (lastMoveAt > 0 && now - lastMoveAt > 5000 && !cancelFlag) {
+                status(Net.human(Math.max(lastDone, 0)) + " - no data for " + ((now - lastMoveAt) / 1000)
+                        + " s\nStuck: " + Fetcher.phase + " (" + ((now - Fetcher.phaseAt) / 1000) + " s)\n"
+                        + Fetcher.route);
+            }
+            ui.postDelayed(this, 2000);
+        }
+    };
+
     void progress(long done, long total) {
+        long now = System.currentTimeMillis();
+        if (done != lastDone) { lastDone = done; lastMoveAt = now; }
+        if (now - lastUiAt < 200 && done < total) return;   // at most five screen updates a second
+        lastUiAt = now;
         if (total > 0) {
             bar.setIndeterminate(false);
             bar.setProgress((int) (1000L * done / total));
@@ -447,6 +465,9 @@ public class MainActivity extends Activity {
         final String base = safeName(media.title);
         busy = true;
         cancelFlag = false;
+        lastDone = -1; lastMoveAt = System.currentTimeMillis(); lastUiAt = 0;
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        ui.postDelayed(watchdog, 2000);
         downloadBtn.setVisibility(View.GONE);
         stopBtn.setVisibility(View.VISIBLE);
         bar.setVisibility(View.VISIBLE);
@@ -499,6 +520,7 @@ public class MainActivity extends Activity {
                     status("Failed: " + msg(e));
                 });
             } finally {
+                ui.post(() -> getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
                 //noinspection ResultOfMethodCallIgnored
                 tmpV.delete();
                 tmpA.delete();
