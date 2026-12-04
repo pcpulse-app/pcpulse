@@ -284,61 +284,6 @@
             display: inline-block;
         }
 
-        /* أزرار التحكم باللمس في أسفل الشاشة */
-        #touch-controls {
-            position: fixed;
-            bottom: 16px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100%;
-            max-width: 540px;
-            z-index: 15;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 18px;
-            pointer-events: none;
-        }
-
-        .control-group {
-            display: flex;
-            gap: 12px;
-            pointer-events: auto;
-        }
-
-        .touch-btn {
-            width: 62px;
-            height: 62px;
-            border-radius: 18px;
-            background: rgba(15, 23, 42, 0.82);
-            backdrop-filter: blur(6px);
-            border: 1.5px solid rgba(255, 255, 255, 0.22);
-            border-bottom: 4px solid #020617;
-            color: #f8fafc;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .touch-btn:active, .touch-btn.active {
-            transform: translateY(3px);
-            border-bottom-width: 1px;
-            background: #3b82f6;
-            border-color: #93c5fd;
-        }
-
-        .touch-btn.gas-btn:active, .touch-btn.gas-btn.active {
-            background: #22c55e;
-            border-color: #86efac;
-        }
-
-        .touch-btn.brake-btn:active, .touch-btn.brake-btn.active {
-            background: #ef4444;
-            border-color: #fca5a5;
-        }
         #coins-val { color: #fbbf24; }
 
         .btn-secondary {
@@ -535,12 +480,12 @@
 
             <div class="controls-guide">
                 <div class="guide-row">
-                    <span>التوجيه يميناً ويساراً</span>
-                    <span><span class="key-badge">◄</span> <span class="key-badge">►</span> أو <span class="key-badge">A</span> <span class="key-badge">D</span></span>
+                    <span>التوجيه</span>
+                    <span>اسحب صباعك يمين وشمال</span>
                 </div>
                 <div class="guide-row">
                     <span>السرعة والفرملة</span>
-                    <span><span class="key-badge">▲</span> <span class="key-badge">▼</span> أو <span class="key-badge">W</span> <span class="key-badge">S</span></span>
+                    <span>اسحب لفوق تسريع · لتحت فرملة</span>
                 </div>
                 <div class="guide-row">
                     <span>تحطيم دورية شرطة</span>
@@ -608,36 +553,6 @@
         </div>
     </div>
 
-    <!-- أزرار التحكم باللمس للهواتف والماوس -->
-    <div id="touch-controls">
-        <!-- أزرار التسريع والفرملة (يمين الشاشة) -->
-        <div class="control-group">
-            <button class="touch-btn gas-btn" id="btn-up" aria-label="تسريع">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="18 15 12 9 6 15"></polyline>
-                </svg>
-            </button>
-            <button class="touch-btn brake-btn" id="btn-down" aria-label="فرملة">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-            </button>
-        </div>
-
-        <!-- أزرار التوجيه يمين ويسار (يسار الشاشة) -->
-        <div class="control-group">
-            <button class="touch-btn" id="btn-right" aria-label="يمين">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-            </button>
-            <button class="touch-btn" id="btn-left" aria-label="يسار">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-            </button>
-        </div>
-    </div>
 
 <script>
 /**
@@ -824,7 +739,8 @@ function drawRoadTiles() {
     const drawW = img.naturalWidth * roadImgScale;
     const tileH = img.naturalHeight * roadImgScale;
     const period = tileH * 2;
-    const off = ((bgOffset % period) + period) % period;
+    // الطريق بيمشي لتحت زي ما العربية بتجري لقدام
+    const off = ((((tileH - bgOffset) % period) + period) % period);
     let k = -1;
     while (k * tileH - off < viewHeight) {
         const y = k * tileH - off;
@@ -1058,6 +974,57 @@ let screenShake = 0;
 
 const keys = { left: false, right: false, up: false, down: false };
 
+// ===== التحكم باللمس: صباعك هو الدركسيون =====
+let touchDrag = null;
+let touchBoost = false;
+let touchBrake = false;
+
+function touchAllowed(el) {
+    if (!el || !el.closest) return true;
+    return !el.closest('button, #start-screen, #gameover-screen, #garage-screen, #hud');
+}
+
+function touchStart(e) {
+    if (gameState !== 'PLAYING' || touchDrag) return;
+    if (!touchAllowed(e.target)) return;
+    touchDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, carX0: player.x, lastX: e.clientX };
+    player.vx = 0;
+    keys.left = false;
+    keys.right = false;
+    touchBoost = false;
+    touchBrake = false;
+    e.preventDefault();
+}
+
+function touchMove(e) {
+    if (!touchDrag || e.pointerId !== touchDrag.id) return;
+    const dx = e.clientX - touchDrag.x0;
+    const dy = e.clientY - touchDrag.y0;
+    // العربية تحت الصباع بالظبط: نفس المسافة اللي صباعك اتحركها
+    player.x = touchDrag.carX0 + dx;
+    player.vx = 0;
+    clampCarToRoad(player);
+    const step = e.clientX - touchDrag.lastX;
+    touchDrag.lastX = e.clientX;
+    player.tilt = Math.max(-0.22, Math.min(0.22, player.tilt * 0.55 + step * 0.03));
+    // سحب لفوق = تسريع، لتحت = فرملة، من غير ما العربية تتحرك عمودياً
+    touchBoost = dy < -45;
+    touchBrake = dy > 45;
+    e.preventDefault();
+}
+
+function touchEnd(e) {
+    if (!touchDrag || e.pointerId !== touchDrag.id) return;
+    touchDrag = null;
+    touchBoost = false;
+    touchBrake = false;
+}
+
+window.addEventListener('pointerdown', touchStart, { passive: false });
+window.addEventListener('pointermove', touchMove, { passive: false });
+window.addEventListener('pointerup', touchEnd);
+window.addEventListener('pointercancel', touchEnd);
+
 // سيارة اللاعب الرياضية (أحمر ناري وبرتقالي)
 const player = {
     initialized: false,
@@ -1109,30 +1076,6 @@ window.addEventListener('keyup', (e) => {
 });
 
 // --- ربط أزرار اللمس والماوس ---
-function bindTouchButton(btnId, keyName) {
-    const btn = document.getElementById(btnId);
-    const press = (e) => {
-        e.preventDefault();
-        keys[keyName] = true;
-        btn.classList.add('active');
-    };
-    const release = (e) => {
-        e.preventDefault();
-        keys[keyName] = false;
-        btn.classList.remove('active');
-    };
-    btn.addEventListener('touchstart', press, { passive: false });
-    btn.addEventListener('touchend', release, { passive: false });
-    btn.addEventListener('touchcancel', release, { passive: false });
-    btn.addEventListener('mousedown', press);
-    btn.addEventListener('mouseup', release);
-    btn.addEventListener('mouseleave', release);
-}
-
-bindTouchButton('btn-left', 'left');
-bindTouchButton('btn-right', 'right');
-bindTouchButton('btn-up', 'up');
-bindTouchButton('btn-down', 'down');
 
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
@@ -1290,6 +1233,8 @@ function spawnPoliceCar() {
 
 // --- توليد السيارات المدنية بكثافة عالية مع ترك ممر آمن للمراوغة ---
 function spawnEnemy() {
+    // سقف لعدد العربيات المدنية اللي على الطريق في نفس الوقت
+    if (enemies.length >= 4 + Math.min(3, wantedLevel)) return;
     const lane = Math.floor(Math.random() * LANE_COUNT);
     const template = ENEMY_TYPES[Math.floor(Math.random() * ENEMY_TYPES.length)];
     const w = Math.min(template.width, laneWidth * 0.66);
@@ -1415,9 +1360,9 @@ function update() {
     let targetSpeed = baseSpeed;
     if (nitroTimer > 0) {
         targetSpeed = baseSpeed * 1.65;
-    } else if (keys.up) {
+    } else if (keys.up || touchBoost) {
         targetSpeed = baseSpeed * 1.4;
-    } else if (keys.down) {
+    } else if (keys.down || touchBrake) {
         targetSpeed = baseSpeed * 0.62;
     }
     currentSpeed += (targetSpeed - currentSpeed) * 0.1;
@@ -1458,12 +1403,11 @@ function update() {
     const activeChase = policeCars.length > 0;
     sound.updateSiren(activeChase);
 
-    // توليد السيارات المدنية بكثافة عالية ومتزايدة مع التقدم
-    const spawnInterval = Math.max(16, Math.floor(32 - score / 160));
+    // زحمة معتدلة: عربيات مدنية أقل ومسافة أطول بينها
+    const spawnInterval = Math.max(48, Math.floor(72 - score / 240));
     if (frameCount % spawnInterval === 0) {
         spawnEnemy();
-        // فرصة لتوليد سيارة ثانية في حارة أخرى لزيادة زحام الطريق
-        if (Math.random() < 0.48) {
+        if (Math.random() < 0.2) {
             spawnEnemy();
         }
     }
@@ -2079,7 +2023,7 @@ function drawPlayerGlow() {
 const garageScreen = document.getElementById('garage-screen');
 
 function behindGarage(on) {
-    const ids = ['start-screen', 'gameover-screen', 'hud', 'touch-controls'];
+    const ids = ['start-screen', 'gameover-screen', 'hud'];
     for (const id of ids) {
         const el = document.getElementById(id);
         if (!el) continue;
