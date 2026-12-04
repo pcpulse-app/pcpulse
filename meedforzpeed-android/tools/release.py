@@ -2,25 +2,28 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.1'
-NAME = 'Meed for Zpeed v1.0.1'
+TAG = 'meedforzpeed-android-v1.0.2'
+NAME = 'Meed for Zpeed v1.0.2'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.1.apk')
-ASSET = 'MeedForZpeed-1.0.1.apk'
-BODY = """Meed for Zpeed 1.0.1
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.2.apk')
+ASSET = 'MeedForZpeed-1.0.2.apk'
+BODY = """Meed for Zpeed 1.0.2
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
 
-- Same game he built: four lanes, traffic, police that chase you, wanted stars.
-- Coins on the road. Collect them, keep them between runs.
-- Garage: ten cars, his own artwork. The black sedan is free and is what you start with.
-  The nine others are bought with coins: red 350, yellow 550, orange 800, blue 1100,
-  green Lamborghini 1500, teal race car 2000, dark red carbon 2600,
-  black and blue hypercar 3300, grey armoured car 4200.
-- Five upgrades bought with coins: top speed, handling, nitro, coin magnet, coin value.
-  Cars and upgrades are bought separately.
+- His road art is now the road: a night city street with buildings, streetlights and a
+  crosswalk, tiled and scrolling under the traffic. A daytime highway is a second road
+  you can pick on the start screen; the choice is saved.
+- The painted lanes in the art drive the game's lane positions, so the lane lines sit
+  under the cars instead of drifting.
+- Civilian traffic uses his four road cars (yellow, grey, white, purple) instead of the
+  plain coloured rectangles.
+- Garage: ten cars, his artwork. Black sedan free and default; red 350, yellow 550,
+  orange 800, blue 1100, green Lamborghini 1500, teal race car 2000, dark red carbon 2600,
+  black and blue hypercar 3300, grey armoured car 4200 coins.
+- Five coin upgrades: top speed, handling, nitro, coin magnet, coin value.
 - Police escalate with the wanted level: white cruiser, blue and white car, black SUV,
-  armoured ram truck, SWAT truck. The tougher ones take more than one hit and drive faster.
+  armoured ram truck, SWAT truck. Tougher ones take more hits and drive faster.
 - Vibration on a crash; no ads, no account, works offline; progress saved on the phone.
 - Auto-update check against this repo.
 
