@@ -151,6 +151,12 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(16), dp(14), dp(16), dp(14));
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(34), dp(34));
+        llp.setMargins(0, 0, dp(10), 0);
+        header.addView(logo, llp);
+
         TextView title = new TextView(this);
         title.setText("M Tube");
         title.setTextColor(Color.WHITE);

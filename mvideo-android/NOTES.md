@@ -112,6 +112,24 @@ login loop here. The share form is expected to work on a phone because the redir
 Messages now separate the cases: a login wall or checkpoint, "Video Unavailable", and a plain page
 with no media each get their own sentence instead of "could not find a video".
 
+## Header logo (1.0.6)
+The header carries his tile as a 34dp logo left of the "M Tube" title, 10dp gap, Updates still on the
+right; the header is 62dp tall. The logo is the M and its arrow cut from his artwork (the row gap
+between the M and the "M tube" text is what the crop uses), padded to a square with the tile's own
+red and rounded to the same corner feel. res/drawable-*/logo.png at 36/54/72/108/144px. The "M tube"
+text is deliberately not in it: at 34dp it would be a smudge.
+
+## Instagram (investigated 1.0.6, NOT added)
+Tested 21:25 from the build machine on his reel and two other public reels (natgeo, fetchmycamera_):
+- api/v1/oembed with x-ig-app-id:936619743392459 answers with title, author, thumbnail and media_id.
+  That is the only anonymous endpoint that returns anything useful, and it has no video address.
+- api/v1/media/<id>/info/ (the classic route) returns the 613 KB web app shell, not JSON.
+- i.instagram.com api/v1 -> 403. ?__a=1&__d=dis -> 404. graphql/query with four doc_ids -> 403.
+- /embed/captioned/ is a JS shell now: no video_url, no og:video, no JSON media.
+- Free resolvers: ddinstagram and instafix do not resolve at all; cobalt's public API now demands a
+  JWT or API key (error.api.auth.jwt.missing / .key.invalid). No keyless resolver found.
+So Instagram video needs a logged-in session. The app keeps saying that instead of pretending.
+
 ## Not verified
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code
