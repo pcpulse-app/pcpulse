@@ -28,7 +28,7 @@ locals_ += ['assets/index.html', 'assets/cairo.ttf'] + sorted(glob.glob('assets/
 locals_ += ['res/values/styles.xml', 'res/mipmap-anydpi-v26/ic_launcher.xml']
 locals_ += sorted(glob.glob('res/mipmap-*/*.png'))
 locals_ += sorted(glob.glob('tools/*.py'))
-locals_ += ['assets/music1.mp3', 'assets/music2.mp3', 'assets/music3.mp3', 'assets/siren.mp3', 'assets/coin.mp3', 'assets/engine.mp3']
+locals_ += ['assets/siren.mp3', 'assets/coin.mp3', 'assets/engine.mp3']
 
 for lp in locals_:
     if lp.startswith(PKG):
@@ -39,7 +39,7 @@ for lp in locals_:
     if remote.get(rpath) == blob_sha(content):
         print('same   ', rpath)
         continue
-    body = {'message': 'meed for zpeed 1.0.12: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
+    body = {'message': 'meed for zpeed 1.0.13: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
     if rpath in remote:
         body['sha'] = remote[rpath]
     try:
