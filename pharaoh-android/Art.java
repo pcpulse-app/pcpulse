@@ -55,25 +55,18 @@ public class Art {
     // =====================================================================
     // HERO: young Egyptian explorer, 12x16 units. x,y = feet centre.
     // =====================================================================
-    public static Bitmap[] HERO;   // idle, run, attack, jump (the user's own sprite sheet)
+    /** his hero poses, cut from the remake sheets: 0 idle, 1..4 the four run frames,
+     *  5 attack, 6 jump. Every frame faces right, so the caller only flips him to walk left. */
+    public static Bitmap[] HERO;
     public static Bitmap[] HERO_W; // same poses flattened to white, for the hurt flash
 
-    public static void setHero(Bitmap idle, Bitmap run, Bitmap attack, Bitmap jump) {
-        HERO = new Bitmap[]{idle, run, attack, jump};
-        HERO_W = new Bitmap[4];
-        for (int i = 0; i < 4; i++) {
-            Bitmap s = HERO[i];
-            if (s == null) return;
-            int w = s.getWidth(), h = s.getHeight();
-            Bitmap wh = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int c = s.getPixel(x, y);
-                    int al = c >>> 24;
-                    if (al != 0) wh.setPixel(x, y, (al << 24) | 0x00FBF7EC);
-                }
-            }
-            HERO_W[i] = wh;
+    public static void setHero(Bitmap idle, Bitmap run0, Bitmap run1, Bitmap run2, Bitmap run3,
+                               Bitmap attack, Bitmap jump) {
+        HERO = new Bitmap[]{idle, run0, run1, run2, run3, attack, jump};
+        HERO_W = new Bitmap[HERO.length];
+        for (int i = 0; i < HERO.length; i++) {
+            if (HERO[i] == null) return;
+            HERO_W[i] = whiteOf(HERO[i]);
         }
     }
 
@@ -177,16 +170,12 @@ public class Art {
     public static void hero(Px g, float cx, float by, int pose, float t, boolean flip, int flash) {
         if (HERO == null) return;
         int i;
-        float bob = 0;
-        if (pose == 1) {              // run: the sheet has one run frame, so the cycle is the step bounce
-            i = 1;
-            float step = t - (float) Math.floor(t);   // 0..1 through the step he is taking
-            bob = step < 0.45f ? 0 : -1f;             // planted on contact, lifted through the pass
+        if (pose == 1) {              // run: his real four-frame run cycle, one frame every 7 px travelled
+            i = 1 + ((int) Math.floor(t * 2) % 4);
         } else if (pose == 4) {       // attack
-            i = 2;
+            i = 5;
         } else if (pose == 2 || pose == 3) { // rising / falling
-            i = 3;
-            bob = pose == 2 ? -1f : 0;
+            i = 6;
         } else {                      // idle, and hurt (idle flashing white)
             i = 0;
         }
@@ -194,9 +183,8 @@ public class Art {
         if (b == null) return;
         float w = b.getWidth(), h = b.getHeight();
         float x = cx - w / 2f;
-        float y = by - (h - 2) + bob; // 2 rows of the canvas sit under the feet
-        // the attack pose is drawn facing LEFT in the sheet (the rest face right): flip it the other way
-        g.spr(b, x, y, w, h, i == 2 ? !flip : flip);
+        float y = by - (h - 2); // 2 rows of the canvas sit under the feet
+        g.spr(b, x, y, w, h, flip);
     }
 
     // =====================================================================
