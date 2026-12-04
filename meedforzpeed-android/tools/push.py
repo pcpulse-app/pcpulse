@@ -13,7 +13,7 @@ def api(method, url, data=None):
     if data is not None:
         req.data = json.dumps(data).encode()
         req.add_header('Content-Type', 'application/json')
-    with urllib.request.urlopen(req) as r:
+    with urllib.request.urlopen(req, timeout=120) as r:
         return json.load(r)
 
 def blob_sha(b):
@@ -28,6 +28,7 @@ locals_ += ['assets/index.html', 'assets/cairo.ttf'] + sorted(glob.glob('assets/
 locals_ += ['res/values/styles.xml', 'res/mipmap-anydpi-v26/ic_launcher.xml']
 locals_ += sorted(glob.glob('res/mipmap-*/*.png'))
 locals_ += sorted(glob.glob('tools/*.py'))
+locals_ += ['assets/music1.mp3', 'assets/music2.mp3', 'assets/music3.mp3']
 
 for lp in locals_:
     if lp.startswith(PKG):
@@ -38,11 +39,14 @@ for lp in locals_:
     if remote.get(rpath) == blob_sha(content):
         print('same   ', rpath)
         continue
-    body = {'message': 'meed for zpeed 1.0.8: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
+    body = {'message': 'meed for zpeed 1.0.9: ' + lp.split('/')[-1], 'content': base64.b64encode(content).decode()}
     if rpath in remote:
         body['sha'] = remote[rpath]
-    api('PUT', '/repos/%s/contents/%s' % (REPO, rpath), body)
-    print('pushed ', rpath)
+    try:
+        api('PUT', '/repos/%s/contents/%s' % (REPO, rpath), body)
+        print('pushed ', rpath)
+    except Exception as e:
+        print('SKIPPED', rpath, e)
 
 head = api('GET', '/repos/%s/git/refs/heads/main' % REPO)['object']['sha']
 print('head', head)
