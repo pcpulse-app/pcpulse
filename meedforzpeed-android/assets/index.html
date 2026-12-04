@@ -793,6 +793,25 @@ for (let ci = 0; ci < 3; ci++) {
 }
 let coinVoice = 0, coinLast = 0;
 
+
+// --- صوت الموتور (ملفه، بيتلف، سرعته ونغمته على حسب سرعة العربية) ---
+const ENGINE_VOL_LO = 0.20;   // واقف/بطيء: تحت الموسيقى بـ5.5 dB
+const ENGINE_VOL_HI = 0.27;   // أقصى سرعة: تحت الموسيقى بـ3 dB
+const ENGINE_RATE_LO = 0.82;  // أهدى وأعمق
+const ENGINE_RATE_HI = 1.38;  // أعلى وأحد
+const ENGINE_EL = new Audio('engine.mp3');
+ENGINE_EL.loop = true;
+ENGINE_EL.preload = 'auto';
+ENGINE_EL.volume = 0;
+try {
+    ENGINE_EL.preservesPitch = false;
+    ENGINE_EL.mozPreservesPitch = false;
+    ENGINE_EL.webkitPreservesPitch = false;
+} catch (e) {}
+document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { try { ENGINE_EL.pause(); } catch (e) {} }
+});
+
 // --- نظام المؤثرات الصوتية وسارينة الشرطة ---
 class SoundManager {
     constructor() {
@@ -801,6 +820,11 @@ class SoundManager {
         this.sirenEl = SIREN_EL;
         this.sirenFade = null;
         this.sirenActive = false;
+        this.engineEl = ENGINE_EL;
+        this.engineFade = null;
+        this.engineActive = false;
+        this.engineRate = ENGINE_RATE_LO;
+        this.engineVol = ENGINE_VOL_LO;
     }
 
     init() {
@@ -817,7 +841,7 @@ class SoundManager {
         this.muted = !this.muted;
         soundOnIcon.style.display = this.muted ? 'none' : 'block';
         soundOffIcon.style.display = this.muted ? 'block' : 'none';
-        if (this.muted) this.stopSiren();
+        if (this.muted) { this.stopSiren(); this.stopEngine(); }
     }
 
     updateSiren(isChasing) {
@@ -849,6 +873,56 @@ class SoundManager {
                 try { el.pause(); el.currentTime = 0; } catch (e) {}
             }
         }, 30);
+    }
+
+    // الموتور: بيتلف على حسب السرعة، والنغمة تطلع مع الـ playbackRate
+    updateEngine(isDriving) {
+        if (this.muted || !isDriving || gameState !== 'PLAYING') { this.stopEngine(); return; }
+        const el = this.engineEl;
+        if (this.engineFade) { clearInterval(this.engineFade); this.engineFade = null; }
+        let sp = (currentSpeed - 6) / 8.5;
+        if (nitroTimer > 0) sp += 0.15;
+        sp = Math.max(0, Math.min(1, sp));
+        const rate = ENGINE_RATE_LO + sp * (ENGINE_RATE_HI - ENGINE_RATE_LO);
+        const vol = ENGINE_VOL_LO + sp * (ENGINE_VOL_HI - ENGINE_VOL_LO);
+        this.engineRate += (rate - this.engineRate) * 0.12;
+        this.engineVol += (vol - this.engineVol) * 0.12;
+        // بنغيّر القيم بس لما تتغير فعلاً، عشان ما نرهقش محرك الصوت كل فريم
+        try {
+            if (Math.abs(el.playbackRate - this.engineRate) > 0.002) el.playbackRate = this.engineRate;
+            if (Math.abs(el.volume - this.engineVol) > 0.002) el.volume = this.engineVol;
+        } catch (e) {}
+        if (!this.engineActive || el.paused) {
+            this.engineActive = true;
+            try {
+                const p = el.play();
+                if (p && p.catch) p.catch(function () {});
+            } catch (e) {}
+        }
+    }
+
+    stopEngine() {
+        if (!this.engineActive || !this.engineEl) return;
+        this.engineActive = false;
+        const el = this.engineEl;
+        if (this.engineFade) { clearInterval(this.engineFade); this.engineFade = null; }
+        this.engineFade = setInterval(() => {
+            el.volume = Math.max(0, el.volume - 0.03);
+            if (el.volume <= 0.001) {
+                clearInterval(this.engineFade);
+                this.engineFade = null;
+                try { el.pause(); } catch (e) {}
+            }
+        }, 25);
+    }
+
+    // بداية الجولة: الموتور يرجع من أول الملف
+    resetEngine() {
+        if (this.engineFade) { clearInterval(this.engineFade); this.engineFade = null; }
+        this.engineActive = false;
+        this.engineRate = ENGINE_RATE_LO;
+        this.engineVol = ENGINE_VOL_LO;
+        try { this.engineEl.pause(); this.engineEl.currentTime = 0; this.engineEl.volume = 0; } catch (e) {}
     }
 
     // عملة: ياخد صوت فاضي من التلاتة ويبدأ من الأول، فالصوت الجديد بيقطع القديم
@@ -1467,6 +1541,7 @@ function startGame() {
     currentSpeed = baseSpeed;
     runCoins = 0;
     updateCoinsHUD();
+    sound.resetEngine();
     frameCount = 0;
     lastPickupLane = -1;
     screenShake = 0;
@@ -1493,6 +1568,7 @@ function startGame() {
 function triggerGameOver(reason) {
     gameState = 'GAMEOVER';
     sound.playCrash();
+    try { sound.stopEngine(); } catch (e) {}
     try { if (window.Android && Android.vibrate) Android.vibrate(120); } catch (e) {}
     screenShake = 18;
     gameOverReasonEl.textContent = reason;
@@ -1751,6 +1827,7 @@ function update() {
     }
 
     sound.updateSiren(wantedLevel > 0);
+    sound.updateEngine(true);
 
     // زحمة معتدلة: عربيات مدنية أقل ومسافة أطول بينها
     const spawnInterval = Math.max(48, Math.floor(72 - score / 240));
@@ -2606,6 +2683,7 @@ function setPaused(on) {
     player.vx = 0;
     if (paused) {
         try { sound.updateSiren(false); } catch (e) {}
+        try { sound.stopEngine(); } catch (e) {}
     }
     try { music.setPaused(paused); } catch (e) {}
     syncPauseUI();
