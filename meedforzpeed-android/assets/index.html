@@ -347,6 +347,167 @@
             display: inline-block;
         }
 
+        /* ===== مهام اليوم ===== */
+        #mission-hud {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 6px;
+            z-index: 11;
+            display: none;
+            text-align: center;
+            pointer-events: none;
+        }
+        #mission-hud-text {
+            display: inline-block;
+            max-width: 100%;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 2px 9px;
+            font-size: 0.58rem;
+            font-weight: 800;
+            color: #cbd5e1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #mission-hud-text.done { color: #86efac; border-color: rgba(74, 222, 128, 0.5); }
+
+        .missions-pill {
+            width: 100%;
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            background: rgba(15, 23, 42, 0.82);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .missions-pill:active { transform: translateY(2px); }
+        .missions-pill b { color: #38bdf8; }
+        .missions-pill.all { border-color: rgba(74, 222, 128, 0.6); color: #86efac; }
+        .missions-pill.all b { color: #4ade80; }
+
+        .missions-card { max-height: 82vh; overflow-y: auto; }
+        .missions-sub { color: #94a3b8; font-size: 0.74rem; font-weight: 700; margin: -2px 0 14px; }
+        .mission-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 14px;
+            padding: 10px 12px;
+            margin-bottom: 9px;
+        }
+        .mission-row.done { border-color: rgba(74, 222, 128, 0.55); background: rgba(22, 101, 52, 0.22); }
+        .mission-main { flex: 1; min-width: 0; }
+        .mission-text { font-size: 0.82rem; font-weight: 800; color: #f1f5f9; line-height: 1.35; }
+        .mission-row.done .mission-text { color: #86efac; }
+        .mission-bar { height: 6px; border-radius: 3px; background: #1e293b; margin-top: 7px; overflow: hidden; }
+        .mission-bar i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #22d3ee); width: 0%; transition: width 0.25s ease; }
+        .mission-row.done .mission-bar i { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .mission-num { font-size: 0.68rem; color: #94a3b8; font-weight: 800; margin-top: 4px; }
+        .mission-reward { flex: 0 0 auto; font-size: 0.8rem; font-weight: 900; color: #fbbf24; text-align: center; }
+        .mission-reward small { display: block; font-size: 0.6rem; color: #94a3b8; font-weight: 700; }
+        .mission-tick { flex: 0 0 auto; color: #4ade80; font-weight: 900; font-size: 1.1rem; }
+
+        #mission-toast {
+            position: fixed;
+            left: 50%;
+            top: 118px;
+            transform: translate(-50%, -8px);
+            background: linear-gradient(90deg, #16a34a, #22c55e);
+            color: #06210f;
+            font-weight: 900;
+            font-size: 0.8rem;
+            padding: 8px 14px;
+            border-radius: 14px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 30;
+            max-width: 92vw;
+            text-align: center;
+        }
+        #mission-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        /* ===== شاشة نهاية اللعبة ===== */
+        .end-card { padding: 16px 16px 18px; }
+        .end-title {
+            font-size: 1.4rem;
+            margin: 0 0 2px;
+            background: linear-gradient(135deg, #f87171, #ef4444);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+        .end-reason { font-size: 0.76rem; margin: 0 0 8px; }
+        .end-score { text-align: center; margin: 0 0 4px; }
+        .end-score-value {
+            font-size: 2.7rem;
+            font-weight: 900;
+            line-height: 1;
+            color: #38bdf8;
+            text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+        }
+        .end-score-label { font-size: 0.66rem; font-weight: 800; color: #94a3b8; margin-top: 2px; }
+        .end-best {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            text-align: center;
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: #4ade80;
+            background: rgba(22, 101, 52, 0.28);
+            border: 1px solid rgba(74, 222, 128, 0.45);
+            border-radius: 12px;
+            padding: 7px 10px;
+            margin: 0 0 10px;
+        }
+        .end-best b { color: #f1f5f9; font-size: 0.92rem; }
+        .end-best.plain {
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.75);
+            border-color: rgba(148, 163, 184, 0.3);
+        }
+        .end-stats { display: flex; gap: 7px; margin: 0 0 12px; }
+        .end-stat {
+            flex: 1 1 0;
+            min-width: 0;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            border-radius: 12px;
+            padding: 8px 4px;
+            text-align: center;
+        }
+        .end-stat span {
+            display: block;
+            font-size: 0.58rem;
+            font-weight: 800;
+            color: #94a3b8;
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .end-stat b { font-size: 0.98rem; font-weight: 900; color: #f1f5f9; }
+        .end-play { margin-top: 0; }
+        .end-row { display: flex; gap: 8px; margin-top: 9px; }
+        .end-half { flex: 1 1 0; margin-top: 0; font-size: 0.86rem; padding-left: 6px; padding-right: 6px; }
+
         #coins-val { color: #fbbf24; }
 
         .btn-secondary {
@@ -379,7 +540,29 @@
         .title-car { display: block; margin: 0 auto 4px; height: 84px; width: auto; padding: 6px 16px 12px; border-radius: 20px; background: radial-gradient(ellipse 62% 58% at 50% 60%, rgba(56, 189, 248, 0.30), rgba(56, 189, 248, 0.05) 62%, rgba(56, 189, 248, 0) 78%); filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.30)); }
         .game-tagline { color: #94a3b8; font-weight: 800; font-size: 0.95rem; margin: -8px 0 12px; }
 
-        #garage-screen { background: #090d16; backdrop-filter: none; -webkit-backdrop-filter: none; }
+        #garage-screen {
+            background: #090d16;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            justify-content: flex-start;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        #garage-screen .garage-card { flex: 0 0 auto; max-height: none; }
+        .car-stat {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 0.55rem;
+            font-weight: 800;
+            color: #7c8ba1;
+            margin-top: 3px;
+            flex-wrap: wrap;
+        }
+        .car-stat span { white-space: nowrap; }
+        .car-stat .up { color: #4ade80; }
+
         .overlay-screen.behind-garage { opacity: 0; visibility: hidden; pointer-events: none; }
         .section-title {
             font-weight: 800;
@@ -416,7 +599,7 @@
         .car-card:active { transform: translateY(2px); }
 
         .car-card img {
-            height: 104px;
+            height: 88px;
             width: auto;
             max-width: 100%;
             display: block;
@@ -658,6 +841,8 @@
         </div>
     </div>
 
+    <div id="mission-hud"><span id="mission-hud-text"></span></div>
+
 
     <!-- شاشة البداية -->
     <div id="start-screen" class="overlay-screen start-v2">
@@ -671,43 +856,47 @@
                 <button class="road-btn art-btn" data-road="night" aria-label="طريق ليل"><img src="btn_road_night.png" alt="طريق ليل"></button>
                 <button class="road-btn art-btn" data-road="day" aria-label="طريق نهار"><img src="btn_road_day.png" alt="طريق نهار"></button>
             </div>
+            <button id="missions-btn" class="missions-pill" aria-label="مهام اليوم">🎯 مهام اليوم <b id="missions-count">0/3</b></button>
         </div>
     </div>
 
     <!-- شاشة نهاية اللعبة -->
     <div id="gameover-screen" class="overlay-screen hidden">
-        <div class="modal-card">
+        <div class="modal-card end-card">
             <div id="new-record-badge" style="display:none;">🏆 رقم قياسي جديد!</div>
-            <h2 class="game-title" style="background: linear-gradient(135deg, #f87171, #ef4444); -webkit-background-clip: text;">انتهت المطاردة!</h2>
-            <p class="game-subtitle" id="gameover-reason">لقد تمكنت الشرطة من إيقافك.</p>
+            <h2 class="game-title end-title">انتهت المطاردة!</h2>
+            <p class="game-subtitle end-reason" id="gameover-reason">لقد تمكنت الشرطة من إيقافك.</p>
 
-            <div class="result-card">
-                <div class="result-item">
-                    <span style="color:#94a3b8;">النقاط النهائية:</span>
-                    <strong id="final-score" style="color:#38bdf8; font-size:1.15rem;">0</strong>
-                </div>
-                <div class="result-item">
-                    <span style="color:#94a3b8;">دوريات شرطة محطمة:</span>
-                    <strong id="final-busted-cops" style="color:#f87171;">0</strong>
-                </div>
-                <div class="result-item">
-                    <span style="color:#94a3b8;">العملات المجمعة:</span>
-                    <strong id="final-coins" style="color:#fbbf24;">0</strong>
-                </div>
-                <div class="result-item">
-                    <span style="color:#94a3b8;">رصيدك الآن:</span>
-                    <strong id="final-wallet" style="color:#fbbf24;">0</strong>
-                </div>
-                <div class="result-item">
-                    <span style="color:#94a3b8;">أعلى نتيجة:</span>
-                    <strong id="final-highscore" style="color:#4ade80;">0</strong>
-                </div>
+            <div class="end-score">
+                <div class="end-score-value" id="final-score">0</div>
+                <div class="end-score-label">نقطتك في الجولة</div>
+            </div>
+            <div class="end-best plain" id="end-best-line"><span id="end-best-note">أعلى نتيجة:</span> <b id="final-highscore">0</b></div>
+
+            <div class="end-stats">
+                <div class="end-stat"><span>🪙 عملات الجولة</span><b id="final-coins">0</b></div>
+                <div class="end-stat"><span>🚔 دوريات محطمة</span><b id="final-busted-cops">0</b></div>
+                <div class="end-stat"><span>رصيدك</span><b id="final-wallet">0</b></div>
             </div>
 
-            <button id="restart-btn" class="btn-primary">العب مرة أخرى</button>
-            <button id="garage-btn2" class="btn-secondary">🛠️ الجراج والتطويرات</button>
+            <button id="restart-btn" class="btn-primary end-play">العب مرة أخرى</button>
+            <div class="end-row">
+                <button id="garage-btn2" class="btn-secondary end-half">🛠️ الجراج</button>
+                <button id="home-btn" class="btn-secondary end-half">🏠 الرئيسية</button>
+            </div>
         </div>
     </div>
+
+    <!-- شاشة مهام اليوم -->
+    <div id="missions-screen" class="overlay-screen hidden">
+        <div class="modal-card missions-card">
+            <h2 class="game-title" style="font-size:1.5rem;">مهام اليوم</h2>
+            <p class="missions-sub">تلات مهام كل يوم · المكافأة بتتاخد أول ما المهمة تخلص</p>
+            <div id="missions-list"></div>
+            <button id="missions-close" class="btn-primary">رجوع</button>
+        </div>
+    </div>
+    <div id="mission-toast"></div>
 
     <!-- شاشة الجراج -->
     <div id="garage-screen" class="overlay-screen hidden">
@@ -1201,6 +1390,7 @@ function loadSave() {
             save.cars = owned;
         }
         if (o && typeof o.car === 'string' && save.cars.indexOf(o.car) >= 0) save.car = o.car;
+        if (o && o.missions && typeof o.missions.day === 'string' && Array.isArray(o.missions.list)) save.missions = o.missions;
         if (o && typeof o.road === 'string' && ROADS.some(r => r.id === o.road)) save.road = o.road;
     } catch (e) {}
 }
@@ -1220,21 +1410,31 @@ function coinValue() { return 1 + upLevel('value'); }
 
 // ===== السيارات =====
 const CARS = [
-    { id: 'black', name: 'الأسود الليلي', src: 'car_black.png', price: 0 },
-    { id: 'red', name: 'الأحمر الخارق', src: 'car_red.png', price: 350 },
-    { id: 'yellow', name: 'الأصفر العضلي', src: 'car_yellow.png', price: 550 },
-    { id: 'orange', name: 'البرتقالي الكلاسيك', src: 'car_orange.png', price: 800 },
-    { id: 'blue', name: 'الأزرق الخارق', src: 'car_blue.png', price: 1100 },
-    { id: 'green', name: 'الأخضر الوحشي', src: 'car_green.png', price: 1500 },
-    { id: 'teal', name: 'الفيروزي المتسابق', src: 'car_teal.png', price: 2000 },
-    { id: 'carbon', name: 'الأحمر الكربوني', src: 'car_carbon.png', price: 2600 },
-    { id: 'hyper', name: 'الأزرق الكربوني', src: 'car_hyper.png', price: 3300 },
-    { id: 'armored', name: 'المدرعة الرمادية', src: 'car_armored.png', price: 4200 }
+    { id: 'black', name: 'الأسود الليلي', src: 'car_black.png', price: 0, spd: 1, grip: 1 },
+    { id: 'red', name: 'الأحمر الخارق', src: 'car_red.png', price: 350, spd: 1, grip: 1 },
+    { id: 'yellow', name: 'الأصفر العضلي', src: 'car_yellow.png', price: 550, spd: 1, grip: 1 },
+    { id: 'orange', name: 'البرتقالي الكلاسيك', src: 'car_orange.png', price: 800, spd: 1, grip: 1 },
+    { id: 'blue', name: 'الأزرق الخارق', src: 'car_blue.png', price: 1100, spd: 1, grip: 1 },
+    { id: 'green', name: 'الأخضر الوحشي', src: 'car_green.png', price: 1500, spd: 1, grip: 1 },
+    { id: 'teal', name: 'الفيروزي المتسابق', src: 'car_teal.png', price: 2000, spd: 1, grip: 1 },
+    { id: 'carbon', name: 'الأحمر الكربوني', src: 'car_carbon.png', price: 2600, spd: 1, grip: 1 },
+    { id: 'hyper', name: 'الأزرق الكربوني', src: 'car_hyper.png', price: 3300, spd: 1, grip: 1 },
+    { id: 'armored', name: 'المدرعة الرمادية', src: 'car_armored.png', price: 4200, spd: 1, grip: 1 },
+    { id: 'violet', name: 'البنفسجي الشبح', src: 'car_violet.png', price: 4800, spd: 1.01, grip: 1.06 },
+    { id: 'lime', name: 'الليموني الصاروخ', src: 'car_lime.png', price: 5500, spd: 1.02, grip: 1.08 },
+    { id: 'pink', name: 'الوردي المتوحش', src: 'car_pink.png', price: 6300, spd: 1.03, grip: 1.1 },
+    { id: 'gold', name: 'الذهبي الملكي', src: 'car_gold.png', price: 7200, spd: 1.04, grip: 1.12 },
+    { id: 'ice', name: 'الأزرق الجليدي', src: 'car_ice.png', price: 8200, spd: 1.05, grip: 1.14 },
+    { id: 'neon', name: 'النيون الأخضر', src: 'car_neon.png', price: 9500, spd: 1.06, grip: 1.16 }
 ];
 const CAR_IMG = {};
 for (const c of CARS) { const im = new Image(); im.src = c.src; CAR_IMG[c.id] = im; }
 
 function playerImg() { return CAR_IMG[save.car] || CAR_IMG.black; }
+function carMul() {
+    const c = CARS.find(function (x) { return x.id === save.car; }) || CARS[0];
+    return { spd: c.spd || 1, grip: c.grip || 1 };
+}
 
 function syncTitleCar() {
     const el = document.getElementById('title-car');
@@ -1293,9 +1493,22 @@ function renderCars() {
         const st = document.createElement('div');
         st.className = 'car-state ' + (sel ? 'sel' : owned ? 'own' : 'price');
         st.textContent = sel ? 'مُختارة' : owned ? 'اختيار' : '🪙 ' + c.price;
+        const stats = document.createElement('div');
+        stats.className = 'car-stat';
+        const spdPct = Math.round((c.spd || 1) * 100);
+        const gripPct = Math.round((c.grip || 1) * 100);
+        const s1 = document.createElement('span');
+        s1.textContent = 'سرعة ' + spdPct + '%';
+        if (spdPct > 100) s1.className = 'up';
+        const s2 = document.createElement('span');
+        s2.textContent = 'تحكم ' + gripPct + '%';
+        if (gripPct > 100) s2.className = 'up';
+        stats.appendChild(s1);
+        stats.appendChild(s2);
         el.appendChild(img);
         el.appendChild(nm);
         el.appendChild(st);
+        el.appendChild(stats);
         el.addEventListener('click', function () { pickCar(c.id); });
         grid.appendChild(el);
     }
@@ -1313,6 +1526,272 @@ function updateCoinsHUD() {
 }
 
 loadSave();
+
+// ===== مهام اليوم =====
+// تلات مهام، بتتولد من تاريخ اليوم نفسه، فكل يوم ليه مهامه ونفس المهام طول اليوم.
+const MISSION_DEFS = [
+    { id: 'coins_run', kind: 'run', unit: 'عملة',  text: function (n) { return 'اجمع ' + n + ' عملة في جولة واحدة'; }, targets: [25, 30, 35], reward: 40 },
+    { id: 'cops_run',  kind: 'run', unit: 'دورية', text: function (n) { return 'كسّر ' + n + ' دورية شرطة في جولة واحدة'; }, targets: [2, 3], reward: 50 },
+    { id: 'score_run', kind: 'run', unit: 'نقطة',  text: function (n) { return 'اعمل ' + n + ' نقطة في جولة واحدة'; }, targets: [1000, 1500, 2000], reward: 50 },
+    { id: 'time_run',  kind: 'run', unit: 'ثانية', text: function (n) { return 'اعيش ' + n + ' ثانية في جولة واحدة'; }, targets: [60, 75, 90], reward: 40 },
+    { id: 'dist_day',  kind: 'day', unit: 'كم',    text: function (n) { return 'سوق ' + (n / 1000) + ' كم النهاردة'; }, targets: [3000, 5000, 8000], reward: 45 },
+    { id: 'coins_day', kind: 'day', unit: 'عملة',  text: function (n) { return 'اجمع ' + n + ' عملة النهاردة'; }, targets: [80, 120, 160], reward: 60 }
+];
+
+let missions = [];
+let missionsDay = '';
+let missionSaveTick = 0;
+let runDist = 0;
+let missionToastTimer = 0;
+let missionHudOn = false;
+
+function todayKey() {
+    const d = new Date();
+    const m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+}
+function seedFrom(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+}
+function makeRng(seed) {
+    let s = seed >>> 0;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+function missionDef(id) { return MISSION_DEFS.find(function (d) { return d.id === id; }) || null; }
+function missionText(m) { const d = missionDef(m.id); return d ? d.text(m.target) : ''; }
+
+function buildMissions(day) {
+    const rng = makeRng(seedFrom('meed-missions-' + day));
+    const runs = MISSION_DEFS.filter(function (d) { return d.kind === 'run'; });
+    const days = MISSION_DEFS.filter(function (d) { return d.kind === 'day'; });
+    const pick = function (arr) { return arr[Math.floor(rng() * arr.length)]; };
+    const a = pick(runs);
+    let b = pick(runs), guard = 0;
+    while (b.id === a.id && guard++ < 20) b = pick(runs);
+    const c = pick(days);
+    return [a, b, c].map(function (d) {
+        const ti = Math.floor(rng() * d.targets.length);
+        const t = d.targets[ti];
+        // هدف أصعب = مكافأة أكبر
+        return { id: d.id, kind: d.kind, target: t, progress: 0, done: false, reward: d.reward + ti * 15 };
+    });
+}
+
+function cleanMission(x) {
+    if (!x || typeof x.id !== 'string' || !missionDef(x.id)) return null;
+    const t = Math.max(1, Math.floor(Number(x.target) || 1));
+    return {
+        id: x.id,
+        kind: missionDef(x.id).kind,
+        target: t,
+        progress: Math.max(0, Math.floor(Number(x.progress) || 0)),
+        done: !!x.done,
+        reward: Math.max(0, Math.floor(Number(x.reward) || missionDef(x.id).reward))
+    };
+}
+
+function ensureMissions(force) {
+    const day = todayKey();
+    if (!force && missionsDay === day && missions.length === 3) return;
+    if (!force && save.missions && save.missions.day === day && Array.isArray(save.missions.list) && save.missions.list.length === 3) {
+        const list = save.missions.list.map(cleanMission);
+        if (list.every(function (x) { return !!x; })) {
+            missions = list;
+            missionsDay = day;
+            renderMissions();
+            updateMissionsPill();
+            updateMissionHud();
+            return;
+        }
+    }
+    missions = buildMissions(day);
+    missionsDay = day;
+    saveMissions();
+    renderMissions();
+    updateMissionsPill();
+    updateMissionHud();
+}
+
+function saveMissions() {
+    save.missions = { day: missionsDay, list: missions };
+    persist();
+}
+
+function missionComplete(m) {
+    if (m.done) return;
+    m.done = true;
+    m.progress = m.target;
+    save.coins += m.reward;
+    updateCoinsHUD();
+    saveMissions();
+    showMissionToast('✅ مهمة تمت: ' + missionText(m) + ' — +' + m.reward + ' عملة');
+    try { sound.init(); sound.playPickup(760, 1500); } catch (e) {}
+    renderMissions();
+    updateMissionsPill();
+    updateMissionHud();
+}
+
+function missionAddCoins(n) {
+    for (let i = 0; i < missions.length; i++) {
+        const m = missions[i];
+        if (m.done || m.id !== 'coins_day') continue;
+        m.progress += n;
+        if (m.progress >= m.target) missionComplete(m);
+        else updateMissionHud();
+    }
+}
+
+// كل فريم أثناء اللعب: مسافة + تقدّم المهام اللي بتتقاس في الجولة
+function missionsFrame(dMeters) {
+    if (!missions.length) return;
+    runDist += dMeters;
+    const vals = {
+        coins_run: coinsCollected,
+        cops_run: copsDestroyed,
+        score_run: Math.floor(score),
+        time_run: Math.floor(frameCount / 60)
+    };
+    for (let i = 0; i < missions.length; i++) {
+        const m = missions[i];
+        if (m.done) continue;
+        if (m.kind === 'run') {
+            const v = vals[m.id];
+            if (v !== undefined && v > m.progress) {
+                m.progress = v;
+                if (m.progress >= m.target) missionComplete(m);
+            }
+        } else if (m.id === 'dist_day') {
+            m.progress += dMeters;
+            if (m.progress >= m.target) missionComplete(m);
+        }
+    }
+    showMissionHud(true);
+    missionSaveTick++;
+    if (missionSaveTick >= 600) {
+        missionSaveTick = 0;
+        saveMissions();
+        if (missionsDay !== todayKey()) ensureMissions();
+    }
+    updateMissionHud();
+}
+
+function fmtMissionProgress(m) {
+    if (m.id === 'dist_day') {
+        const km = Math.min(m.progress, m.target) / 1000;
+        return (Math.round(km * 10) / 10) + ' من ' + (m.target / 1000) + ' كم';
+    }
+    const d = missionDef(m.id);
+    const p = Math.min(m.progress, m.target);
+    return p + ' من ' + m.target + (d && d.unit ? ' ' + d.unit : '');
+}
+
+function showMissionHud(on) {
+    if (missionHudOn === on) return;
+    missionHudOn = on;
+    const wrap = document.getElementById('mission-hud');
+    if (wrap) wrap.style.display = on ? 'block' : 'none';
+}
+
+function updateMissionHud() {
+    const el = document.getElementById('mission-hud-text');
+    if (!el || !missions.length) return;
+    const open = missions.filter(function (m) { return !m.done; });
+    let txt, doneCls = false;
+    if (!open.length) {
+        txt = '✅ مهام اليوم خلصت — كل التلاتة تمت';
+        doneCls = true;
+    } else {
+        let best = open[0], br = -1;
+        for (let i = 0; i < open.length; i++) {
+            const r = open[i].progress / open[i].target;
+            if (r > br) { br = r; best = open[i]; }
+        }
+        txt = '🎯 ' + missionText(best) + ' — ' + fmtMissionProgress(best);
+    }
+    if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle('done', doneCls);
+}
+
+function updateMissionsPill() {
+    const btn = document.getElementById('missions-btn');
+    const cnt = document.getElementById('missions-count');
+    if (!cnt) return;
+    const done = missions.filter(function (m) { return m.done; }).length;
+    cnt.textContent = done + '/' + missions.length;
+    if (btn) btn.classList.toggle('all', missions.length > 0 && done === missions.length);
+}
+
+function showMissionToast(text) {
+    const el = document.getElementById('mission-toast');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(missionToastTimer);
+    missionToastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+}
+
+function renderMissions() {
+    const list = document.getElementById('missions-list');
+    if (!list) return;
+    list.innerHTML = '';
+    for (let i = 0; i < missions.length; i++) {
+        const m = missions[i];
+        const row = document.createElement('div');
+        row.className = 'mission-row' + (m.done ? ' done' : '');
+        const main = document.createElement('div');
+        main.className = 'mission-main';
+        const tx = document.createElement('div');
+        tx.className = 'mission-text';
+        tx.textContent = missionText(m);
+        const bar = document.createElement('div');
+        bar.className = 'mission-bar';
+        const fill = document.createElement('i');
+        const pct = Math.max(0, Math.min(100, Math.round(100 * m.progress / m.target)));
+        fill.style.width = pct + '%';
+        bar.appendChild(fill);
+        const num = document.createElement('div');
+        num.className = 'mission-num';
+        num.textContent = m.done ? 'خلصت' : fmtMissionProgress(m);
+        main.appendChild(tx); main.appendChild(bar); main.appendChild(num);
+        row.appendChild(main);
+        if (m.done) {
+            const tick = document.createElement('div');
+            tick.className = 'mission-tick';
+            tick.textContent = '✓';
+            row.appendChild(tick);
+        } else {
+            const rew = document.createElement('div');
+            rew.className = 'mission-reward';
+            rew.innerHTML = '🪙 ' + m.reward + '<small>مكافأة</small>';
+            row.appendChild(rew);
+        }
+        list.appendChild(row);
+    }
+}
+
+const missionsScreen = document.getElementById('missions-screen');
+function openMissions() {
+    renderMissions();
+    missionsScreen.classList.remove('hidden');
+    startScreen.classList.add('behind-garage');
+    const hudEl = document.getElementById('hud');
+    if (hudEl) hudEl.style.visibility = 'hidden';
+}
+function closeMissions() {
+    missionsScreen.classList.add('hidden');
+    startScreen.classList.remove('behind-garage');
+    const hudEl = document.getElementById('hud');
+    if (hudEl) hudEl.style.visibility = '';
+}
+const missionsBtn = document.getElementById('missions-btn');
+if (missionsBtn) missionsBtn.addEventListener('click', function () { try { sound.init(); } catch (e) {} openMissions(); });
+const missionsClose = document.getElementById('missions-close');
+if (missionsClose) missionsClose.addEventListener('click', closeMissions);
+
+ensureMissions();
+
 setTimeout(function () { applyRoad(save.road, true); }, 0);
 document.addEventListener('click', function (ev) {
     const b = ev.target && ev.target.closest ? ev.target.closest('.road-btn') : null;
@@ -1396,7 +1875,7 @@ let touchBrake = false;
 
 function touchAllowed(el) {
     if (!el || !el.closest) return true;
-    return !el.closest('button, #start-screen, #gameover-screen, #garage-screen, #hud');
+    return !el.closest('button, #start-screen, #gameover-screen, #garage-screen, #missions-screen, #hud');
 }
 
 function touchStart(e) {
@@ -1495,6 +1974,23 @@ window.addEventListener('keyup', (e) => {
 
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
+
+// ===== رجوع من شاشة النهاية للشاشة الرئيسية =====
+function backToMenu() {
+    try { sound.stopSiren(); sound.stopEngine(); } catch (e) {}
+    gameOverScreen.classList.add('hidden');
+    paused = false;
+    syncPauseUI();
+    startScreen.classList.remove('hidden');
+    gameState = 'START';
+    showMissionHud(false);
+    setupDemoScene();
+    updateCoinsHUD();
+    ensureMissions();
+}
+const homeBtn = document.getElementById('home-btn');
+if (homeBtn) homeBtn.addEventListener('click', function () { try { sound.init(); } catch (e) {} backToMenu(); });
+
 muteBtn.addEventListener('click', () => { sound.toggleMute(); music.syncMute(); });
 
 // --- إعداد مشهد استعراضي متحرك لشاشة البداية ---
@@ -1537,11 +2033,13 @@ function startGame() {
     wantedLevel = 1;
     policeCooldown = 40;
     nitroTimer = 0;
-    baseSpeed = 6 * speedMul();
+    baseSpeed = 6 * speedMul() * carMul().spd;
     currentSpeed = baseSpeed;
     runCoins = 0;
     updateCoinsHUD();
     sound.resetEngine();
+    runDist = 0;
+    ensureMissions();
     frameCount = 0;
     lastPickupLane = -1;
     screenShake = 0;
@@ -1577,6 +2075,7 @@ function triggerGameOver(reason) {
     createExplosion(player.x + player.width / 2, player.y + player.height / 2, '#f59e0b', 24);
 
     const finalScoreInt = Math.floor(score);
+    const prevBest = highScore;
     let isNewRecord = false;
     if (finalScoreInt > highScore) {
         highScore = finalScoreInt;
@@ -1595,7 +2094,22 @@ function triggerGameOver(reason) {
     const walletEl = document.getElementById('final-wallet');
     if (walletEl) walletEl.textContent = save.coins;
     finalHighScoreEl.textContent = highScore;
+    const bestLine = document.getElementById('end-best-line');
+    const bestNote = document.getElementById('end-best-note');
+    if (bestLine && bestNote) {
+        if (isNewRecord) {
+            bestLine.classList.remove('plain');
+            bestNote.textContent = prevBest > 0
+                ? 'كان أحسن نتيجة ' + prevBest + ' نقطة — أعلى نتيجة:'
+                : 'أول جولة ليك — أعلى نتيجة:';
+        } else {
+            bestLine.classList.add('plain');
+            bestNote.textContent = 'أعلى نتيجة — باقي ' + (highScore - finalScoreInt) + ' نقطة:';
+        }
+    }
     newRecordBadge.style.display = isNewRecord ? 'inline-block' : 'none';
+    saveMissions();
+    showMissionHud(false);
 
     setTimeout(() => {
         if (gameState === 'GAMEOVER') {
@@ -1782,7 +2296,7 @@ function update() {
     frameCount++;
     if (nitroTimer > 0) nitroTimer--;
 
-    baseSpeed = (6 + Math.min(8.5, score / 420)) * speedMul();
+    baseSpeed = (6 + Math.min(8.5, score / 420)) * speedMul() * carMul().spd;
     let targetSpeed = baseSpeed;
     if (nitroTimer > 0) {
         targetSpeed = baseSpeed * 1.65;
@@ -1798,7 +2312,7 @@ function update() {
     score += currentSpeed * 0.045;
 
     // حركة اللاعب الأفقية
-    const moveAccel = 0.9 * handleMul();
+    const moveAccel = 0.9 * handleMul() * carMul().grip;
     const friction = 0.84;
     if (keys.left) player.vx -= moveAccel;
     if (keys.right) player.vx += moveAccel;
@@ -1828,6 +2342,7 @@ function update() {
 
     sound.updateSiren(wantedLevel > 0);
     sound.updateEngine(true);
+    missionsFrame(currentSpeed * 0.074);
 
     // زحمة معتدلة: عربيات مدنية أقل ومسافة أطول بينها
     const spawnInterval = Math.max(48, Math.floor(72 - score / 240));
@@ -1982,6 +2497,7 @@ function update() {
                 coinsCollected++;
                 runCoins += coinValue();
                 updateCoinsHUD();
+                missionAddCoins(1);
                 sound.playCoin();
                 createExplosion(p.x, p.y, '#fbbf24', 12);
                 addFloatingText(p.x, p.y, '+25', '#fbbf24');
@@ -2007,6 +2523,7 @@ function update() {
 function updateHUD() {
     scoreEl.textContent = Math.floor(score);
     updateCoinsHUD();
+    updateMissionHud();
     const kmh = Math.max(0, Math.round(currentSpeed * 16));
     if (speedNumEl) speedNumEl.textContent = kmh;
     updateWantedStars();
