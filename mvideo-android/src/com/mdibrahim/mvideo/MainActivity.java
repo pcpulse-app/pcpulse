@@ -41,7 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.3";
+    static final String VERSION = "1.0.4";
     static final int RED = Color.rgb(230, 57, 70);
     static final int BG = Color.BLACK;
     static final int CARD = Color.rgb(20, 20, 20);
@@ -197,11 +197,14 @@ public class MainActivity extends Activity {
         linkRow.setGravity(Gravity.END);
         Button paste = ghostButton("Paste");
         paste.setOnClickListener(v -> pasteLink());
+        Button clear = ghostButton("Clear");
+        clear.setOnClickListener(v -> clearLink());
         checkBtn = actionButton("Check link");
         checkBtn.setOnClickListener(v -> check());
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp1.setMargins(dp(8), dp(8), 0, 0);
         linkRow.addView(paste, lp1);
+        linkRow.addView(clear, lp1);
         linkRow.addView(checkBtn, lp1);
         linkCard.addView(linkRow);
 
@@ -294,6 +297,23 @@ public class MainActivity extends Activity {
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     void status(String s) { statusView.setText(s); }
+
+    /** Wipes the link and everything shown for it, so the next link can be pasted straight away. */
+    void clearLink() {
+        if (busy) return;
+        linkBox.setText("");
+        media = null;
+        selected = 0;
+        resultCard.setVisibility(View.GONE);
+        optionsBox.removeAllViews();
+        titleView.setText("");
+        metaView.setText("");
+        bar.setVisibility(View.GONE);
+        stopBtn.setVisibility(View.GONE);
+        downloadBtn.setVisibility(View.GONE);
+        status("");
+        linkBox.requestFocus();
+    }
 
     void check() {
         if (busy) return;

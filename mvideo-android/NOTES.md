@@ -70,6 +70,13 @@ DOWNLOADER" close to the square's bottom edge and the adaptive mask only shows t
 at 88% the sub-line was clipped, at 66% nothing is. "M tube" stays legible down to about 96px; the
 "VIDEO DOWNLOADER" line turns to mush below ~144px and at 48px the whole lockup is mush.
 
+## Clear button (1.0.4)
+He asked for a Clear button beside Paste that wipes the link so the next one can be pasted straight
+away. The link row is now Paste / Clear / Check link, all right aligned; Clear is the same ghost
+style as Paste. clearLink() empties the field, drops the resolved media, hides the result card and
+its option rows, hides the download/stop buttons and the progress bar, clears the status line, and
+puts the cursor back in the field. It does nothing while a resolve or a download is running.
+
 ## Not verified
 No Android runtime here, so nothing has run on a phone: the UI, the MediaStore save, the
 MediaMuxer merge and the installer handoff are all unproven on a device. The extraction code
