@@ -2,23 +2,34 @@ import json, os, hashlib, urllib.request, urllib.error
 
 TOK = open('/home/sandbox/.vault/github-pcpulse-release-token-5a6e43/password').read().strip()
 REPO = 'pcpulse-app/pcpulse'
-TAG = 'meedforzpeed-android-v1.0.10'
-NAME = 'Meed for Zpeed v1.0.10'
+TAG = 'meedforzpeed-android-v1.0.11'
+NAME = 'Meed for Zpeed v1.0.11'
 HEAD = open('/tmp/head_mchase.txt').read().strip()
-APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.10.apk')
-ASSET = 'MeedForZpeed-1.0.10.apk'
-BODY = """Meed for Zpeed 1.0.10
+APK = os.path.expanduser('~/build/mchase/MeedForZpeed-1.0.11.apk')
+ASSET = 'MeedForZpeed-1.0.11.apk'
+BODY = """Meed for Zpeed 1.0.11
 
 A top-down police chase game, made from the user's own HTML game, on the phone.
+
+New in 1.0.11
+- The player car has its own engine sound now, from his recording. It loops while he is
+  driving and its pitch and level follow the car's speed, so it revs when he speeds up and
+  settles when he slows instead of droning at one note. Nitro pushes it a little higher.
+- The engine sits under the music, the music stays under the siren: engine about 5.5 dB below
+  the music when slow and 3 dB below at top speed, siren about 5 dB above the music.
+- The engine stops at game over and while paused, comes back where it left off on resume,
+  starts from the top on a new run, and follows the sound button like everything else.
 
 New in 1.0.10
 - The police siren is now his own siren recording instead of the generated tone. It loops
   while a chase is on and stops when the chase is over. It is trimmed to whole sweep cycles
   with the join blended, so the loop has no gap and no click.
-- The siren sits above the music and below a crash: music at 26% of full level, siren at 70%
-  of its own level, and the coin, crash and nitro sounds raised so they still cut through.
-- The sound button stops the siren along with the music and the effects, and the pause button
-  stops it too, both with a short fade instead of a cut.
+- The coin sound is his own chime as well, cut to 0.45 seconds. Quick pickups restart it
+  instead of stacking on top of each other, so a handful of coins does not turn into noise.
+- Levels: music at 26% of full, siren at 70%, coin at 50%, and the crash and nitro sounds
+  raised so they still cut through both.
+- The sound button stops the siren and the coin along with the music and the effects, and the
+  pause button stops them too, both with a short fade instead of a cut.
 
 New in 1.0.9
 - Background music: three hype tracks that hand over to each other instead of stopping at
