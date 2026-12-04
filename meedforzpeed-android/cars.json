@@ -68,5 +68,59 @@
     "file": "car_armored.png",
     "price": 4200,
     "src": "/downloads/image-97a3ff03.png"
+  },
+  {
+    "id": "violet",
+    "name": "البنفسجي الشبح",
+    "file": "car_violet.png",
+    "price": 4800,
+    "spd": 1.01,
+    "grip": 1.06,
+    "src": null
+  },
+  {
+    "id": "lime",
+    "name": "الليموني الصاروخ",
+    "file": "car_lime.png",
+    "price": 5500,
+    "spd": 1.02,
+    "grip": 1.08,
+    "src": null
+  },
+  {
+    "id": "pink",
+    "name": "الوردي المتوحش",
+    "file": "car_pink.png",
+    "price": 6300,
+    "spd": 1.03,
+    "grip": 1.1,
+    "src": null
+  },
+  {
+    "id": "gold",
+    "name": "الذهبي الملكي",
+    "file": "car_gold.png",
+    "price": 7200,
+    "spd": 1.04,
+    "grip": 1.12,
+    "src": null
+  },
+  {
+    "id": "ice",
+    "name": "الأزرق الجليدي",
+    "file": "car_ice.png",
+    "price": 8200,
+    "spd": 1.05,
+    "grip": 1.14,
+    "src": null
+  },
+  {
+    "id": "neon",
+    "name": "النيون الأخضر",
+    "file": "car_neon.png",
+    "price": 9500,
+    "spd": 1.06,
+    "grip": 1.16,
+    "src": null
   }
 ]
