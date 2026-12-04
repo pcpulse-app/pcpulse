@@ -665,6 +665,8 @@ exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_traffic.py'), encodi
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_roads.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_alert.py'), encoding='utf-8').read())
 exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_hud.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_speed.py'), encoding='utf-8').read())
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_bounds.py'), encoding='utf-8').read())
 
 import json
 CARS = json.load(io.open(os.path.expanduser('~/build/mchase/cars.json'), encoding='utf-8'))
