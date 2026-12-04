@@ -1,0 +1,22 @@
+[
+  {
+    "id": "night",
+    "name": "مدينة ليل",
+    "file": "road_night.jpg",
+    "imgW": 768,
+    "imgH": 1376,
+    "roadX0": 198,
+    "roadX1": 574,
+    "lanes": 4
+  },
+  {
+    "id": "day",
+    "name": "طريق نهاري",
+    "file": "road_day.jpg",
+    "imgW": 768,
+    "imgH": 1376,
+    "roadX0": 198,
+    "roadX1": 574,
+    "lanes": 4
+  }
+]
