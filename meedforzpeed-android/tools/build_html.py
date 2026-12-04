@@ -65,7 +65,7 @@ sub('    </style>\n</head>', """        #coins-val { color: #fbbf24; }
         }
         .garage-coins small { color: #94a3b8; font-weight: 700; }
 
-        .title-car { display: block; margin: 0 auto 6px; height: 76px; width: auto; filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.35)); }
+        .title-car { display: block; margin: 0 auto 4px; height: 84px; width: auto; padding: 6px 16px 12px; border-radius: 20px; background: radial-gradient(ellipse 62% 58% at 50% 60%, rgba(56, 189, 248, 0.30), rgba(56, 189, 248, 0.05) 62%, rgba(56, 189, 248, 0) 78%); filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.30)); }
         .game-tagline { color: #94a3b8; font-weight: 800; font-size: 0.95rem; margin: -8px 0 12px; }
 
         #garage-screen { background: #090d16; backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -78,11 +78,13 @@ sub('    </style>\n</head>', """        #coins-val { color: #fbbf24; }
         }
 
         #car-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 7px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
             margin-bottom: 14px;
         }
+        #car-grid .car-card { flex: 0 0 calc((100% - 8px) / 2); }
 
         .car-card {
             background: rgba(30, 41, 59, 0.9);
@@ -103,7 +105,7 @@ sub('    </style>\n</head>', """        #coins-val { color: #fbbf24; }
         .car-card:active { transform: translateY(2px); }
 
         .car-card img {
-            height: 72px;
+            height: 104px;
             width: auto;
             max-width: 100%;
             display: block;
@@ -111,7 +113,7 @@ sub('    </style>\n</head>', """        #coins-val { color: #fbbf24; }
         }
 
         .car-name {
-            font-size: 0.6rem;
+            font-size: 0.68rem;
             font-weight: 800;
             color: #cbd5e1;
             line-height: 1.25;
@@ -227,7 +229,7 @@ const UPGRADES = [
     { id: 'magnet',   name: 'مغناطيس العملات',  desc: 'يجذب العملات من مسافة أكبر',      costs: [35, 80, 160, 300],      max: 4 },
     { id: 'value',    name: 'قيمة العملة',      desc: '+1 عملة لكل عملة تلتقطها',       costs: [50, 120, 250, 480],     max: 4 }
 ];
-let save = { coins: 0, up: { speed: 0, handling: 0, nitro: 0, magnet: 0, value: 0 }, cars: ['red'], car: 'red' };
+let save = { coins: 0, up: { speed: 0, handling: 0, nitro: 0, magnet: 0, value: 0 }, cars: ['black'], car: 'black' };
 let runCoins = 0;
 
 function loadSave() {
@@ -241,7 +243,7 @@ function loadSave() {
             save.up[u.id] = Math.min(u.max, Math.max(0, v));
         }
         if (o && Array.isArray(o.cars)) {
-            const owned = ['red'];
+            const owned = ['black'];
             for (const id of o.cars) if (CARS.some(c => c.id === id) && owned.indexOf(id) < 0) owned.push(id);
             save.cars = owned;
         }
@@ -261,16 +263,11 @@ function magnetPad() { return 12 * upLevel('magnet'); }
 function coinValue() { return 1 + upLevel('value'); }
 
 // ===== السيارات =====
-const CARS = [
-    { id: 'red',    name: 'الأحمر الخارق',      src: 'car_red.png',    price: 0 },
-    { id: 'yellow', name: 'الأصفر العضلي',      src: 'car_yellow.png', price: 350 },
-    { id: 'orange', name: 'البرتقالي الكلاسيك', src: 'car_orange.png', price: 700 },
-    { id: 'blue',   name: 'الأزرق الخارق',      src: 'car_blue.png',   price: 1200 }
-];
+const CARS = __CARS__;
 const CAR_IMG = {};
 for (const c of CARS) { const im = new Image(); im.src = c.src; CAR_IMG[c.id] = im; }
 
-function playerImg() { return CAR_IMG[save.car] || CAR_IMG.red; }
+function playerImg() { return CAR_IMG[save.car] || CAR_IMG.black; }
 
 function syncTitleCar() {
     const el = document.getElementById('title-car');
@@ -573,6 +570,19 @@ function drawSpriteCar(img, w, h, isPolice) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const dh = h * 1.05;
     const dw = dh * (iw / ih);
+    if (!isPolice) {
+        // هالة خفيفة تحت سيارة اللاعب عشان تبان على الطريق الليلي
+        const gr = Math.max(dw, dh) * 0.66;
+        const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, gr);
+        gg.addColorStop(0, 'rgba(186, 214, 255, 0.22)');
+        gg.addColorStop(1, 'rgba(186, 214, 255, 0)');
+        ctx.save();
+        ctx.fillStyle = gg;
+        ctx.beginPath();
+        ctx.arc(0, 0, gr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
     ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
     if (isPolice) {
         const on = Math.floor(Date.now() / 110) % 2 === 0;
@@ -611,7 +621,7 @@ sub("""    if (isPlayer) {
 
 # ---------------------------------------------------------------- name
 resub(r'            <svg width="72" height="72" viewBox="0 0 72 72".*?</svg>\n            <h1 class="game-title">هروب من الشرطة</h1>',
-      '''            <img src="car_red.png" alt="" class="title-car" id="title-car">
+      '''            <img src="car_black.png" alt="" class="title-car" id="title-car">
             <h1 class="game-title" style="direction:ltr;">Meed for Zpeed</h1>
             <div class="game-tagline">هروب من الشرطة</div>''', 'start title')
 
@@ -650,5 +660,20 @@ sub("""function triggerGameOver(reason) {
     sound.playCrash();
     try { if (window.Android && Android.vibrate) Android.vibrate(120); } catch (e) {}""", 'vibrate on crash')
 
+exec(io.open(os.path.expanduser('~/build/mchase/tools/patch_police.py'), encoding='utf-8').read())
+
+import json
+CARS = json.load(io.open(os.path.expanduser('~/build/mchase/cars.json'), encoding='utf-8'))
+assert CARS[0]['price'] == 0 and len(CARS) >= 2, 'cars.json must start with the free starter'
+assert [c['price'] for c in CARS] == sorted(c['price'] for c in CARS), 'prices must rise'
+for c in CARS:
+    if not os.path.exists(os.path.expanduser('~/build/mchase/assets/' + c['file'])):
+        print('MISSING SPRITE:', c['file']); sys.exit(1)
+cars_js = '[\n' + ''.join(
+    "    { id: '%s', name: '%s', src: '%s', price: %d },\n" % (c['id'], c['name'], c['file'], c['price'])
+    for c in CARS) + ']'
+cars_js = cars_js.replace("},\n]", "}\n]")
+assert html.count('__CARS__') == 1
+html = html.replace('__CARS__', cars_js)
 io.open(OUT, 'w', encoding='utf-8').write(html)
 print('patched', n, 'anchors ->', OUT, len(html), 'bytes')
