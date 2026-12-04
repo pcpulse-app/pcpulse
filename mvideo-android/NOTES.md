@@ -180,3 +180,10 @@ video id, loads the link once in a WebView (desktop agent, JavaScript on) purely
 it lands on, then destroys it and clears its cookies. No sign-in, nothing typed, nothing kept.
 All HTTP timeouts dropped from 15 s/25 s to 8 s/20 s per hop, with per-route overrides.
 Still unverified on a device: whether Android's TLS gets past Facebook's check, and the WebView hop.
+
+## X quality list (1.0.10)
+The mirror route (the one his phone actually uses, since syndication is unreachable) now lists every mp4
+variant as its own button, labelled WxH (size read from the file address, because the mirror leaves it
+out of the JSON), biggest first, with an approximate size. His test post gives 720x1126, 480x750, 320x500.
+Verified on the JVM against his post. Not verified on a phone: the button list rendering (existing
+option list code, unchanged).

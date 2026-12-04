@@ -196,28 +196,47 @@ class Sites {
         JSONObject author = t.optJSONObject("author");
         if (author != null) m.author = author.optString("name", "");
 
+        // every mp4 variant is offered, so he can pick the size himself instead of getting one
+        List<Object[]> picks = new ArrayList<>();
         for (int i = 0; i < vids.length(); i++) {
             JSONObject v = vids.optJSONObject(i);
             if (v == null) continue;
+            int dur = v.optInt("duration", 0);
+            if (m.durationSec <= 0 && dur > 0) m.durationSec = dur;
             JSONArray vars = v.optJSONArray("variants");
-            String best = "";
-            int bestH = 0;
             for (int k = 0; vars != null && k < vars.length(); k++) {
                 JSONObject va = vars.optJSONObject(k);
                 if (va == null) continue;
                 if (!va.optString("content_type", "").startsWith("video/mp4")) continue;
-                int h = va.optInt("height", 0);
                 String u = va.optString("url", "");
                 if (u.isEmpty()) continue;
-                if (h >= bestH) { bestH = h; best = u; }
+                boolean seen = false;
+                for (Object[] p : picks) if (u.equals(p[3])) seen = true;
+                if (seen) continue;
+                int h = va.optInt("height", 0), w = va.optInt("width", 0), br = va.optInt("bitrate", 0);
+                if (w <= 0 || h <= 0) {
+                    // the mirror leaves the size out of the JSON, but the file address carries it
+                    Matcher wh = Pattern.compile("/(\\d{2,4})x(\\d{2,4})/").matcher(u);
+                    if (wh.find()) {
+                        w = Integer.parseInt(wh.group(1));
+                        h = Integer.parseInt(wh.group(2));
+                    }
+                }
+                picks.add(new Object[]{w, h, br, u});
             }
-            if (best.isEmpty()) best = v.optString("url", "");
-            if (best.isEmpty()) continue;
-            if (bestH <= 0) bestH = v.optInt("height", 0);
-            int dur = v.optInt("duration", 0);
-            if (m.durationSec <= 0 && dur > 0) m.durationSec = dur;
-            m.add(bestH > 0 ? bestH + "p" : "MP4",
-                    m.durationSec > 0 ? "MP4 · " + Net.dur(m.durationSec) : "MP4", best, null, bestH);
+        }
+        if (picks.isEmpty()) throw new Answer("That post has no video in it.");
+        Collections.sort(picks, (a, b) -> {
+            int ha = (Integer) a[1], hb = (Integer) b[1];
+            if (ha != hb) return hb - ha;
+            return ((Integer) b[2]) - ((Integer) a[2]);
+        });
+        for (Object[] pick : picks) {
+            int w = (Integer) pick[0], h = (Integer) pick[1], br = (Integer) pick[2];
+            String u = (String) pick[3];
+            String label = (w > 0 && h > 0) ? w + "x" + h : (h > 0 ? h + "p" : "MP4");
+            String size = br > 0 && m.durationSec > 0 ? Net.human(br * m.durationSec / 8) : "";
+            m.add(label, size.isEmpty() ? "MP4" : "MP4 · " + size, u, null, h);
         }
         if (m.options.isEmpty()) throw new Answer("That post has no video in it.");
         return m;
