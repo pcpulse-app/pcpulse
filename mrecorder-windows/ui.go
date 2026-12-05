@@ -465,7 +465,7 @@ func runUI() {
 								}),
 								layout.Flexed(1, layout.Spacer{}.Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return ghostPill(gtx, th, &updBtn, "Updates", false)
+									return pillBtn(gtx, th, &updBtn, "Updates")
 								}),
 							)
 						}),
