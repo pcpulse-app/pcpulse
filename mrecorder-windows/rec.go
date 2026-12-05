@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	Version    = "1.0.5"
+	Version    = "1.0.6"
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mrecorder-windows-v"
 	ffmpegSize = 110590976 // size of the bundled ffmpeg.exe, used to detect a missing or damaged copy

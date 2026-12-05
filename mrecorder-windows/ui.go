@@ -499,8 +499,9 @@ func runUI() {
 					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+								layout.Flexed(1, layout.Spacer{}.Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									wpx := gtx.Dp(unit.Dp(150))
+									wpx := gtx.Dp(unit.Dp(80))
 									hpx := int(float32(wpx) * logoAspect)
 									gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
 									return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
