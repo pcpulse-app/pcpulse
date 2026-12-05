@@ -74,16 +74,19 @@ func fill(gtx layout.Context, c color.NRGBA) {
 
 func card(gtx layout.Context, w layout.Widget) layout.Dimensions {
 	return layout.Inset{Bottom: unit.Dp(8)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		// every card is exactly the width the page gives it, whatever its content measures
+		cw := gtx.Constraints.Max.X
+		gtx.Constraints.Min.X = cw
 		m := op.Record(gtx.Ops)
 		dims := layout.UniformInset(unit.Dp(10)).Layout(gtx, w)
 		call := m.Stop()
 		rr := gtx.Dp(10)
 		st := clip.UniformRRect(
-			image.Rect(0, 0, dims.Size.X, dims.Size.Y), rr).Push(gtx.Ops)
+			image.Rect(0, 0, cw, dims.Size.Y), rr).Push(gtx.Ops)
 		paint.Fill(gtx.Ops, colCard)
 		st.Pop()
 		call.Add(gtx.Ops)
-		return dims
+		return layout.Dimensions{Size: image.Pt(cw, dims.Size.Y)}
 	})
 }
 
