@@ -17,8 +17,9 @@ cp libs/jni/arm64-v8a/*.so out/lib/arm64-v8a/
 cp libs/jni/armeabi-v7a/*.so out/lib/armeabi-v7a/
 (cd out && zip -q -r app.apk lib)
 $BT/zipalign -f 4 out/app.apk out/aligned.apk
-$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MRemoveBG-1.0.0.apk out/aligned.apk
-rm -f MRemoveBG-1.0.0.apk.idsig
-$BT/apksigner verify --print-certs MRemoveBG-1.0.0.apk | grep SHA-256
-$BT/aapt dump badging MRemoveBG-1.0.0.apk | head -2
-ls -l MRemoveBG-1.0.0.apk
+export KPW=$(cat ~/.vault/m-clipboard-apk-keystore-cad638/password)
+$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MRemoveBG-1.0.1.apk out/aligned.apk
+rm -f MRemoveBG-1.0.1.apk.idsig
+$BT/apksigner verify --print-certs MRemoveBG-1.0.1.apk | grep SHA-256
+$BT/aapt dump badging MRemoveBG-1.0.1.apk | head -2
+ls -l MRemoveBG-1.0.1.apk

@@ -8,19 +8,19 @@ orig = os.path.join(out, 'original_person.jpg')
 
 empty = {
     'vis': {'chips': 'gone', 'actions': 'gone', 'progress': 'gone', 'working': 'gone'},
-    'text': {'versionText': 'Version 1.0.0'},
+    'text': {'versionText': 'Version 1.0.1'},
 }
 result = {
     'vis': {'emptyHint': 'gone', 'chips': 'visible', 'actions': 'visible', 'progress': 'gone', 'working': 'gone'},
     'image': {'preview': cut},
-    'text': {'versionText': 'Version 1.0.0'},
+    'text': {'versionText': 'Version 1.0.1'},
 }
 before = {
     'vis': {'emptyHint': 'gone', 'chips': 'visible', 'actions': 'visible', 'progress': 'gone', 'working': 'gone'},
     'image': {'preview': orig},
     'bg': {'chipAfter': '@drawable/bg_chip', 'chipBefore': '@drawable/bg_chip_on'},
     'textColor': {'chipAfter': '@color/muted', 'chipBefore': '@color/red'},
-    'text': {'versionText': 'Version 1.0.0'},
+    'text': {'versionText': 'Version 1.0.1'},
 }
 shots = []
 shots.append(R.render(empty, os.path.join(out, 'shot_empty.png')))
