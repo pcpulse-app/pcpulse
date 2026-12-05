@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">M vid small</string>
+    <string name="tagline">Big video in. Small video out.</string>
+    <string name="pick">Choose video</string>
+    <string name="empty_hint">Pick a video, choose a target size, and it is re-encoded on this phone. Nothing is uploaded.</string>
+    <string name="target">Target size</string>
+    <string name="half">Half</string>
+    <string name="make_small">Make it small</string>
+    <string name="working">Compressing…</string>
+    <string name="share">Share video</string>
+    <string name="saved">Saved to Movies / M vid small</string>
+    <string name="note">Everything runs on this phone. The video is re-encoded at a lower bitrate and the sound is kept as it is.</string>
+    <string name="credit">Designed by Mohamed Ibrahim</string>
+    <string name="copyright">© 2027 All rights reserved</string>
+    <string name="version">Version %1$s</string>
+    <string name="err_open">Could not open that video.</string>
+    <string name="err_run">That video could not be compressed on this phone.</string>
+    <string name="no_app">No app to handle that.</string>
+    <string name="already">This one is already under the target.</string>
+    <string name="result">%1$s to %2$s</string>
+    <string name="details">%1$s · %2$s · %3$dx%4$d</string>
+</resources>
