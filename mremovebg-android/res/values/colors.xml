@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FFFFFF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#141414</color>
+    <color name="muted">#6B6B6B</color>
+    <color name="line">#E6E6E6</color>
+    <color name="chip">#F4F4F4</color>
+    <color name="red">#940000</color>
+    <color name="red_dark">#6E0000</color>
+    <color name="red_soft">#FBEDED</color>
+    <color name="checker">#EDEDED</color>
+</resources>

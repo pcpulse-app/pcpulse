@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">M remove BG</string>
+    <string name="tagline">One tap. Background gone.</string>
+    <string name="choose">Choose photo</string>
+    <string name="capture">Take photo</string>
+    <string name="save">Save PNG</string>
+    <string name="share">Share</string>
+    <string name="after">After</string>
+    <string name="before">Before</string>
+    <string name="working">Removing background…</string>
+    <string name="working_hint">First run loads the model, this one takes a few seconds longer.</string>
+    <string name="empty_hint">Pick a photo and the background comes off here on the phone. Nothing is uploaded.</string>
+    <string name="note">Everything runs on this phone. The photo never leaves it, and the cutout is saved as a transparent PNG.</string>
+    <string name="err_load">Could not open that photo.</string>
+    <string name="err_run">That one did not work. Try another photo.</string>
+    <string name="err_mem">Not enough memory for that photo. Try a smaller one.</string>
+    <string name="saved">Saved to Pictures / M remove BG</string>
+    <string name="share_title">Share cutout</string>
+    <string name="no_app">No app to handle that.</string>
+    <string name="credit">Designed by Mohamed Ibrahim</string>
+    <string name="year">© 2027</string>
+    <string name="version">Version %1$s</string>
+</resources>
