@@ -107,3 +107,57 @@ func pickFolder(start string) string {
 	}
 	return strings.TrimSpace(string(out))
 }
+
+// ---------- window and taskbar icon ----------
+
+var (
+	k32                  = syscall.NewLazyDLL("kernel32.dll")
+	u32                  = syscall.NewLazyDLL("user32.dll")
+	procGetModuleHandleW = k32.NewProc("GetModuleHandleW")
+	procLoadImageW       = u32.NewProc("LoadImageW")
+	procEnumWindows      = u32.NewProc("EnumWindows")
+	procGetWindowPID     = u32.NewProc("GetWindowThreadProcessId")
+	procIsWindowVisible  = u32.NewProc("IsWindowVisible")
+	procSendMessageW     = u32.NewProc("SendMessageW")
+)
+
+const (
+	wmSetIcon     = 0x0080
+	iconSmall     = 0
+	iconBig       = 1
+	imageIcon     = 1
+	lrShared      = 0x00008000
+	lrDefaultSize = 0x00000040
+	groupIconID   = 1 // the RT_GROUP_ICON the linker embedded (winres.json key "#1")
+)
+
+// setAppIcon puts the program's own icon on every top-level window of this process, which is what
+// the taskbar and Alt+Tab read. Gio does the same, but only if it finds the resource; doing it here
+// as well makes the window icon independent of that lookup. Returns true once a window was found.
+func setAppIcon() bool {
+	hInst, _, _ := procGetModuleHandleW.Call(0)
+	big, _, _ := procLoadImageW.Call(hInst, groupIconID, imageIcon, 0, 0, lrDefaultSize|lrShared)
+	small, _, _ := procLoadImageW.Call(hInst, groupIconID, imageIcon, 16, 16, lrShared)
+	pid := uint32(os.Getpid())
+	found := false
+	cb := syscall.NewCallback(func(hwnd, _ uintptr) uintptr {
+		var wpid uint32
+		procGetWindowPID.Call(hwnd, uintptr(unsafe.Pointer(&wpid)))
+		if wpid != pid {
+			return 1
+		}
+		if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
+			return 1
+		}
+		found = true
+		if big != 0 {
+			procSendMessageW.Call(hwnd, wmSetIcon, iconBig, big)
+		}
+		if small != 0 {
+			procSendMessageW.Call(hwnd, wmSetIcon, iconSmall, small)
+		}
+		return 1
+	})
+	procEnumWindows.Call(cb, 0)
+	return found
+}

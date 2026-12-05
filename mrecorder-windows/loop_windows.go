@@ -5,9 +5,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -15,14 +17,22 @@ import (
 	"github.com/moutend/go-wca/pkg/wca"
 )
 
-// Loopback records everything the PC plays (WASAPI loopback of the default output device) and streams it
-// to ffmpeg as raw PCM over a local socket. WASAPI sends nothing while the PC is silent, so the stream is
-// padded with silence against the wall clock to keep the audio the same length as the video.
-type Loopback struct {
-	ln   net.Listener
-	stop chan struct{}
-	done chan struct{}
-	once sync.Once
+// Capture records one Windows audio source with WASAPI and streams it to ffmpeg as raw PCM over a local
+// socket. loopback=true records everything the PC plays (default output device); loopback=false records the
+// default microphone. WASAPI sends nothing while a source is silent, so the stream is padded with silence
+// against the wall clock to keep the audio the same length as the video.
+type Capture struct {
+	name   string // "PC sound" or "Microphone"
+	dev    string // friendly device name, when Windows gives it
+	ln     net.Listener
+	stop   chan struct{}
+	done   chan struct{}
+	once   sync.Once
+	f      pcmFmt
+	real   int64  // frames that came from the device (not padding)
+	total  int64  // frames sent to ffmpeg
+	peak   uint64 // loudest sample seen, as math.Float64bits of 0..1
+	frames int64
 }
 
 type pcmFmt struct {
@@ -47,13 +57,19 @@ func layoutName(ch int) string {
 	return fmt.Sprintf("%dc", ch)
 }
 
-func startLoopback() ([]string, *Loopback, error) {
+type capRes struct {
+	f   pcmFmt
+	dev string
+	err error
+}
+
+func startCapture(name string, loopback bool) ([]string, *Capture, error) {
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, nil, err
 	}
-	lb := &Loopback{ln: ln, stop: make(chan struct{}), done: make(chan struct{})}
-	rc := make(chan lbRes, 1)
+	lb := &Capture{name: name, ln: ln, stop: make(chan struct{}), done: make(chan struct{})}
+	rc := make(chan capRes, 1)
 	connCh := make(chan net.Conn, 1)
 	go func() {
 		c, err := ln.Accept()
@@ -61,13 +77,14 @@ func startLoopback() ([]string, *Loopback, error) {
 			connCh <- c
 		}
 	}()
-	go lb.run(func(v lbRes) { rc <- v }, connCh)
+	go lb.run(loopback, func(v capRes) { rc <- v }, connCh)
 	select {
 	case r := <-rc:
 		if r.err != nil {
 			lb.Close()
 			return nil, nil, r.err
 		}
+		lb.f, lb.dev = r.f, r.dev
 		args := []string{"-f", r.f.ffmpegName(), "-sample_rate", fmt.Sprint(r.f.rate), "-ch_layout", layoutName(r.f.ch),
 			"-i", "tcp://" + ln.Addr().String()}
 		return args, lb, nil
@@ -77,40 +94,70 @@ func startLoopback() ([]string, *Loopback, error) {
 	}
 }
 
-type lbRes struct {
-	f   pcmFmt
-	err error
-}
-
-func (lb *Loopback) Close() {
+func (lb *Capture) Close() {
 	lb.once.Do(func() {
 		close(lb.stop)
 		lb.ln.Close()
 	})
 }
 
-func (lb *Loopback) Wait() {
+func (lb *Capture) Wait() {
 	select {
 	case <-lb.done:
 	case <-time.After(3 * time.Second):
 	}
 }
 
-func (lb *Loopback) run(report func(lbRes), connCh chan net.Conn) {
+// Stats says what was recorded, for last-recording.log: a mic that shows peak 0.000 delivered only silence.
+func (lb *Capture) Stats() string {
+	rate := float64(lb.f.rate)
+	if rate == 0 {
+		rate = 1
+	}
+	return fmt.Sprintf("%s via WASAPI (%s): device %q, %d Hz %d ch %d-bit float=%v, audio from device %.1f s of %.1f s sent, peak level %.3f",
+		lb.name, map[bool]string{true: "loopback", false: "capture"}[lb.name == "PC sound"], lb.dev, lb.f.rate, lb.f.ch, lb.f.bits, lb.f.float,
+		float64(atomic.LoadInt64(&lb.real))/rate, float64(atomic.LoadInt64(&lb.total))/rate,
+		math.Float64frombits(atomic.LoadUint64(&lb.peak)))
+}
+
+func (lb *Capture) notePeak(data []byte, f pcmFmt) {
+	var pk float64
+	switch {
+	case f.float:
+		n := len(data) / 4
+		s := unsafe.Slice((*float32)(unsafe.Pointer(&data[0])), n)
+		for _, v := range s {
+			if a := math.Abs(float64(v)); a > pk {
+				pk = a
+			}
+		}
+	case f.bits == 16:
+		n := len(data) / 2
+		s := unsafe.Slice((*int16)(unsafe.Pointer(&data[0])), n)
+		for _, v := range s {
+			if a := math.Abs(float64(v)) / 32768; a > pk {
+				pk = a
+			}
+		}
+	default:
+		return
+	}
+	if pk > math.Float64frombits(atomic.LoadUint64(&lb.peak)) {
+		atomic.StoreUint64(&lb.peak, math.Float64bits(pk))
+	}
+}
+
+func (lb *Capture) run(loopback bool, report func(capRes), connCh chan net.Conn) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	defer close(lb.done)
-	type res = lbRes
 	fail := func(msg string, err error) {
 		if err != nil {
 			msg = msg + ": " + err.Error()
 		}
-		report(res{err: errors.New(msg)})
+		report(capRes{err: errors.New(lb.name + ": " + msg)})
 	}
-	if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil {
-		// S_FALSE (already initialised) is fine; any other error is reported below if COM then fails
-		_ = err
-	}
+	ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED)
 	defer ole.CoUninitialize()
 
 	var mmde *wca.IMMDeviceEnumerator
@@ -119,15 +166,30 @@ func (lb *Loopback) run(report func(lbRes), connCh chan net.Conn) {
 		return
 	}
 	defer mmde.Release()
+	flow := uint32(wca.ECapture)
+	flags := uint32(0)
+	if loopback {
+		flow = wca.ERender
+		flags = wca.AUDCLNT_STREAMFLAGS_LOOPBACK
+	}
 	var mmd *wca.IMMDevice
-	if err := mmde.GetDefaultAudioEndpoint(wca.ERender, wca.EConsole, &mmd); err != nil {
-		fail("no sound output device", err)
+	if err := mmde.GetDefaultAudioEndpoint(flow, wca.EConsole, &mmd); err != nil {
+		fail("no default sound device (check Windows sound settings)", err)
 		return
 	}
 	defer mmd.Release()
+	dev := ""
+	var ps *wca.IPropertyStore
+	if err := mmd.OpenPropertyStore(wca.STGM_READ, &ps); err == nil {
+		var pv wca.PROPVARIANT
+		if err := ps.GetValue(&wca.PKEY_Device_FriendlyName, &pv); err == nil {
+			dev = pv.String()
+		}
+		ps.Release()
+	}
 	var ac *wca.IAudioClient
 	if err := mmd.Activate(wca.IID_IAudioClient, wca.CLSCTX_ALL, 0, &ac); err != nil {
-		fail("cannot open the sound device", err)
+		fail("cannot open the sound device (is microphone access allowed in Windows privacy settings?)", err)
 		return
 	}
 	defer ac.Release()
@@ -149,7 +211,7 @@ func (lb *Loopback) run(report func(lbRes), connCh chan net.Conn) {
 		fail(fmt.Sprintf("unsupported sound format (tag %d, %d bit)", tag, f.bits), nil)
 		return
 	}
-	if err := ac.Initialize(wca.AUDCLNT_SHAREMODE_SHARED, wca.AUDCLNT_STREAMFLAGS_LOOPBACK, wca.REFERENCE_TIME(10000000), 0, wfx, nil); err != nil {
+	if err := ac.Initialize(wca.AUDCLNT_SHAREMODE_SHARED, flags, wca.REFERENCE_TIME(10000000), 0, wfx, nil); err != nil {
 		fail("cannot start sound capture", err)
 		return
 	}
@@ -159,7 +221,7 @@ func (lb *Loopback) run(report func(lbRes), connCh chan net.Conn) {
 		return
 	}
 	defer acc.Release()
-	report(res{f: f})
+	report(capRes{f: f, dev: dev})
 
 	var conn net.Conn
 	select {
@@ -176,8 +238,21 @@ func (lb *Loopback) run(report func(lbRes), connCh chan net.Conn) {
 	defer ac.Stop()
 
 	t0 := time.Now()
-	var written int64
 	zeros := make([]byte, f.block*f.rate) // one second of silence
+	pad := func(frames int64) bool {
+		for left := int(frames) * f.block; left > 0; {
+			c := left
+			if c > len(zeros) {
+				c = len(zeros)
+			}
+			if _, err := conn.Write(zeros[:c]); err != nil {
+				return false
+			}
+			left -= c
+		}
+		atomic.AddInt64(&lb.total, frames)
+		return true
+	}
 	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
 	for {
@@ -192,44 +267,35 @@ func (lb *Loopback) run(report func(lbRes), connCh chan net.Conn) {
 				break
 			}
 			var data *byte
-			var frames, flags uint32
+			var frames, pflags uint32
 			var pos, qpc uint64
-			if err := acc.GetBuffer(&data, &frames, &flags, &pos, &qpc); err != nil {
+			if err := acc.GetBuffer(&data, &frames, &pflags, &pos, &qpc); err != nil {
 				break
 			}
 			size := int(frames) * f.block
-			var werr error
-			if flags&wca.AUDCLNT_BUFFERFLAGS_SILENT != 0 || data == nil {
-				for left := size; left > 0 && werr == nil; {
-					c := left
-					if c > len(zeros) {
-						c = len(zeros)
-					}
-					_, werr = conn.Write(zeros[:c])
-					left -= c
-				}
+			ok := true
+			if pflags&wca.AUDCLNT_BUFFERFLAGS_SILENT != 0 || data == nil || size == 0 {
+				ok = pad(int64(frames))
 			} else {
-				_, werr = conn.Write(unsafe.Slice(data, size))
+				buf := unsafe.Slice(data, size)
+				lb.notePeak(buf, f)
+				if _, err := conn.Write(buf); err != nil {
+					ok = false
+				} else {
+					atomic.AddInt64(&lb.real, int64(frames))
+					atomic.AddInt64(&lb.total, int64(frames))
+				}
 			}
 			acc.ReleaseBuffer(frames)
-			if werr != nil {
+			if !ok {
 				return
 			}
-			written += int64(frames)
 		}
 		expected := int64(time.Since(t0).Seconds() * float64(f.rate))
-		if gap := expected - written; gap > int64(f.rate/50) { // more than 20 ms of nothing: fill with silence
-			for left := int(gap) * f.block; left > 0; {
-				c := left
-				if c > len(zeros) {
-					c = len(zeros)
-				}
-				if _, err := conn.Write(zeros[:c]); err != nil {
-					return
-				}
-				left -= c
+		if gap := expected - atomic.LoadInt64(&lb.total); gap > int64(f.rate/50) { // more than 20 ms of nothing: fill with silence
+			if !pad(gap) {
+				return
 			}
-			written = expected
 		}
 	}
 }

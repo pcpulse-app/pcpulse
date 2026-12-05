@@ -4,10 +4,11 @@ package main
 
 import "errors"
 
-type Loopback struct{}
+type Capture struct{}
 
-func startLoopback() ([]string, *Loopback, error) {
-	return nil, nil, errors.New("PC sound capture needs Windows")
+func startCapture(name string, loopback bool) ([]string, *Capture, error) {
+	return nil, nil, errors.New("sound capture needs Windows")
 }
-func (lb *Loopback) Close() {}
-func (lb *Loopback) Wait()  {}
+func (lb *Capture) Close()        {}
+func (lb *Capture) Wait()         {}
+func (lb *Capture) Stats() string { return "" }

@@ -17,3 +17,5 @@ func registerF9(ch chan<- struct{}) {}
 func screenSize() (int, int)        { return 0, 0 }
 
 func pickFolder(start string) string { return "" }
+
+func setAppIcon() bool { return false }

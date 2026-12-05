@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -57,7 +56,7 @@ func init() {
 var (
 	colBG   = color.NRGBA{0, 0, 0, 255}
 	colCard = color.NRGBA{20, 20, 20, 255}
-	colRed  = color.NRGBA{230, 57, 70, 255}
+	colRed  = color.NRGBA{148, 0, 0, 255} // exactly the red of the M Recorder logo
 	colDim  = color.NRGBA{154, 154, 154, 255}
 	colTxt  = color.NRGBA{242, 242, 242, 255}
 	colGrn  = color.NRGBA{57, 211, 83, 255}
@@ -118,8 +117,8 @@ func animColor(gtx layout.Context, b *widget.Clickable) color.NRGBA {
 	}
 	btnAnim[b] = a
 	base := colRed
-	hov := color.NRGBA{248, 92, 103, 255}
-	press := color.NRGBA{180, 36, 48, 255}
+	hov := color.NRGBA{178, 16, 16, 255}
+	press := color.NRGBA{108, 0, 0, 255}
 	if a <= 1 {
 		return lerp(base, hov, a)
 	}
@@ -230,7 +229,7 @@ func ghostPill(gtx layout.Context, th *material.Theme, b *widget.Clickable, labe
 	})
 }
 
-func toggleRecording(mics []string, loop string) {
+func toggleRecording() {
 	if rec.Running {
 		go rec.Stop()
 		return
@@ -244,49 +243,76 @@ func toggleRecording(mics []string, loop string) {
 			return
 		}
 		cfgMu.Lock()
-		wantSound := cfg.Sound
+		wantSound, wantMic := cfg.Sound, cfg.Mic != ""
+		first, fps := cfg.Grab, cfg.FPS
 		cfgMu.Unlock()
-		o := Options{FPS: cfg.FPS, Out: newOutPath()}
-		cfgMu.Lock()
-		first := cfg.Grab
-		mic := cfg.Mic
-		cfgMu.Unlock()
+		o := Options{FPS: fps, Out: newOutPath()}
 		var tried []string
 		lastErr := ""
 		type variant struct{ sound, mic bool }
-		variants := []variant{{wantSound, mic != ""}}
-		if wantSound {
-			variants = append(variants, variant{false, mic != ""})
+		variants := []variant{{wantSound, wantMic}}
+		if wantSound && wantMic {
+			variants = append(variants, variant{false, true}, variant{true, false})
 		}
-		if mic != "" {
+		if wantSound || wantMic {
 			variants = append(variants, variant{false, false})
 		}
 		for i := 0; i < grabCount; i++ {
 			g := (first + i) % grabCount
 			o.Grab = g
-			note := ""
-			failed := ""
-			for vi, v := range variants {
-				o.Sound, o.OnExit, o.StopAudio = nil, nil, nil
-				o.Mic = ""
-				if v.mic {
-					o.Mic = mic
-				}
-				soundNote := ""
+			for _, v := range variants {
+				o.Sound, o.MicIn, o.OnExit, o.StopAudio, o.LogExtra = nil, nil, nil, nil, nil
+				var caps []*Capture
+				var notes []string
 				if v.sound {
-					args, lb, err := startLoopback()
+					args, c, err := startCapture("PC sound", true)
 					if err != nil {
-						soundNote = "PC sound was not recorded: " + err.Error()
+						notes = append(notes, "PC sound was not recorded: "+err.Error())
 					} else {
 						o.Sound = args
-						o.OnExit = func() { lb.Close(); lb.Wait() }
-						o.StopAudio = lb.Close
+						caps = append(caps, c)
 					}
 				}
-				if err := rec.Start(ff, o); err != nil {
-					if o.OnExit != nil {
-						o.OnExit()
+				if v.mic {
+					args, c, err := startCapture("Microphone", false)
+					if err != nil {
+						notes = append(notes, "Microphone was not recorded: "+err.Error())
+					} else {
+						o.MicIn = args
+						caps = append(caps, c)
 					}
+				}
+				if wantSound && !v.sound && len(notes) == 0 {
+					notes = append(notes, "PC sound was not recorded (the recorder could not start with it)")
+				}
+				if wantMic && !v.mic && len(notes) == 0 {
+					notes = append(notes, "Microphone was not recorded (the recorder could not start with it)")
+				}
+				o.OnExit = func() {
+					for _, c := range caps {
+						c.Close()
+					}
+					for _, c := range caps {
+						c.Wait()
+					}
+				}
+				o.StopAudio = func() {
+					for _, c := range caps {
+						c.Close()
+					}
+				}
+				o.LogExtra = func() string {
+					var s []string
+					for _, c := range caps {
+						s = append(s, c.Stats())
+					}
+					if len(s) == 0 {
+						s = append(s, "no audio inputs")
+					}
+					return strings.Join(s, "\n")
+				}
+				if err := rec.Start(ff, o); err != nil {
+					o.OnExit()
 					return
 				}
 				// a capture setup that cannot open exits within a moment: then try the next one
@@ -305,11 +331,8 @@ func toggleRecording(mics []string, loop string) {
 						cfgMu.Unlock()
 						saveConfig()
 					}
-					if soundNote != "" {
-						note = soundNote
-					}
 					rec.mu.Lock()
-					rec.Err = note
+					rec.Err = strings.Join(notes, " ")
 					rec.mu.Unlock()
 					atomic.StoreInt32(&wantMinimize, 1)
 					return
@@ -317,17 +340,6 @@ func toggleRecording(mics []string, loop string) {
 				rec.mu.Lock()
 				lastErr = rec.Err
 				rec.mu.Unlock()
-				failed = lastErr
-				// the next variant drops the audio that was part of this one
-				if vi+1 < len(variants) {
-					n := variants[vi+1]
-					switch {
-					case v.sound && !n.sound:
-						note = "PC sound was not recorded. " + failed
-					case v.mic && !n.mic:
-						note = "Microphone was not recorded. " + failed
-					}
-				}
 			}
 			tried = append(tried, grabName(g))
 		}
@@ -351,26 +363,23 @@ func runUI() {
 		var ops op.Ops
 		var recBtn, fpsBtn, micBtn, soundBtn, openBtn, changeBtn, updBtn, applyBtn widget.Clickable
 
-		var devMu sync.Mutex
-		var mics []string
-		loop := ""
-		devReady := false
 		go func() {
-			ff, err := ensureFFmpeg()
-			if err == nil {
-				m, l := listAudio(ff)
-				devMu.Lock()
-				mics, loop = m, l
-				devMu.Unlock()
-			} else {
+			if _, err := ensureFFmpeg(); err != nil {
 				rec.mu.Lock()
 				rec.Err = err.Error()
 				rec.mu.Unlock()
 			}
-			devMu.Lock()
-			devReady = true
-			devMu.Unlock()
 			w.Invalidate()
+		}()
+
+		// the window appears a moment after start, so keep trying until it exists
+		go func() {
+			for i := 0; i < 60; i++ {
+				if setAppIcon() {
+					return
+				}
+				time.Sleep(250 * time.Millisecond)
+			}
 		}()
 
 		checkUpdateAsync()
@@ -386,10 +395,7 @@ func runUI() {
 		}()
 		go func() {
 			for range hotkeyCh {
-				devMu.Lock()
-				l := loop
-				devMu.Unlock()
-				toggleRecording(nil, l)
+				toggleRecording()
 				w.Invalidate()
 			}
 		}()
@@ -425,14 +431,8 @@ func runUI() {
 					w.Perform(system.ActionMinimize)
 				}
 
-				devMu.Lock()
-				ms := append([]string{}, mics...)
-				lp := loop
-				ready := devReady
-				devMu.Unlock()
-
 				if recBtn.Clicked(gtx) {
-					toggleRecording(ms, lp)
+					toggleRecording()
 				}
 				if fpsBtn.Clicked(gtx) && !rec.Running {
 					cfgMu.Lock()
@@ -444,18 +444,13 @@ func runUI() {
 					cfgMu.Unlock()
 					saveConfig()
 				}
-				if micBtn.Clicked(gtx) && !rec.Running && len(ms) > 0 {
+				if micBtn.Clicked(gtx) && !rec.Running {
+					// the microphone is always the Windows default input device; no device list to pick from
 					cfgMu.Lock()
-					idx := -1
-					for i, m := range ms {
-						if m == cfg.Mic {
-							idx = i
-						}
-					}
-					if idx+1 >= len(ms) {
-						cfg.Mic = ""
+					if cfg.Mic == "" {
+						cfg.Mic = micDefault
 					} else {
-						cfg.Mic = ms[idx+1]
+						cfg.Mic = ""
 					}
 					cfgMu.Unlock()
 					saveConfig()
@@ -488,7 +483,7 @@ func runUI() {
 				}
 
 				cfgMu.Lock()
-				fps, mic, snd := cfg.FPS, cfg.Mic, cfg.Sound
+				fps, micOn, snd := cfg.FPS, cfg.Mic != "", cfg.Sound
 				cfgMu.Unlock()
 				rec.mu.Lock()
 				running, errTxt, saved := rec.Running, rec.Err, rec.Saved
@@ -581,15 +576,9 @@ func runUI() {
 						}),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 							return card(gtx, func(gtx layout.Context) layout.Dimensions {
-								micLbl, micOn := "Microphone: Off", mic != ""
-								if mic != "" {
-									micLbl = "Microphone: " + mic
-								}
-								if len(ms) == 0 {
-									micLbl, micOn = "Microphone: none found", false
-									if !ready {
-										micLbl = "Microphone: looking..."
-									}
+								micLbl := "Microphone: Off"
+								if micOn {
+									micLbl = "Microphone: On (Windows default)"
 								}
 								sndLbl, sndOn := "PC sound: Off", snd
 								if snd {

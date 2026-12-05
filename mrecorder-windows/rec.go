@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,7 +18,7 @@ import (
 )
 
 const (
-	Version    = "1.0.4"
+	Version    = "1.0.5"
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mrecorder-windows-v"
 	ffmpegSize = 110590976 // size of the bundled ffmpeg.exe, used to detect a missing or damaged copy
@@ -32,11 +31,15 @@ var ffmpegGz []byte
 
 type Config struct {
 	FPS   int    `json:"fps"`
-	Mic   string `json:"mic"`   // "" = off, otherwise the exact device name
+	Mic   string `json:"mic"`   // "" = off, otherwise the microphone is recorded (the Windows default input device)
 	Sound bool   `json:"sound"` // record what the PC plays
 	Dir   string `json:"dir"`   // where recordings are saved, "" = Videos\M Recorder
 	Grab  int    `json:"grab"`  // index of the screen-capture method that worked last time
 }
+
+// micDefault is stored in Config.Mic when the microphone is on. The device is always the Windows
+// default input device, so a device name is never needed; an older saved device name also means "on".
+const micDefault = "default"
 
 var (
 	cfg   = Config{FPS: 30, Sound: true}
@@ -99,49 +102,18 @@ func ensureFFmpeg() (string, error) {
 	return p, nil
 }
 
-// ---------- audio devices ----------
-
-var audioDevRe = regexp.MustCompile(`"([^"]+)"\s+\(audio\)`)
-var loopbackRe = regexp.MustCompile(`(?i)stereo mix|what u hear|what you hear|wave out|loopback|mixage st`)
-
-// parseAudioDevices reads `ffmpeg -list_devices true -f dshow -i dummy` output.
-func parseAudioDevices(out string) (mics []string, loop string) {
-	seen := map[string]bool{}
-	for _, m := range audioDevRe.FindAllStringSubmatch(out, -1) {
-		n := m[1]
-		if seen[n] {
-			continue
-		}
-		seen[n] = true
-		if loopbackRe.MatchString(n) {
-			if loop == "" {
-				loop = n
-			}
-		} else {
-			mics = append(mics, n)
-		}
-	}
-	return
-}
-
-func listAudio(ff string) (mics []string, loop string) {
-	cmd := exec.Command(ff, "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy")
-	hideWindow(cmd)
-	out, _ := cmd.CombinedOutput()
-	return parseAudioDevices(string(out))
-}
-
 // ---------- recording ----------
 
 type Options struct {
 	FPS       int
-	Mic       string
-	Sound     []string // input arguments of the PC-sound stream (see startLoopback), nil = none
-	OnExit    func()   // called when ffmpeg has ended
-	StopAudio func()   // ends the PC-sound stream; used when ffmpeg does not finish after "q" because it waits for audio data
-	Out       string   // output .mp4
-	VideoIn   []string // test hook: replaces the screen input
-	Grab      int      // which screen-capture method to use, see grabName
+	Sound     []string      // input arguments of the PC-sound stream (see startCapture), nil = none
+	MicIn     []string      // input arguments of the microphone stream (see startCapture), nil = none
+	OnExit    func()        // called when ffmpeg has ended, before last-recording.log is written
+	StopAudio func()        // ends the audio streams; used when ffmpeg does not finish after "q" because it waits for audio data
+	LogExtra  func() string // extra lines for last-recording.log: which audio inputs were really used
+	Out       string        // output .mp4
+	VideoIn   []string      // test hook: replaces the screen input
+	Grab      int           // which screen-capture method to use, see grabName
 }
 
 const grabCount = 5
@@ -183,16 +155,21 @@ func buildArgs(o Options) []string {
 		a = append(a, o.Sound...)
 		n++
 	}
-	if o.Mic != "" {
-		a = append(a, "-f", "dshow", "-i", "audio="+o.Mic)
+	if len(o.MicIn) > 0 {
+		a = append(a, o.MicIn...)
 		n++
 	}
 	a = append(a, "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2")
+	// every audio input is forced to the same format before mixing, because the microphone and the
+	// PC-sound loopback rarely arrive in the same sample rate or channel layout
+	const fmtA = "aformat=sample_rates=48000:channel_layouts=stereo"
 	switch n {
 	case 1:
-		a = append(a, "-map", "0:v", "-map", "1:a", "-af", "aresample=async=1000")
+		a = append(a, "-map", "0:v", "-map", "1:a", "-af", fmtA+",aresample=async=1000")
 	case 2:
-		a = append(a, "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95,aresample=async=1000[a]", "-map", "0:v", "-map", "[a]")
+		a = append(a, "-filter_complex",
+			"[1:a]"+fmtA+"[a1];[2:a]"+fmtA+"[a2];[a1][a2]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95,aresample=async=1000[a]",
+			"-map", "0:v", "-map", "[a]")
 	}
 	a = append(a, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p")
 	if n > 0 {
@@ -298,7 +275,15 @@ func (r *Recorder) Start(ff string, o Options) error {
 	r.stopAudio = o.StopAudio
 	go func(c *exec.Cmd, done chan struct{}) {
 		werr := c.Wait()
-		os.WriteFile(logPath(), []byte(strings.Join(c.Args, " ")+"\n\n"+r.errTail.text()), 0644)
+		if o.OnExit != nil {
+			o.OnExit() // closes the audio streams, so their statistics are final
+		}
+		extra := ""
+		if o.LogExtra != nil {
+			extra = o.LogExtra() + "\n"
+		}
+		os.MkdirAll(filepath.Dir(logPath()), 0755)
+		os.WriteFile(logPath(), []byte(strings.Join(c.Args, " ")+"\n"+extra+"\n"+r.errTail.text()), 0644)
 		r.mu.Lock()
 		r.Running = false
 		st, serr := os.Stat(r.Path)
@@ -313,9 +298,6 @@ func (r *Recorder) Start(ff string, o Options) error {
 		}
 		r.mu.Unlock()
 		close(done)
-		if o.OnExit != nil {
-			o.OnExit()
-		}
 	}(cmd, r.done)
 	return nil
 }
