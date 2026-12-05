@@ -232,13 +232,13 @@ func animColor(gtx layout.Context, b *widget.Clickable) color.NRGBA {
 		a = target
 	}
 	btnAnim[b] = a
+	// one flat red, exactly the logo red: hovering does not lighten it, pressing darkens it
 	base := colRed
-	hov := color.NRGBA{178, 16, 16, 255}
 	press := color.NRGBA{108, 0, 0, 255}
 	if a <= 1 {
-		return lerp(base, hov, a)
+		return base
 	}
-	return lerp(hov, press, a-1)
+	return lerp(base, press, a-1)
 }
 
 func pillBtn(gtx layout.Context, th *material.Theme, b *widget.Clickable, label string) layout.Dimensions {
@@ -339,7 +339,7 @@ func ghostPill(gtx layout.Context, th *material.Theme, b *widget.Clickable, labe
 		if on {
 			edge = colRed
 		}
-		paint.FillShape(gtx.Ops, edge, clip.Stroke{Path: rr.Path(gtx.Ops), Width: float32(gtx.Dp(1.5))}.Op())
+		paint.FillShape(gtx.Ops, edge, clip.Stroke{Path: rr.Path(gtx.Ops), Width: float32(gtx.Dp(2))}.Op())
 		call.Add(gtx.Ops)
 		return dims
 	})
@@ -768,9 +768,8 @@ func runUI() {
 							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 									return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-										layout.Flexed(1, layout.Spacer{}.Layout),
 										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											wpx := gtx.Dp(unit.Dp(80))
+											wpx := gtx.Dp(unit.Dp(126))
 											hpx := int(float32(wpx) * logoAspect)
 											gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
 											return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
@@ -886,12 +885,8 @@ func runUI() {
 															paint.Fill(gtx.Ops, color.NRGBA{36, 36, 36, 255})
 															rr.Pop()
 															if fw := int(float32(w) * lvl); fw > 2 {
-																c := colRed
-																if lvl > 0.92 {
-																	c = color.NRGBA{214, 28, 28, 255}
-																}
 																rr2 := clip.UniformRRect(image.Rect(0, 0, fw, h), h/2).Push(gtx.Ops)
-																paint.Fill(gtx.Ops, c)
+																paint.Fill(gtx.Ops, colRed)
 																rr2.Pop()
 															}
 															return layout.Dimensions{Size: image.Pt(w, h)}
