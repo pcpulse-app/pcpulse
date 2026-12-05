@@ -10,7 +10,7 @@
     <string name="empty_hint">Point the camera at a page. M Cpdf finds the corners, straightens the sheet and builds a PDF. Everything runs on this phone.</string>
     <string name="note">Everything runs on this phone. Pages stay in the app until you export the PDF.</string>
     <string name="credit">Designed by Mohamed Ibrahim</string>
-    <string name="year">© 2027</string>
+    <string name="copyright">© 2027 All rights reserved</string>
     <string name="version">Version %1$s</string>
     <string name="crop_title">Adjust page</string>
     <string name="mode_colour">Colour</string>

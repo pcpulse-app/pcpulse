@@ -16,11 +16,11 @@ for line in open('/tmp/shots/log.txt'):
         quads[m.group(1)] = [c for p in pts for c in p]
 
 shots = []
-shots.append(R.render({'text': {'pageCount': ''},
+shots.append(R.render({'text': {'pageCount': '', 'versionText': 'Version 1.0.1'},
                        'vis': {'pageArea': 'gone'}},
                       os.path.join(OUT, '1_main_empty.png'), layout='activity_main'))
 shots.append(R.render({'vis': {'emptyHint': 'gone', 'pdfBtn': 'visible'},
-                       'text': {'pageCount': '3 pages'},
+                       'text': {'pageCount': '3 pages', 'versionText': 'Version 1.0.1'},
                        'pages': [proc(0), proc(1), proc(2)]},
                       os.path.join(OUT, '2_main_pages.png'), layout='activity_main'))
 shots.append(R.render({'image': {'preview': proc(0)},

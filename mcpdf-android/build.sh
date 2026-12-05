@@ -17,8 +17,8 @@ cp out/base.apk out/app.apk
 (cd dex && zip -q ../out/app.apk classes*.dex)
 $BT/zipalign -f 4 out/app.apk out/aligned.apk
 export KPW=$(cat ~/.vault/m-clipboard-apk-keystore-cad638/password)
-$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MCpdf-1.0.0.apk out/aligned.apk
-rm -f MCpdf-1.0.0.apk.idsig
-$BT/apksigner verify --print-certs MCpdf-1.0.0.apk | grep SHA-256
-$BT/aapt dump badging MCpdf-1.0.0.apk | head -2
-ls -l MCpdf-1.0.0.apk
+$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MCpdf-1.0.1.apk out/aligned.apk
+rm -f MCpdf-1.0.1.apk.idsig
+$BT/apksigner verify --print-certs MCpdf-1.0.1.apk | grep SHA-256
+$BT/aapt dump badging MCpdf-1.0.1.apk | head -2
+ls -l MCpdf-1.0.1.apk
