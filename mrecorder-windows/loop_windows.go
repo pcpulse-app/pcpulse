@@ -37,6 +37,16 @@ func (p pcmFmt) ffmpegName() string {
 	return fmt.Sprintf("s%dle", p.bits)
 }
 
+func layoutName(ch int) string {
+	switch ch {
+	case 1:
+		return "mono"
+	case 2:
+		return "stereo"
+	}
+	return fmt.Sprintf("%dc", ch)
+}
+
 func startLoopback() ([]string, *Loopback, error) {
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -58,7 +68,7 @@ func startLoopback() ([]string, *Loopback, error) {
 			lb.Close()
 			return nil, nil, r.err
 		}
-		args := []string{"-thread_queue_size", "512", "-f", r.f.ffmpegName(), "-ar", fmt.Sprint(r.f.rate), "-ac", fmt.Sprint(r.f.ch),
+		args := []string{"-f", r.f.ffmpegName(), "-sample_rate", fmt.Sprint(r.f.rate), "-ch_layout", layoutName(r.f.ch),
 			"-i", "tcp://" + ln.Addr().String()}
 		return args, lb, nil
 	case <-time.After(5 * time.Second):

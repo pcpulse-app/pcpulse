@@ -15,3 +15,5 @@ func openFolder(p string)           {}
 func singleInstance() bool          { return true }
 func registerF9(ch chan<- struct{}) {}
 func screenSize() (int, int)        { return 0, 0 }
+
+func pickFolder(start string) string { return "" }

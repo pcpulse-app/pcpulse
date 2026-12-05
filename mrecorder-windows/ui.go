@@ -231,63 +231,91 @@ func toggleRecording(mics []string, loop string) {
 			return
 		}
 		cfgMu.Lock()
-		o := Options{FPS: cfg.FPS, Mic: cfg.Mic, Out: newOutPath()}
 		wantSound := cfg.Sound
 		cfgMu.Unlock()
+		o := Options{FPS: cfg.FPS, Out: newOutPath()}
 		cfgMu.Lock()
 		first := cfg.Grab
+		mic := cfg.Mic
 		cfgMu.Unlock()
 		var tried []string
 		lastErr := ""
-		soundNote := ""
+		type variant struct{ sound, mic bool }
+		variants := []variant{{wantSound, mic != ""}}
+		if wantSound {
+			variants = append(variants, variant{false, mic != ""})
+		}
+		if mic != "" {
+			variants = append(variants, variant{false, false})
+		}
 		for i := 0; i < grabCount; i++ {
 			g := (first + i) % grabCount
 			o.Grab = g
-			o.Sound, o.OnExit = nil, nil
-			soundNote = ""
-			if wantSound {
-				args, lb, err := startLoopback()
-				if err != nil {
-					soundNote = "PC sound was not recorded: " + err.Error()
-				} else {
-					o.Sound = args
-					o.OnExit = func() { lb.Close(); lb.Wait() }
-					o.StopAudio = lb.Close
+			note := ""
+			failed := ""
+			for vi, v := range variants {
+				o.Sound, o.OnExit, o.StopAudio = nil, nil, nil
+				o.Mic = ""
+				if v.mic {
+					o.Mic = mic
 				}
-			}
-			if err := rec.Start(ff, o); err != nil {
-				if o.OnExit != nil {
-					o.OnExit()
+				soundNote := ""
+				if v.sound {
+					args, lb, err := startLoopback()
+					if err != nil {
+						soundNote = "PC sound was not recorded: " + err.Error()
+					} else {
+						o.Sound = args
+						o.OnExit = func() { lb.Close(); lb.Wait() }
+						o.StopAudio = lb.Close
+					}
 				}
-				return
-			}
-			// a capture method that cannot open the screen exits within a moment: then try the next one
-			alive := true
-			for k := 0; k < 25; k++ {
-				time.Sleep(100 * time.Millisecond)
-				if !rec.IsRunning() {
-					alive = false
-					break
+				if err := rec.Start(ff, o); err != nil {
+					if o.OnExit != nil {
+						o.OnExit()
+					}
+					return
 				}
-			}
-			if alive {
-				if g != first {
-					cfgMu.Lock()
-					cfg.Grab = g
-					cfgMu.Unlock()
-					saveConfig()
+				// a capture setup that cannot open exits within a moment: then try the next one
+				alive := true
+				for k := 0; k < 25; k++ {
+					time.Sleep(100 * time.Millisecond)
+					if !rec.IsRunning() {
+						alive = false
+						break
+					}
 				}
-				if soundNote != "" {
+				if alive {
+					if g != first {
+						cfgMu.Lock()
+						cfg.Grab = g
+						cfgMu.Unlock()
+						saveConfig()
+					}
+					if soundNote != "" {
+						note = soundNote
+					}
 					rec.mu.Lock()
-					rec.Err = soundNote
+					rec.Err = note
 					rec.mu.Unlock()
+					atomic.StoreInt32(&wantMinimize, 1)
+					return
 				}
-				atomic.StoreInt32(&wantMinimize, 1)
-				return
+				rec.mu.Lock()
+				lastErr = rec.Err
+				rec.mu.Unlock()
+				failed = lastErr
+				// the next variant drops the audio that was part of this one
+				if vi+1 < len(variants) {
+					n := variants[vi+1]
+					switch {
+					case v.sound && !n.sound:
+						note = "PC sound was not recorded. " + failed
+					case v.mic && !n.mic:
+						note = "Microphone was not recorded. " + failed
+					}
+				}
 			}
-			rec.mu.Lock()
-			lastErr = rec.Err
-			rec.mu.Unlock()
 			tried = append(tried, grabName(g))
 		}
 		rec.mu.Lock()
@@ -308,7 +336,7 @@ func runUI() {
 		th.Palette.ContrastFg = color.NRGBA{255, 255, 255, 255}
 
 		var ops op.Ops
-		var recBtn, fpsBtn, micBtn, soundBtn, openBtn, updBtn, applyBtn widget.Clickable
+		var recBtn, fpsBtn, micBtn, soundBtn, openBtn, changeBtn, updBtn, applyBtn widget.Clickable
 
 		var devMu sync.Mutex
 		var mics []string
@@ -425,8 +453,19 @@ func runUI() {
 					cfgMu.Unlock()
 					saveConfig()
 				}
+				if changeBtn.Clicked(gtx) && !rec.Running {
+					go func() {
+						if p := pickFolder(saveDir()); p != "" {
+							cfgMu.Lock()
+							cfg.Dir = p
+							cfgMu.Unlock()
+							saveConfig()
+							w.Invalidate()
+						}
+					}()
+				}
 				if openBtn.Clicked(gtx) {
-					openFolder(videosDir())
+					openFolder(saveDir())
 				}
 				if applyBtn.Clicked(gtx) {
 					applyUpdateAsync()
@@ -579,12 +618,20 @@ func runUI() {
 									lc = colRed
 								}
 								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-									layout.Rigid(small("Saved to Videos\\M Recorder", colDim)),
+									layout.Rigid(small("Saved to: "+saveDir(), colDim)),
 									gap(4),
 									layout.Rigid(small(last, lc)),
 									gap(8),
 									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										return ghostPill(gtx, th, &openBtn, "Open folder", true)
+										return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return pillBtn(gtx, th, &changeBtn, "Change folder")
+											}),
+											layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return ghostPill(gtx, th, &openBtn, "Open folder", true)
+											}),
+										)
 									}),
 								)
 							})

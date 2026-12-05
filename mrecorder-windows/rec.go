@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	Version    = "1.0.2"
+	Version    = "1.0.3"
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mrecorder-windows-v"
 	ffmpegSize = 110590976 // size of the bundled ffmpeg.exe, used to detect a missing or damaged copy
@@ -34,6 +34,7 @@ type Config struct {
 	FPS   int    `json:"fps"`
 	Mic   string `json:"mic"`   // "" = off, otherwise the exact device name
 	Sound bool   `json:"sound"` // record what the PC plays
+	Dir   string `json:"dir"`   // where recordings are saved, "" = Videos\M Recorder
 	Grab  int    `json:"grab"`  // index of the screen-capture method that worked last time
 }
 
@@ -183,7 +184,7 @@ func buildArgs(o Options) []string {
 		n++
 	}
 	if o.Mic != "" {
-		a = append(a, "-thread_queue_size", "512", "-f", "dshow", "-i", "audio="+o.Mic)
+		a = append(a, "-f", "dshow", "-i", "audio="+o.Mic)
 		n++
 	}
 	a = append(a, "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2")
@@ -355,6 +356,16 @@ func fmtDur(d time.Duration) string {
 	return fmt.Sprintf("%02d:%02d:%02d", s/3600, s/60%60, s%60)
 }
 
+func saveDir() string {
+	cfgMu.Lock()
+	d := cfg.Dir
+	cfgMu.Unlock()
+	if d == "" {
+		return videosDir()
+	}
+	return d
+}
+
 func newOutPath() string {
-	return filepath.Join(videosDir(), "M Recorder "+time.Now().Format("2006-01-02 15-04-05")+".mp4")
+	return filepath.Join(saveDir(), "M Recorder "+time.Now().Format("2006-01-02 15-04-05")+".mp4")
 }

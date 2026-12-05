@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"unsafe"
 
@@ -86,4 +87,23 @@ func screenSize() (int, int) {
 	w, _, _ := gm.Call(0)
 	h, _, _ := gm.Call(1)
 	return int(w), int(h)
+}
+
+// pickFolder opens the Windows folder dialog (through PowerShell, which every Windows 10/11 has) and returns the chosen folder, or "".
+func pickFolder(start string) string {
+	script := "[Console]::OutputEncoding=[Text.Encoding]::UTF8;" +
+		"Add-Type -AssemblyName System.Windows.Forms;" +
+		"$f=New-Object System.Windows.Forms.FolderBrowserDialog;" +
+		"$f.Description='Choose where M Recorder saves recordings';$f.ShowNewFolderButton=$true;" +
+		"if($env:MREC_START){$f.SelectedPath=$env:MREC_START};" +
+		"$o=New-Object System.Windows.Forms.Form;$o.TopMost=$true;" +
+		"if($f.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($f.SelectedPath)}"
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-Command", script)
+	cmd.Env = append(os.Environ(), "MREC_START="+start)
+	hideWindow(cmd)
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
