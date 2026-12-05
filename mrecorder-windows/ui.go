@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -99,6 +100,121 @@ func strokePts(ops *op.Ops, w float32, c color.NRGBA, pts ...f32.Point) {
 }
 
 var btnAnim = map[*widget.Clickable]float32{}
+
+// The microphone list and the live level meter. The meter opens the chosen input device for
+// measuring only, so the user can see whether sound is really arriving before recording.
+var (
+	micDevsMu  sync.Mutex
+	micDevs    []CaptureDevice
+	micDevsErr error
+
+	micProbeMu  sync.Mutex
+	micProbe    *Capture
+	micProbeErr string
+	micProbeTry time.Time // do not try to open the device again before this time
+
+	micLevel uint32 // math.Float32bits of the 0..1 level drawn next to the Mic button
+)
+
+func loadMicDevices() {
+	devs, err := listCaptureDevices()
+	micDevsMu.Lock()
+	micDevs, micDevsErr = devs, err
+	micDevsMu.Unlock()
+}
+
+// micProbeDesired reports which device the meter should listen to, and whether it should at all.
+func micProbeDesired() (string, bool) {
+	cfgMu.Lock()
+	on, id := cfg.Mic != "", cfg.MicDev
+	cfgMu.Unlock()
+	return id, on && !rec.Running
+}
+
+// micProbeClose stops the measuring capture, e.g. before recording starts.
+func micProbeClose() {
+	micProbeMu.Lock()
+	p := micProbe
+	micProbe = nil
+	micProbeErr = ""
+	micProbeTry = time.Time{}
+	micProbeMu.Unlock()
+	if p != nil {
+		p.Close()
+	}
+	atomic.StoreUint32(&micLevel, 0)
+}
+
+// micProbeLoop keeps the meter alive: it opens the chosen microphone while the microphone is on and
+// nothing is being recorded, shows the level, and remembers why the device could not be opened.
+func micProbeLoop(w *app.Window) {
+	for {
+		time.Sleep(400 * time.Millisecond)
+		id, want := micProbeDesired()
+		micProbeMu.Lock()
+		p, next := micProbe, micProbeTry
+		micProbeMu.Unlock()
+		if !want {
+			if p != nil {
+				micProbeClose()
+			}
+			continue
+		}
+		if p != nil && !p.Alive() {
+			micProbeClose()
+			continue
+		}
+		if p == nil {
+			if time.Now().Before(next) {
+				continue
+			}
+			_, c, err := startCapture("Microphone probe", false, id, true)
+			micProbeMu.Lock()
+			if err != nil {
+				micProbeErr = err.Error()
+				micProbeTry = time.Now().Add(3 * time.Second)
+			} else {
+				micProbeErr = ""
+				micProbe = c
+			}
+			micProbeMu.Unlock()
+			w.Invalidate()
+			continue
+		}
+		v := float32(p.TakePeak())
+		cur := math.Float32frombits(atomic.LoadUint32(&micLevel))
+		if v < cur*0.55 {
+			v = cur * 0.55 // fall back smoothly instead of flickering to zero
+		}
+		atomic.StoreUint32(&micLevel, math.Float32bits(v))
+	}
+}
+
+// micDeviceLabel is the one-line description of the chosen input device.
+func micDeviceLabel() string {
+	cfgMu.Lock()
+	id := cfg.MicDev
+	cfgMu.Unlock()
+	if id == "" {
+		return "Input: Windows default microphone"
+	}
+	micDevsMu.Lock()
+	defer micDevsMu.Unlock()
+	for _, d := range micDevs {
+		if d.ID == id {
+			return "Input: " + shortName(d.Name, 30)
+		}
+	}
+	return "Input: the chosen microphone"
+}
+
+func shortName(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-3]) + "..."
+}
 
 func animColor(gtx layout.Context, b *widget.Clickable) color.NRGBA {
 	var target float32
@@ -235,6 +351,7 @@ func toggleRecording() {
 		return
 	}
 	go func() {
+		micProbeClose()
 		ff, err := ensureFFmpeg()
 		if err != nil {
 			rec.mu.Lock()
@@ -244,7 +361,7 @@ func toggleRecording() {
 		}
 		cfgMu.Lock()
 		wantSound, wantMic := cfg.Sound, cfg.Mic != ""
-		first, fps := cfg.Grab, cfg.FPS
+		first, fps, micDev := cfg.Grab, cfg.FPS, cfg.MicDev
 		cfgMu.Unlock()
 		o := Options{FPS: fps, Out: newOutPath()}
 		var tried []string
@@ -265,7 +382,7 @@ func toggleRecording() {
 				var caps []*Capture
 				var notes []string
 				if v.sound {
-					args, c, err := startCapture("PC sound", true)
+					args, c, err := startCapture("PC sound", true, "", false)
 					if err != nil {
 						notes = append(notes, "PC sound was not recorded: "+err.Error())
 					} else {
@@ -274,7 +391,7 @@ func toggleRecording() {
 					}
 				}
 				if v.mic {
-					args, c, err := startCapture("Microphone", false)
+					args, c, err := startCapture("Microphone", false, micDev, false)
 					if err != nil {
 						notes = append(notes, "Microphone was not recorded: "+err.Error())
 					} else {
@@ -362,6 +479,9 @@ func runUI() {
 
 		var ops op.Ops
 		var recBtn, fpsBtn, micBtn, soundBtn, openBtn, changeBtn, updBtn, applyBtn widget.Clickable
+		var micPickBtn, micCancel widget.Clickable
+		var micRows []widget.Clickable
+		pickOpen := false
 
 		go func() {
 			if _, err := ensureFFmpeg(); err != nil {
@@ -369,8 +489,10 @@ func runUI() {
 				rec.Err = err.Error()
 				rec.mu.Unlock()
 			}
+			loadMicDevices()
 			w.Invalidate()
 		}()
+		go micProbeLoop(w)
 
 		// the window appears a moment after start, so keep trying until it exists
 		go func() {
@@ -419,6 +541,141 @@ func runUI() {
 			return layout.Rigid(layout.Spacer{Height: unit.Dp(h)}.Layout)
 		}
 
+		// micPicker is the small list of Windows input devices, drawn over the window.
+		micPicker := func(gtx layout.Context) layout.Dimensions {
+			micDevsMu.Lock()
+			devs := append([]CaptureDevice(nil), micDevs...)
+			derr := micDevsErr
+			micDevsMu.Unlock()
+			cfgMu.Lock()
+			cur := cfg.MicDev
+			cfgMu.Unlock()
+			for len(micRows) < len(devs)+1 {
+				micRows = append(micRows, widget.Clickable{})
+			}
+			dot := func(gtx layout.Context, on bool) layout.Dimensions {
+				if !on {
+					return layout.Dimensions{}
+				}
+				sz := gtx.Dp(10)
+				st := clip.Ellipse{Max: image.Pt(sz, sz)}.Push(gtx.Ops)
+				paint.Fill(gtx.Ops, colRed)
+				st.Pop()
+				return layout.Dimensions{Size: image.Pt(sz, sz)}
+			}
+			row := func(gtx layout.Context, b *widget.Clickable, label string, on bool) layout.Dimensions {
+				return b.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					pointer.CursorPointer.Add(gtx.Ops)
+					m := op.Record(gtx.Ops)
+					dims := layout.Inset{Top: unit.Dp(11), Bottom: unit.Dp(11), Left: unit.Dp(10), Right: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								l := material.Body2(th, label)
+								l.Color = colTxt
+								return l.Layout(gtx)
+							}),
+							layout.Flexed(1, layout.Spacer{}.Layout),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return dot(gtx, on)
+							}),
+						)
+					})
+					call := m.Stop()
+					bg := colCard
+					if b.Hovered() {
+						bg = color.NRGBA{34, 34, 34, 255}
+					}
+					rr := clip.UniformRRect(image.Rect(0, 0, dims.Size.X, dims.Size.Y), gtx.Dp(8)).Push(gtx.Ops)
+					paint.Fill(gtx.Ops, bg)
+					rr.Pop()
+					call.Add(gtx.Ops)
+					return dims
+				})
+			}
+			// clicks
+			chosen := ""
+			picked := false
+			if micRows[0].Clicked(gtx) {
+				picked = true
+			}
+			for i := range devs {
+				if micRows[i+1].Clicked(gtx) {
+					chosen, picked = devs[i].ID, true
+				}
+			}
+			if micCancel.Clicked(gtx) {
+				pickOpen = false
+			}
+			if picked {
+				cfgMu.Lock()
+				cfg.MicDev = chosen
+				cfg.Mic = micDefault
+				cfgMu.Unlock()
+				saveConfig()
+				micProbeClose()
+				pickOpen = false
+			}
+			// the sheet
+			return layout.Stack{}.Layout(gtx,
+				layout.Stacked(func(gtx layout.Context) layout.Dimensions {
+					paint.FillShape(gtx.Ops, color.NRGBA{0, 0, 0, 205}, clip.Rect{Max: gtx.Constraints.Max}.Op())
+					return layout.Dimensions{Size: gtx.Constraints.Max}
+				}),
+				layout.Stacked(func(gtx layout.Context) layout.Dimensions {
+					gtx.Constraints.Min.X = gtx.Constraints.Max.X
+					return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								l := material.Body1(th, "Choose the microphone")
+								l.Color = colTxt
+								return l.Layout(gtx)
+							}),
+							gap(4),
+							layout.Rigid(small("Every microphone Windows shows as ready to use.", colDim)),
+							gap(10),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return row(gtx, &micRows[0], "Windows default microphone", cur == "")
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								n := len(devs)
+								if n > 12 {
+									n = 12
+								}
+								kids := make([]layout.FlexChild, 0, n)
+								for i := 0; i < n; i++ {
+									i := i
+									kids = append(kids, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+										return layout.Inset{Top: unit.Dp(4)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+											return row(gtx, &micRows[i+1], shortName(devs[i].Name, 34), cur == devs[i].ID && cur != "")
+										})
+									}))
+								}
+								return layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								msg := ""
+								if derr != nil {
+									msg = "The device list could not be read: " + derr.Error()
+								} else if len(devs) == 0 {
+									msg = "Windows reports no ready microphone. Plug one in, then reopen this list."
+								}
+								if msg == "" {
+									return layout.Dimensions{}
+								}
+								return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+									return small(msg, colDim)(gtx)
+								})
+							}),
+							gap(12),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return ghostPill(gtx, th, &micCancel, "Close", true)
+							}),
+						)
+					})
+				}),
+			)
+		}
+
 		for {
 			switch e := w.Event().(type) {
 			case app.DestroyEvent:
@@ -431,7 +688,9 @@ func runUI() {
 					w.Perform(system.ActionMinimize)
 				}
 
-				if recBtn.Clicked(gtx) {
+				if pickOpen {
+					// the device sheet owns the clicks
+				} else if recBtn.Clicked(gtx) {
 					toggleRecording()
 				}
 				if fpsBtn.Clicked(gtx) && !rec.Running {
@@ -444,8 +703,11 @@ func runUI() {
 					cfgMu.Unlock()
 					saveConfig()
 				}
+				if micPickBtn.Clicked(gtx) && !rec.Running {
+					pickOpen = true
+					loadMicDevices()
+				}
 				if micBtn.Clicked(gtx) && !rec.Running {
-					// the microphone is always the Windows default input device; no device list to pick from
 					cfgMu.Lock()
 					if cfg.Mic == "" {
 						cfg.Mic = micDefault
@@ -489,156 +751,210 @@ func runUI() {
 				running, errTxt, saved := rec.Running, rec.Err, rec.Saved
 				rec.mu.Unlock()
 				el := rec.Elapsed()
+				if errTxt == "" && micOn {
+					micProbeMu.Lock()
+					errTxt = micProbeErr
+					micProbeMu.Unlock()
+				}
 
 				latest, hasUpd := updateAvailable()
 				updateState.Lock()
 				applying, updErr, checking := updateState.Applying, updateState.Err, updateState.Checking
 				updateState.Unlock()
 
-				layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-								layout.Flexed(1, layout.Spacer{}.Layout),
+				layout.Stack{}.Layout(gtx,
+					layout.Stacked(func(gtx layout.Context) layout.Dimensions {
+						return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									wpx := gtx.Dp(unit.Dp(80))
-									hpx := int(float32(wpx) * logoAspect)
-									gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
-									return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
+									return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+										layout.Flexed(1, layout.Spacer{}.Layout),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											wpx := gtx.Dp(unit.Dp(80))
+											hpx := int(float32(wpx) * logoAspect)
+											gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
+											return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
+										}),
+										layout.Flexed(1, layout.Spacer{}.Layout),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											return pillBtn(gtx, th, &updBtn, "Updates")
+										}),
+									)
 								}),
-								layout.Flexed(1, layout.Spacer{}.Layout),
+								gap(14),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return pillBtn(gtx, th, &updBtn, "Updates")
-								}),
-							)
-						}),
-						gap(14),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							if !hasUpd && !applying && updErr == "" {
-								return layout.Dimensions{}
-							}
-							return card(gtx, func(gtx layout.Context) layout.Dimensions {
-								msg := "Update available: v" + latest
-								if applying {
-									msg = "Downloading the update, the app restarts when it is done"
-								}
-								if updErr != "" {
-									msg = updErr
-								}
-								return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-									layout.Flexed(1, small(msg, colTxt)),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										if !hasUpd || applying {
-											return layout.Dimensions{}
+									if !hasUpd && !applying && updErr == "" {
+										return layout.Dimensions{}
+									}
+									return card(gtx, func(gtx layout.Context) layout.Dimensions {
+										msg := "Update available: v" + latest
+										if applying {
+											msg = "Downloading the update, the app restarts when it is done"
 										}
-										return pillBtn(gtx, th, &applyBtn, "Update Now")
-									}),
-								)
-							})
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return card(gtx, func(gtx layout.Context) layout.Dimensions {
-								return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
-									gap(10),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										s, c := "Ready", colDim
-										if running {
-											s, c = "Recording", colRed
+										if updErr != "" {
+											msg = updErr
 										}
-										l := material.Body1(th, s)
-										l.Color = c
-										l.Alignment = text.Middle
-										return layout.Center.Layout(gtx, l.Layout)
-									}),
-									gap(4),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										l := material.H3(th, fmtDur(el))
-										l.Color = colTxt
-										if running {
-											l.Color = colRed
-										}
-										return layout.Center.Layout(gtx, l.Layout)
-									}),
-									gap(14),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										lbl := "Start recording"
-										if running {
-											lbl = "Stop"
-										}
-										return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-											return pillBtn(gtx, th, &recBtn, lbl)
-										})
-									}),
-									gap(10),
-									layout.Rigid(centered("F9 starts and stops from anywhere. The window minimizes while recording.", colDim)),
-									gap(6),
-								)
-							})
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return card(gtx, func(gtx layout.Context) layout.Dimensions {
-								micLbl := "Microphone: Off"
-								if micOn {
-									micLbl = "Microphone: On (Windows default)"
-								}
-								sndLbl, sndOn := "PC sound: Off", snd
-								if snd {
-									sndLbl = "PC sound: On"
-								}
-								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-									layout.Rigid(small("Options", colDim)),
-									gap(8),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										return ghostPill(gtx, th, &fpsBtn, fmt.Sprintf("Smoothness: %d FPS", fps), true)
-									}),
-									gap(8),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										return ghostPill(gtx, th, &micBtn, micLbl, micOn)
-									}),
-									gap(8),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										return ghostPill(gtx, th, &soundBtn, sndLbl, sndOn)
-									}),
-								)
-							})
-						}),
-						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return card(gtx, func(gtx layout.Context) layout.Dimensions {
-								last := "No recording yet"
-								if saved != "" {
-									last = "Saved: " + filepath.Base(saved)
-								}
-								if errTxt != "" {
-									last = errTxt
-								}
-								lc := colDim
-								if errTxt != "" {
-									lc = colRed
-								}
-								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-									layout.Rigid(small("Saved to: "+saveDir(), colDim)),
-									gap(4),
-									layout.Rigid(small(last, lc)),
-									gap(8),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+										return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+											layout.Flexed(1, small(msg, colTxt)),
 											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return pillBtn(gtx, th, &changeBtn, "Change folder")
-											}),
-											layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return ghostPill(gtx, th, &openBtn, "Open folder", true)
+												if !hasUpd || applying {
+													return layout.Dimensions{}
+												}
+												return pillBtn(gtx, th, &applyBtn, "Update Now")
 											}),
 										)
-									}),
-								)
-							})
-						}),
-						layout.Flexed(1, layout.Spacer{}.Layout),
-						layout.Rigid(centered("Designed by Mohamed Ibrahim © 2027", colDim)),
-						layout.Rigid(centered("Version "+Version, colDim)),
-					)
-				})
+									})
+								}),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									return card(gtx, func(gtx layout.Context) layout.Dimensions {
+										return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
+											gap(10),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												s, c := "Ready", colDim
+												if running {
+													s, c = "Recording", colRed
+												}
+												l := material.Body1(th, s)
+												l.Color = c
+												l.Alignment = text.Middle
+												return layout.Center.Layout(gtx, l.Layout)
+											}),
+											gap(4),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												l := material.H3(th, fmtDur(el))
+												l.Color = colTxt
+												if running {
+													l.Color = colRed
+												}
+												return layout.Center.Layout(gtx, l.Layout)
+											}),
+											gap(14),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												lbl := "Start recording"
+												if running {
+													lbl = "Stop"
+												}
+												return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+													return pillBtn(gtx, th, &recBtn, lbl)
+												})
+											}),
+											gap(10),
+											layout.Rigid(centered("F9 starts and stops from anywhere. The window minimizes while recording.", colDim)),
+											gap(6),
+										)
+									})
+								}),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									return card(gtx, func(gtx layout.Context) layout.Dimensions {
+										micLbl := "Microphone: Off"
+										if micOn {
+											micLbl = "Microphone: On"
+										}
+										lvl := math.Float32frombits(atomic.LoadUint32(&micLevel))
+										sndLbl, sndOn := "PC sound: Off", snd
+										if snd {
+											sndLbl = "PC sound: On"
+										}
+										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+											layout.Rigid(small("Options", colDim)),
+											gap(8),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return ghostPill(gtx, th, &fpsBtn, fmt.Sprintf("Smoothness: %d FPS", fps), true)
+											}),
+											gap(8),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return ghostPill(gtx, th, &micBtn, micLbl, micOn)
+											}),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												if !micOn {
+													return layout.Dimensions{}
+												}
+												return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+													return small(micDeviceLabel(), colDim)(gtx)
+												})
+											}),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												if !micOn {
+													return layout.Dimensions{}
+												}
+												return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+													return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+														layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+															h := gtx.Dp(8)
+															w := gtx.Constraints.Max.X
+															rr := clip.UniformRRect(image.Rect(0, 0, w, h), h/2).Push(gtx.Ops)
+															paint.Fill(gtx.Ops, color.NRGBA{36, 36, 36, 255})
+															rr.Pop()
+															if fw := int(float32(w) * lvl); fw > 2 {
+																c := colRed
+																if lvl > 0.92 {
+																	c = color.NRGBA{214, 28, 28, 255}
+																}
+																rr2 := clip.UniformRRect(image.Rect(0, 0, fw, h), h/2).Push(gtx.Ops)
+																paint.Fill(gtx.Ops, c)
+																rr2.Pop()
+															}
+															return layout.Dimensions{Size: image.Pt(w, h)}
+														}),
+														layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+														layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+															return ghostPill(gtx, th, &micPickBtn, "Change mic", true)
+														}),
+													)
+												})
+											}),
+											gap(8),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return ghostPill(gtx, th, &soundBtn, sndLbl, sndOn)
+											}),
+										)
+									})
+								}),
+								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+									return card(gtx, func(gtx layout.Context) layout.Dimensions {
+										last := "No recording yet"
+										if saved != "" {
+											last = "Saved: " + filepath.Base(saved)
+										}
+										if errTxt != "" {
+											last = errTxt
+										}
+										lc := colDim
+										if errTxt != "" {
+											lc = colRed
+										}
+										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+											layout.Rigid(small("Saved to: "+saveDir(), colDim)),
+											gap(4),
+											layout.Rigid(small(last, lc)),
+											gap(8),
+											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+												return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+													layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+														return pillBtn(gtx, th, &changeBtn, "Change folder")
+													}),
+													layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+													layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+														return ghostPill(gtx, th, &openBtn, "Open folder", true)
+													}),
+												)
+											}),
+										)
+									})
+								}),
+								layout.Flexed(1, layout.Spacer{}.Layout),
+								layout.Rigid(centered("Designed by Mohamed Ibrahim © 2027", colDim)),
+								layout.Rigid(centered("Version "+Version, colDim)),
+							)
+						})
+					}),
+					layout.Stacked(func(gtx layout.Context) layout.Dimensions {
+						if !pickOpen {
+							return layout.Dimensions{}
+						}
+						return micPicker(gtx)
+					}),
+				)
 				_ = checking
 				e.Frame(gtx.Ops)
 			}

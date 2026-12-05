@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	Version    = "1.0.6"
+	Version    = "1.0.7"
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mrecorder-windows-v"
 	ffmpegSize = 110590976 // size of the bundled ffmpeg.exe, used to detect a missing or damaged copy
@@ -30,15 +30,16 @@ var ffmpegGz []byte
 // ---------- settings ----------
 
 type Config struct {
-	FPS   int    `json:"fps"`
-	Mic   string `json:"mic"`   // "" = off, otherwise the microphone is recorded (the Windows default input device)
-	Sound bool   `json:"sound"` // record what the PC plays
-	Dir   string `json:"dir"`   // where recordings are saved, "" = Videos\M Recorder
-	Grab  int    `json:"grab"`  // index of the screen-capture method that worked last time
+	FPS    int    `json:"fps"`
+	Mic    string `json:"mic"`    // "" = off, otherwise the microphone is recorded
+	MicDev string `json:"micDev"` // WASAPI endpoint id; "" = the Windows default microphone
+	Sound  bool   `json:"sound"`  // record what the PC plays
+	Dir    string `json:"dir"`    // where recordings are saved, "" = Videos\M Recorder
+	Grab   int    `json:"grab"`   // index of the screen-capture method that worked last time
 }
 
-// micDefault is stored in Config.Mic when the microphone is on. The device is always the Windows
-// default input device, so a device name is never needed; an older saved device name also means "on".
+// micDefault is stored in Config.Mic when the microphone is on; Config.MicDev says which input
+// device ("" = the Windows default one).
 const micDefault = "default"
 
 var (
