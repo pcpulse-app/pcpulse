@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	Version    = "1.0.0"
+	Version    = "1.0.1"
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mrecorder-windows-v"
 	ffmpegSize = 110590976 // size of the bundled ffmpeg.exe, used to detect a missing or damaged copy
@@ -34,6 +34,7 @@ type Config struct {
 	FPS   int    `json:"fps"`
 	Mic   string `json:"mic"`   // "" = off, otherwise the exact device name
 	Sound bool   `json:"sound"` // record what the PC plays
+	Grab  int    `json:"grab"`  // index of the screen-capture method that worked last time
 }
 
 var (
@@ -132,11 +133,41 @@ func listAudio(ff string) (mics []string, loop string) {
 // ---------- recording ----------
 
 type Options struct {
-	FPS     int
-	Mic     string
-	Sound   string   // loopback device name, "" = none
-	Out     string   // output .mp4
-	VideoIn []string // test hook: replaces the screen input
+	FPS       int
+	Mic       string
+	Sound     []string // input arguments of the PC-sound stream (see startLoopback), nil = none
+	OnExit    func()   // called when ffmpeg has ended
+	StopAudio func()   // ends the PC-sound stream; used when ffmpeg does not finish after "q" because it waits for audio data
+	Out       string   // output .mp4
+	VideoIn   []string // test hook: replaces the screen input
+	Grab      int      // which screen-capture method to use, see grabName
+}
+
+const grabCount = 5
+
+func grabName(g int) string {
+	return []string{"gdigrab", "gdigrab fixed size", "ddagrab", "gdigrab queued", "gdigrab basic"}[g%grabCount]
+}
+
+// grabArgs lists the ways ffmpeg can read the screen on Windows; the recorder tries them in turn.
+func grabArgs(g, fps int) []string {
+	f := strconv.Itoa(fps)
+	switch g % grabCount {
+	case 1:
+		w, h := screenSize()
+		a := []string{"-f", "gdigrab", "-framerate", f, "-offset_x", "0", "-offset_y", "0"}
+		if w > 0 && h > 0 {
+			a = append(a, "-video_size", fmt.Sprintf("%dx%d", w, h))
+		}
+		return append(a, "-i", "desktop")
+	case 2:
+		return []string{"-f", "lavfi", "-i", "ddagrab=0:framerate=" + f + ":draw_mouse=1,hwdownload,format=bgra"}
+	case 3:
+		return []string{"-thread_queue_size", "512", "-f", "gdigrab", "-framerate", f, "-draw_mouse", "1", "-i", "desktop"}
+	case 4:
+		return []string{"-f", "gdigrab", "-i", "desktop"}
+	}
+	return []string{"-f", "gdigrab", "-framerate", f, "-draw_mouse", "1", "-i", "desktop"}
 }
 
 func buildArgs(o Options) []string {
@@ -144,28 +175,26 @@ func buildArgs(o Options) []string {
 	if len(o.VideoIn) > 0 {
 		a = append(a, o.VideoIn...)
 	} else {
-		a = append(a, "-thread_queue_size", "512", "-f", "gdigrab", "-framerate", strconv.Itoa(o.FPS),
-			"-draw_mouse", "1", "-i", "desktop")
+		a = append(a, grabArgs(o.Grab, o.FPS)...)
 	}
-	var aud []string
-	if o.Sound != "" {
-		aud = append(aud, o.Sound)
+	n := 0
+	if len(o.Sound) > 0 {
+		a = append(a, o.Sound...)
+		n++
 	}
 	if o.Mic != "" {
-		aud = append(aud, o.Mic)
-	}
-	for _, n := range aud {
-		a = append(a, "-thread_queue_size", "512", "-f", "dshow", "-i", "audio="+n)
+		a = append(a, "-thread_queue_size", "512", "-f", "dshow", "-i", "audio="+o.Mic)
+		n++
 	}
 	a = append(a, "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2")
-	switch len(aud) {
+	switch n {
 	case 1:
-		a = append(a, "-map", "0:v", "-map", "1:a")
+		a = append(a, "-map", "0:v", "-map", "1:a", "-af", "aresample=async=1000")
 	case 2:
-		a = append(a, "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0[a]", "-map", "0:v", "-map", "[a]")
+		a = append(a, "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95,aresample=async=1000[a]", "-map", "0:v", "-map", "[a]")
 	}
 	a = append(a, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p")
-	if len(aud) > 0 {
+	if n > 0 {
 		a = append(a, "-c:a", "aac", "-b:a", "192k")
 	}
 	a = append(a, o.Out)
@@ -180,40 +209,55 @@ type tail struct {
 func (t *tail) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	t.b = append(t.b, p...)
-	if len(t.b) > 6000 {
-		t.b = t.b[len(t.b)-6000:]
+	if len(t.b) > 20000 {
+		t.b = t.b[len(t.b)-20000:]
 	}
 	t.mu.Unlock()
 	return len(p), nil
 }
 
-func (t *tail) last() string {
+func (t *tail) text() string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(string(t.b), "\r", "\n")), "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		if s := strings.TrimSpace(lines[i]); s != "" && !strings.HasPrefix(s, "frame=") {
-			return s
-		}
-	}
-	return ""
+	return string(t.b)
 }
 
+// last returns the last two meaningful lines of ffmpeg's messages (the reason is usually in the line before the final one).
+func (t *tail) last() string {
+	lines := strings.Split(strings.TrimSpace(strings.ReplaceAll(t.text(), "\r", "\n")), "\n")
+	var out []string
+	for i := len(lines) - 1; i >= 0 && len(out) < 2; i-- {
+		if s := strings.TrimSpace(lines[i]); s != "" && !strings.HasPrefix(s, "frame=") {
+			out = append([]string{s}, out...)
+		}
+	}
+	return strings.Join(out, " | ")
+}
+
+func logPath() string { return filepath.Join(dataDir(), "last-recording.log") }
+
 type Recorder struct {
-	mu      sync.Mutex
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
-	errTail *tail
-	done    chan struct{}
-	Running bool
-	Started time.Time
-	Path    string // file being written / last file
-	Err     string // last problem, shown on screen
-	Saved   string // last finished recording
-	stopped bool
+	mu        sync.Mutex
+	cmd       *exec.Cmd
+	stdin     io.WriteCloser
+	errTail   *tail
+	done      chan struct{}
+	Running   bool
+	Started   time.Time
+	Path      string // file being written / last file
+	Err       string // last problem, shown on screen
+	Saved     string // last finished recording
+	stopped   bool
+	stopAudio func()
 }
 
 var rec = &Recorder{}
+
+func (r *Recorder) IsRunning() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Running
+}
 
 func (r *Recorder) Elapsed() time.Duration {
 	r.mu.Lock()
@@ -250,8 +294,10 @@ func (r *Recorder) Start(ff string, o Options) error {
 	r.cmd, r.stdin, r.errTail = cmd, in, et
 	r.done = make(chan struct{})
 	r.Running, r.Started, r.Path, r.Err, r.stopped = true, time.Now(), o.Out, "", false
+	r.stopAudio = o.StopAudio
 	go func(c *exec.Cmd, done chan struct{}) {
 		werr := c.Wait()
+		os.WriteFile(logPath(), []byte(strings.Join(c.Args, " ")+"\n\n"+r.errTail.text()), 0644)
 		r.mu.Lock()
 		r.Running = false
 		st, serr := os.Stat(r.Path)
@@ -266,6 +312,9 @@ func (r *Recorder) Start(ff string, o Options) error {
 		}
 		r.mu.Unlock()
 		close(done)
+		if o.OnExit != nil {
+			o.OnExit()
+		}
 	}(cmd, r.done)
 	return nil
 }
@@ -284,7 +333,18 @@ func (r *Recorder) Stop() {
 	in.Close()
 	select {
 	case <-done:
-	case <-time.After(20 * time.Second):
+		return
+	case <-time.After(2 * time.Second):
+	}
+	r.mu.Lock()
+	sa := r.stopAudio
+	r.mu.Unlock()
+	if sa != nil {
+		sa()
+	}
+	select {
+	case <-done:
+	case <-time.After(15 * time.Second):
 		cmd.Process.Kill()
 		<-done
 	}

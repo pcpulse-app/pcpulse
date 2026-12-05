@@ -3,7 +3,7 @@
 Simple screen recorder. Black background, red buttons, same look as M Clipboard / MD Player.
 Designed by Mohamed Ibrahim © 2027.
 
-- Gio UI, Go, no cgo. Records with a bundled ffmpeg (gdigrab + libx264 ultrafast, CRF 20), optional microphone and PC sound (dshow, "Stereo Mix" needed for PC sound).
+- Gio UI, Go, no cgo. Records with a bundled ffmpeg (gdigrab + libx264 ultrafast, CRF 20), microphone via dshow, PC sound via built-in WASAPI loopback (loop_windows.go, go-wca, pure Go): PCM is streamed to ffmpeg over a local TCP socket and padded with silence against the wall clock (WASAPI sends nothing while silent). Screen capture tries gdigrab, gdigrab fixed size, ddagrab, gdigrab queued, gdigrab basic in turn; the one that works is remembered. ffmpeg messages are shown on screen and saved to %LOCALAPPDATA%\M Recorder\last-recording.log.
 - F9 starts/stops from anywhere (RegisterHotKey). Window minimizes when recording starts.
 - Output: Videos\M Recorder\M Recorder <date time>.mp4. Settings: %LOCALAPPDATA%\M Recorder.
 - Self-update: tags list `mrecorder-windows-v*` in pcpulse-app/pcpulse, asset MRecorder-Windows-X.zip.

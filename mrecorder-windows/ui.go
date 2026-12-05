@@ -11,6 +11,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -231,13 +232,67 @@ func toggleRecording(mics []string, loop string) {
 		}
 		cfgMu.Lock()
 		o := Options{FPS: cfg.FPS, Mic: cfg.Mic, Out: newOutPath()}
-		if cfg.Sound {
-			o.Sound = loop
-		}
+		wantSound := cfg.Sound
 		cfgMu.Unlock()
-		if rec.Start(ff, o) == nil {
-			atomic.StoreInt32(&wantMinimize, 1)
+		cfgMu.Lock()
+		first := cfg.Grab
+		cfgMu.Unlock()
+		var tried []string
+		lastErr := ""
+		soundNote := ""
+		for i := 0; i < grabCount; i++ {
+			g := (first + i) % grabCount
+			o.Grab = g
+			o.Sound, o.OnExit = nil, nil
+			soundNote = ""
+			if wantSound {
+				args, lb, err := startLoopback()
+				if err != nil {
+					soundNote = "PC sound was not recorded: " + err.Error()
+				} else {
+					o.Sound = args
+					o.OnExit = func() { lb.Close(); lb.Wait() }
+					o.StopAudio = lb.Close
+				}
+			}
+			if err := rec.Start(ff, o); err != nil {
+				if o.OnExit != nil {
+					o.OnExit()
+				}
+				return
+			}
+			// a capture method that cannot open the screen exits within a moment: then try the next one
+			alive := true
+			for k := 0; k < 25; k++ {
+				time.Sleep(100 * time.Millisecond)
+				if !rec.IsRunning() {
+					alive = false
+					break
+				}
+			}
+			if alive {
+				if g != first {
+					cfgMu.Lock()
+					cfg.Grab = g
+					cfgMu.Unlock()
+					saveConfig()
+				}
+				if soundNote != "" {
+					rec.mu.Lock()
+					rec.Err = soundNote
+					rec.mu.Unlock()
+				}
+				atomic.StoreInt32(&wantMinimize, 1)
+				return
+			}
+			rec.mu.Lock()
+			lastErr = rec.Err
+			rec.mu.Unlock()
+			tried = append(tried, grabName(g))
 		}
+		rec.mu.Lock()
+		rec.Err = lastErr + " (tried: " + strings.Join(tried, ", ") + "; details in " + logPath() + ")"
+		rec.mu.Unlock()
 	}()
 }
 
@@ -364,7 +419,7 @@ func runUI() {
 					cfgMu.Unlock()
 					saveConfig()
 				}
-				if soundBtn.Clicked(gtx) && !rec.Running && lp != "" {
+				if soundBtn.Clicked(gtx) && !rec.Running {
 					cfgMu.Lock()
 					cfg.Sound = !cfg.Sound
 					cfgMu.Unlock()
@@ -489,12 +544,9 @@ func runUI() {
 										micLbl = "Microphone: looking..."
 									}
 								}
-								sndLbl, sndOn := "PC sound: Off", snd && lp != ""
-								if snd && lp != "" {
+								sndLbl, sndOn := "PC sound: Off", snd
+								if snd {
 									sndLbl = "PC sound: On"
-								}
-								if lp == "" {
-									sndLbl, sndOn = "PC sound: not available", false
 								}
 								return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 									layout.Rigid(small("Options", colDim)),
@@ -509,13 +561,6 @@ func runUI() {
 									gap(8),
 									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 										return ghostPill(gtx, th, &soundBtn, sndLbl, sndOn)
-									}),
-									gap(6),
-									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-										if lp == "" && ready {
-											return small("PC sound needs \"Stereo Mix\" turned on in Windows sound settings (Recording tab).", colDim)(gtx)
-										}
-										return layout.Dimensions{}
 									}),
 								)
 							})

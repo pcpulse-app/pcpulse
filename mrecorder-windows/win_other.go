@@ -14,3 +14,4 @@ func videosDir() string             { return filepath.Join(os.TempDir(), "mrecor
 func openFolder(p string)           {}
 func singleInstance() bool          { return true }
 func registerF9(ch chan<- struct{}) {}
+func screenSize() (int, int)        { return 0, 0 }

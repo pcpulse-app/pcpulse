@@ -80,3 +80,10 @@ func registerF9(ch chan<- struct{}) {
 		}
 	}()
 }
+
+func screenSize() (int, int) {
+	gm := user32.NewProc("GetSystemMetrics")
+	w, _, _ := gm.Call(0)
+	h, _, _ := gm.Call(1)
+	return int(w), int(h)
+}
