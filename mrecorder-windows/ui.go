@@ -196,16 +196,16 @@ func micDeviceLabel() string {
 	id := cfg.MicDev
 	cfgMu.Unlock()
 	if id == "" {
-		return "Input: Windows default microphone"
+		return "Default microphone"
 	}
 	micDevsMu.Lock()
 	defer micDevsMu.Unlock()
 	for _, d := range micDevs {
 		if d.ID == id {
-			return "Input: " + shortName(d.Name, 30)
+			return shortName(d.Name, 24)
 		}
 	}
-	return "Input: the chosen microphone"
+	return "Chosen microphone"
 }
 
 func shortName(s string, n int) string {
@@ -469,7 +469,7 @@ func toggleRecording() {
 func runUI() {
 	go func() {
 		w := new(app.Window)
-		w.Option(app.Title("M Recorder"), app.Size(unit.Dp(440), unit.Dp(760)), app.MinSize(unit.Dp(360), unit.Dp(640)))
+		w.Option(app.Title("M Recorder"), app.Size(unit.Dp(440), unit.Dp(760)), app.MinSize(unit.Dp(360), unit.Dp(520)))
 		th := material.NewTheme()
 		th.Shaper = text.NewShaper(text.WithCollection(gofont.Regular()))
 		th.Palette.Bg = colBG
@@ -482,6 +482,10 @@ func runUI() {
 		var micPickBtn, micCancel widget.Clickable
 		var micRows []widget.Clickable
 		pickOpen := false
+		needFit := true
+		lastFitH := -1
+		measuring := false
+		prevMicOn, prevHasUpd, prevErr := false, false, false
 
 		go func() {
 			if _, err := ensureFFmpeg(); err != nil {
@@ -614,6 +618,7 @@ func runUI() {
 				saveConfig()
 				micProbeClose()
 				pickOpen = false
+				needFit = true
 			}
 			// the sheet
 			return layout.Stack{}.Layout(gtx,
@@ -716,6 +721,7 @@ func runUI() {
 					}
 					cfgMu.Unlock()
 					saveConfig()
+					needFit = true
 				}
 				if soundBtn.Clicked(gtx) && !rec.Running {
 					cfgMu.Lock()
@@ -758,191 +764,221 @@ func runUI() {
 				}
 
 				latest, hasUpd := updateAvailable()
+				if micOn != prevMicOn || hasUpd != prevHasUpd || (errTxt != "") != prevErr {
+					needFit = true
+				}
+				prevMicOn, prevHasUpd, prevErr = micOn, hasUpd, errTxt != ""
 				updateState.Lock()
 				applying, updErr, checking := updateState.Applying, updateState.Err, updateState.Checking
 				updateState.Unlock()
 
-				layout.Stack{}.Layout(gtx,
-					layout.Stacked(func(gtx layout.Context) layout.Dimensions {
-						return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-							return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				// while measuring the page the spacer must not eat the free space
+				tail := func() layout.FlexChild {
+					if measuring {
+						return layout.Rigid(layout.Spacer{Height: 0}.Layout)
+					}
+					return layout.Flexed(1, layout.Spacer{}.Layout)
+				}
+				page := func(gtx layout.Context) layout.Dimensions {
+					return layout.UniformInset(unit.Dp(16)).Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+										wpx := gtx.Dp(unit.Dp(126))
+										hpx := int(float32(wpx) * logoAspect)
+										gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
+										return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
+									}),
+									layout.Flexed(1, layout.Spacer{}.Layout),
+									layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+										return pillBtn(gtx, th, &updBtn, "Updates")
+									}),
+								)
+							}),
+							gap(14),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								if !hasUpd && !applying && updErr == "" {
+									return layout.Dimensions{}
+								}
+								return card(gtx, func(gtx layout.Context) layout.Dimensions {
+									msg := "Update available: v" + latest
+									if applying {
+										msg = "Downloading the update, the app restarts when it is done"
+									}
+									if updErr != "" {
+										msg = updErr
+									}
 									return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+										layout.Flexed(1, small(msg, colTxt)),
 										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											wpx := gtx.Dp(unit.Dp(126))
-											hpx := int(float32(wpx) * logoAspect)
-											gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
-											return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
-										}),
-										layout.Flexed(1, layout.Spacer{}.Layout),
-										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-											return pillBtn(gtx, th, &updBtn, "Updates")
+											if !hasUpd || applying {
+												return layout.Dimensions{}
+											}
+											return pillBtn(gtx, th, &applyBtn, "Update Now")
 										}),
 									)
-								}),
-								gap(14),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									if !hasUpd && !applying && updErr == "" {
-										return layout.Dimensions{}
+								})
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return card(gtx, func(gtx layout.Context) layout.Dimensions {
+									return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
+										gap(10),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											s, c := "Ready", colDim
+											if running {
+												s, c = "Recording", colRed
+											}
+											l := material.Body1(th, s)
+											l.Color = c
+											l.Alignment = text.Middle
+											return layout.Center.Layout(gtx, l.Layout)
+										}),
+										gap(4),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											l := material.H3(th, fmtDur(el))
+											l.Color = colTxt
+											if running {
+												l.Color = colRed
+											}
+											return layout.Center.Layout(gtx, l.Layout)
+										}),
+										gap(14),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											lbl := "Start recording"
+											if running {
+												lbl = "Stop"
+											}
+											return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+												return pillBtn(gtx, th, &recBtn, lbl)
+											})
+										}),
+										gap(10),
+										layout.Rigid(centered("F9 starts and stops from anywhere. The window minimizes while recording.", colDim)),
+										gap(6),
+									)
+								})
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return card(gtx, func(gtx layout.Context) layout.Dimensions {
+									micLbl := "Microphone: Off"
+									if micOn {
+										micLbl = "Microphone: On"
 									}
-									return card(gtx, func(gtx layout.Context) layout.Dimensions {
-										msg := "Update available: v" + latest
-										if applying {
-											msg = "Downloading the update, the app restarts when it is done"
-										}
-										if updErr != "" {
-											msg = updErr
-										}
-										return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-											layout.Flexed(1, small(msg, colTxt)),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												if !hasUpd || applying {
-													return layout.Dimensions{}
-												}
-												return pillBtn(gtx, th, &applyBtn, "Update Now")
-											}),
-										)
-									})
-								}),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return card(gtx, func(gtx layout.Context) layout.Dimensions {
-										return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
-											gap(10),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												s, c := "Ready", colDim
-												if running {
-													s, c = "Recording", colRed
-												}
-												l := material.Body1(th, s)
-												l.Color = c
-												l.Alignment = text.Middle
-												return layout.Center.Layout(gtx, l.Layout)
-											}),
-											gap(4),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												l := material.H3(th, fmtDur(el))
-												l.Color = colTxt
-												if running {
-													l.Color = colRed
-												}
-												return layout.Center.Layout(gtx, l.Layout)
-											}),
-											gap(14),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												lbl := "Start recording"
-												if running {
-													lbl = "Stop"
-												}
-												return layout.Center.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-													return pillBtn(gtx, th, &recBtn, lbl)
-												})
-											}),
-											gap(10),
-											layout.Rigid(centered("F9 starts and stops from anywhere. The window minimizes while recording.", colDim)),
-											gap(6),
-										)
-									})
-								}),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return card(gtx, func(gtx layout.Context) layout.Dimensions {
-										micLbl := "Microphone: Off"
-										if micOn {
-											micLbl = "Microphone: On"
-										}
-										lvl := math.Float32frombits(atomic.LoadUint32(&micLevel))
-										sndLbl, sndOn := "PC sound: Off", snd
-										if snd {
-											sndLbl = "PC sound: On"
-										}
-										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-											layout.Rigid(small("Options", colDim)),
-											gap(8),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return ghostPill(gtx, th, &fpsBtn, fmt.Sprintf("Smoothness: %d FPS", fps), true)
-											}),
-											gap(8),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return ghostPill(gtx, th, &micBtn, micLbl, micOn)
-											}),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												if !micOn {
-													return layout.Dimensions{}
-												}
-												return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-													return small(micDeviceLabel(), colDim)(gtx)
-												})
-											}),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												if !micOn {
-													return layout.Dimensions{}
-												}
-												return layout.Inset{Top: unit.Dp(6)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-													return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-														layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-															h := gtx.Dp(8)
-															w := gtx.Constraints.Max.X
-															rr := clip.UniformRRect(image.Rect(0, 0, w, h), h/2).Push(gtx.Ops)
-															paint.Fill(gtx.Ops, color.NRGBA{36, 36, 36, 255})
-															rr.Pop()
-															if fw := int(float32(w) * lvl); fw > 2 {
-																rr2 := clip.UniformRRect(image.Rect(0, 0, fw, h), h/2).Push(gtx.Ops)
-																paint.Fill(gtx.Ops, colRed)
-																rr2.Pop()
-															}
-															return layout.Dimensions{Size: image.Pt(w, h)}
-														}),
-														layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-														layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-															return ghostPill(gtx, th, &micPickBtn, "Change mic", true)
-														}),
-													)
-												})
-											}),
-											gap(8),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return ghostPill(gtx, th, &soundBtn, sndLbl, sndOn)
-											}),
-										)
-									})
-								}),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									return card(gtx, func(gtx layout.Context) layout.Dimensions {
-										last := "No recording yet"
-										if saved != "" {
-											last = "Saved: " + filepath.Base(saved)
-										}
-										if errTxt != "" {
-											last = errTxt
-										}
-										lc := colDim
-										if errTxt != "" {
-											lc = colRed
-										}
-										return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-											layout.Rigid(small("Saved to: "+saveDir(), colDim)),
-											gap(4),
-											layout.Rigid(small(last, lc)),
-											gap(8),
-											layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-												return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
-													layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-														return pillBtn(gtx, th, &changeBtn, "Change folder")
+									lvl := math.Float32frombits(atomic.LoadUint32(&micLevel))
+									sndLbl, sndOn := "PC sound: Off", snd
+									if snd {
+										sndLbl = "PC sound: On"
+									}
+									return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+										layout.Rigid(small("Options", colDim)),
+										gap(8),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											return ghostPill(gtx, th, &fpsBtn, fmt.Sprintf("Smoothness: %d FPS", fps), true)
+										}),
+										gap(8),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											return ghostPill(gtx, th, &micBtn, micLbl, micOn)
+										}),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											if !micOn {
+												return layout.Dimensions{}
+											}
+											return layout.Inset{Top: unit.Dp(4)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+												return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+													layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+														return small(micDeviceLabel(), colDim)(gtx)
 													}),
-													layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+													layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 													layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-														return ghostPill(gtx, th, &openBtn, "Open folder", true)
+														h := gtx.Dp(6)
+														w := gtx.Dp(52)
+														rr := clip.UniformRRect(image.Rect(0, 0, w, h), h/2).Push(gtx.Ops)
+														paint.Fill(gtx.Ops, color.NRGBA{38, 38, 38, 255})
+														rr.Pop()
+														if fw := int(float32(w) * lvl); fw > 2 {
+															rr2 := clip.UniformRRect(image.Rect(0, 0, fw, h), h/2).Push(gtx.Ops)
+															paint.Fill(gtx.Ops, colRed)
+															rr2.Pop()
+														}
+														return layout.Dimensions{Size: image.Pt(w, h)}
+													}),
+													layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
+													layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+														return ghostPill(gtx, th, &micPickBtn, "Change mic", true)
 													}),
 												)
-											}),
-										)
-									})
-								}),
-								layout.Flexed(1, layout.Spacer{}.Layout),
-								layout.Rigid(centered("Designed by Mohamed Ibrahim © 2027", colDim)),
-								layout.Rigid(centered("Version "+Version, colDim)),
-							)
-						})
-					}),
+											})
+										}),
+										gap(8),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											return ghostPill(gtx, th, &soundBtn, sndLbl, sndOn)
+										}),
+									)
+								})
+							}),
+							layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+								return card(gtx, func(gtx layout.Context) layout.Dimensions {
+									last := "No recording yet"
+									if saved != "" {
+										last = "Saved: " + filepath.Base(saved)
+									}
+									if errTxt != "" {
+										last = errTxt
+									}
+									lc := colDim
+									if errTxt != "" {
+										lc = colRed
+									}
+									return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+										layout.Rigid(small("Saved to: "+saveDir(), colDim)),
+										gap(4),
+										layout.Rigid(small(last, lc)),
+										gap(8),
+										layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+											return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+												layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+													return pillBtn(gtx, th, &changeBtn, "Change folder")
+												}),
+												layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+												layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+													return ghostPill(gtx, th, &openBtn, "Open folder", true)
+												}),
+											)
+										}),
+									)
+								})
+							}),
+							tail(),
+							layout.Rigid(centered("Designed by Mohamed Ibrahim © 2027", colDim)),
+							layout.Rigid(centered("Version "+Version, colDim)),
+						)
+					})
+				}
+				// the window is only as tall as the page needs, so no dead space is left under the footer
+				if needFit {
+					needFit = false
+					m2 := op.Record(gtx.Ops)
+					mc := gtx
+					mc.Constraints = layout.Constraints{Max: image.Pt(gtx.Constraints.Max.X, 20000)}
+					measuring = true
+					md := page(mc)
+					measuring = false
+					_ = m2.Stop()
+					h := md.Size.Y
+					if h < gtx.Dp(520) {
+						h = gtx.Dp(520)
+					}
+					if h > gtx.Dp(1000) {
+						h = gtx.Dp(1000)
+					}
+					if h != lastFitH {
+						lastFitH = h
+						w.Option(app.Size(unit.Dp(440), unit.Dp(float32(h)/gtx.Metric.PxPerDp)))
+					}
+				}
+				layout.Stack{}.Layout(gtx,
+					layout.Stacked(page),
 					layout.Stacked(func(gtx layout.Context) layout.Dimensions {
 						if !pickOpen {
 							return layout.Dimensions{}
