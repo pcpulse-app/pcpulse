@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">M Recorder</string>
-    <string name="title">مسجّل الشاشة</string>
     <string name="start">ابدأ التسجيل</string>
     <string name="stop">إيقاف التسجيل</string>
     <string name="ready">جاهز</string>

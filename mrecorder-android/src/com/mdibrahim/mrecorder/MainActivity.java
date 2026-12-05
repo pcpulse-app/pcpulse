@@ -54,7 +54,7 @@ import java.util.Locale;
  * The recording itself lives in RecorderService; this screen only starts and stops it.
  */
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.0.1";
     static final String TAGS = "https://api.github.com/repos/pcpulse-app/pcpulse/tags?per_page=100";
     static final String TAG_PREFIX = "mrecorder-android-v";
     static final int RED = 0xFF940000, RED_LIGHT = 0xFFB21212, RED_DARK = 0xFF6E0000;
@@ -70,7 +70,6 @@ public class MainActivity extends Activity {
     FrameLayout recBtn;
     Dot recDot;
     boolean wasRecording = false, starting = false;
-    ValueAnimator logoAnim;
     String updateUrl;
 
     @Override
@@ -96,7 +95,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
-        if (logoAnim != null) logoAnim.cancel();
         if (recDot != null) recDot.setRecording(false);
         super.onDestroy();
     }
@@ -149,17 +147,6 @@ public class MainActivity extends Activity {
         cl.gravity = Gravity.TOP | Gravity.START;
         header.addView(updChip, cl);
         content.addView(header, wrap());
-
-        TextView title = new TextView(this);
-        title.setText(R.string.title);
-        title.setTextColor(WHITE);
-        title.setTextSize(23);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setGravity(Gravity.CENTER);
-        title.setLetterSpacing(0.02f);
-        LinearLayout.LayoutParams tl = wrap();
-        tl.topMargin = dp(10);
-        content.addView(title, tl);
 
         // ---- the record button
         recBtn = new FrameLayout(this);
@@ -307,7 +294,6 @@ public class MainActivity extends Activity {
         content.addView(ver, vl);
 
         entrance();
-        startLogoPulse(logo);
         return sc;
     }
 
@@ -372,20 +358,6 @@ public class MainActivity extends Activity {
             v.animate().alpha(1f).translationY(0f).setStartDelay(60L + i * 55L)
                     .setDuration(430).setInterpolator(new DecelerateInterpolator(1.6f)).start();
         }
-    }
-
-    void startLogoPulse(View logo) {
-        ValueAnimator a = ValueAnimator.ofFloat(1f, 1.035f, 1f);
-        logoAnim = a;
-        a.setDuration(2600);
-        a.setRepeatCount(ValueAnimator.INFINITE);
-        a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        a.addUpdateListener(an -> {
-            float s = (float) an.getAnimatedValue();
-            logo.setScaleX(s);
-            logo.setScaleY(s);
-        });
-        a.start();
     }
 
     // ---------------- recording ----------------
