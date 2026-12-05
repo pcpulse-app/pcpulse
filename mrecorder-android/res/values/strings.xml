@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">M Recorder</string>
+    <string name="title">مسجّل الشاشة</string>
+    <string name="start">ابدأ التسجيل</string>
+    <string name="stop">إيقاف التسجيل</string>
+    <string name="ready">جاهز</string>
+    <string name="preparing">جاري التحضير…</string>
+    <string name="recording">يسجّل</string>
+    <string name="mic_title">تسجيل المايك</string>
+    <string name="dev_title">تسجيل صوت الجهاز</string>
+    <string name="countdown_title">عدّاد ٣ ثواني قبل البدء</string>
+    <string name="mic_vol">صوت المايك: %1$d%%</string>
+    <string name="dev_vol">صوت الجهاز: %1$d%%</string>
+    <string name="recordings">آخر التسجيلات</string>
+    <string name="no_recordings">لا توجد تسجيلات بعد</string>
+    <string name="credit">Designed by Mohamed Ibrahim</string>
+    <string name="year">© 2027</string>
+    <string name="version">الإصدار %1$s</string>
+    <string name="dev_old">صوت الجهاز يحتاج أندرويد ١٠ أو أحدث</string>
+    <string name="perm_mic">نحتاج إذن المايك لتسجيله</string>
+    <string name="update_available">تحديث متاح</string>
+    <string name="play">تشغيل</string>
+    <string name="share">مشاركة</string>
+    <string name="delete">حذف</string>
+    <string name="delete_q">حذف التسجيل؟</string>
+    <string name="notif_title">M Recorder يسجّل الشاشة</string>
+    <string name="notif_stop">إيقاف</string>
+    <string name="err">تعذّر بدء التسجيل</string>
+    <string name="no_audio">لم يتم تسجيل صوت</string>
+    <string name="empty_rec">التسجيل طلع فاضي، جرّب تاني</string>
+    <string name="saved_name">تم الحفظ: %1$s</string>
+</resources>

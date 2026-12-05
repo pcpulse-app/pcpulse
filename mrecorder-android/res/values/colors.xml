@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_bg">#940000</color>
+    <color name="bg">#000000</color>
+    <color name="card">#141414</color>
+    <color name="red">#940000</color>
+    <color name="red_light">#B21212</color>
+    <color name="red_dark">#6E0000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="dim">#9A9A9A</color>
+</resources>
