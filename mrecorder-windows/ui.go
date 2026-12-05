@@ -30,6 +30,19 @@ import (
 	"gioui.org/widget/material"
 )
 
+//go:embed logo.png
+var logoPNG []byte
+
+var logoOp paint.ImageOp
+var logoAspect float32 = 1
+
+func init() {
+	if im, _, err := image.Decode(bytes.NewReader(logoPNG)); err == nil {
+		logoOp = paint.NewImageOp(im)
+		logoAspect = float32(im.Bounds().Dy()) / float32(im.Bounds().Dx())
+	}
+}
+
 //go:embed icon-256.png
 var iconPNG []byte
 
@@ -327,7 +340,7 @@ func toggleRecording(mics []string, loop string) {
 func runUI() {
 	go func() {
 		w := new(app.Window)
-		w.Option(app.Title("M Recorder"), app.Size(unit.Dp(440), unit.Dp(660)), app.MinSize(unit.Dp(360), unit.Dp(560)))
+		w.Option(app.Title("M Recorder"), app.Size(unit.Dp(440), unit.Dp(760)), app.MinSize(unit.Dp(360), unit.Dp(640)))
 		th := material.NewTheme()
 		th.Shaper = text.NewShaper(text.WithCollection(gofont.Regular()))
 		th.Palette.Bg = colBG
@@ -492,15 +505,10 @@ func runUI() {
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 							return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									sz := gtx.Dp(unit.Dp(44))
-									gtx.Constraints = layout.Exact(image.Pt(sz, sz))
-									return widget.Image{Src: iconOp, Fit: widget.Contain}.Layout(gtx)
-								}),
-								layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
-								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-									t := material.H5(th, "M Recorder")
-									t.Color = colRed
-									return t.Layout(gtx)
+									wpx := gtx.Dp(unit.Dp(150))
+									hpx := int(float32(wpx) * logoAspect)
+									gtx.Constraints = layout.Exact(image.Pt(wpx, hpx))
+									return widget.Image{Src: logoOp, Fit: widget.Contain}.Layout(gtx)
 								}),
 								layout.Flexed(1, layout.Spacer{}.Layout),
 								layout.Rigid(func(gtx layout.Context) layout.Dimensions {
