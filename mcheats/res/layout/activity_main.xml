@@ -140,14 +140,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:text="Designed by Mohamed Ibrahim"
-            android:textColor="@color/muted"
+            android:textColor="@color/ink"
             android:textSize="11sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="&#169; 2027 All rights reserved"
-            android:textColor="@color/muted"
+            android:textColor="@color/ink"
             android:textSize="11sp" />
 
         <TextView
@@ -155,8 +155,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Version 1.0.0"
-            android:textColor="@color/muted"
+            android:text="Version 1.0.1"
+            android:textColor="@color/ink"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
