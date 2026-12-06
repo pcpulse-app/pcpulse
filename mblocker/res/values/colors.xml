@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#ff000000</color>
+    <color name="ink">#ffffffff</color>
+    <color name="muted">#ff9a9a9a</color>
+    <color name="red">#ff940000</color>
+    <color name="red_soft">#ff1a0000</color>
+    <color name="box">#ff0d0000</color>
+    <color name="row_line">#ff4a0000</color>
+</resources>
