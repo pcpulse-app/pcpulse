@@ -34,7 +34,7 @@ import javax.net.ssl.HttpsURLConnection;
 public class MainActivity extends Activity {
 
     static final String VERSION = "1.0.0";
-    static final String TAG_PREFIX = "mcheats-v";
+    static final String TAG_PREFIX = "mcheats-android-v";
     static final String REPO = "pcpulse-app/pcpulse";
 
     static final int RED = Color.rgb(148, 0, 0);
