@@ -1,5 +1,8 @@
 package com.mdibrahim.mcheats;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -9,6 +12,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,8 +27,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,7 +35,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    static final String VERSION = "1.0.4";
+    static final String VERSION = "1.0.5";
     static final String TAG_PREFIX = "mcheats-android-v";
     static final String REPO = "pcpulse-app/pcpulse";
 
@@ -49,12 +51,14 @@ public class MainActivity extends Activity {
     }
 
     private final List<Game> games = new ArrayList<Game>();
-    private LinearLayout headerBig, headerSmall, contentBox;
-    private View selectBox;
+    private LinearLayout headerBig, headerSmall, contentBox, gameList;
+    private View selectBox, chevronIcon;
     private TextView gameTitle, updateBtn, versionText;
     private ScrollView contentScroll;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Game current;
+    private boolean listOpen = false;
+    private boolean animating = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -66,18 +70,20 @@ public class MainActivity extends Activity {
         contentBox = (LinearLayout) findViewById(R.id.contentBox);
         contentScroll = (ScrollView) findViewById(R.id.contentScroll);
         selectBox = findViewById(R.id.selectBox);
+        chevronIcon = findViewById(R.id.chevronIcon);
         gameTitle = (TextView) findViewById(R.id.gameTitle);
         updateBtn = (TextView) findViewById(R.id.updateBtn);
         versionText = (TextView) findViewById(R.id.versionText);
         versionText.setText("Version " + VERSION);
 
         loadData();
+        buildGameList();
 
         selectBox.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showGamePicker(); }
+            public void onClick(View v) { toggleList(); }
         });
         findViewById(R.id.backBtn).setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showHome(); }
+            public void onClick(View v) { closeGame(); }
         });
         updateBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { doCheck(true); }
@@ -86,9 +92,16 @@ public class MainActivity extends Activity {
         showHome();
     }
 
+    @Override
+    public void onBackPressed() {
+        if (current != null || listOpen) { showHome(); return; }
+        super.onBackPressed();
+    }
+
     // ---------------- data ----------------
 
     private void loadData() {
+        String json = null;
         try {
             InputStream in = getAssets().open("cheats.json");
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -96,24 +109,190 @@ public class MainActivity extends Activity {
             int r;
             while ((r = in.read(buf)) != -1) bos.write(buf, 0, r);
             in.close();
-            JSONObject root = new JSONObject(bos.toString("UTF-8"));
-            JSONArray arr = root.getJSONArray("games");
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.getJSONObject(i);
+            json = bos.toString("UTF-8");
+        } catch (Exception e) {
+            json = null;
+        }
+
+        JSONArray arr = null;
+        if (json != null) {
+            try {
+                arr = new JSONObject(json).optJSONArray("games");
+            } catch (Exception e) {
+                arr = null;
+            }
+        }
+        if (arr == null) {
+            toast("Could not load the cheat sheets.");
+            return;
+        }
+
+        // One broken game must never take the rest down with it.
+        for (int i = 0; i < arr.length(); i++) {
+            try {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
                 Game g = new Game();
-                g.id = o.getString("id");
-                g.name = o.getString("name");
-                g.console = o.optString("console", "");
-                JSONArray cs = o.getJSONArray("codes");
+                g.id = o.optString("id", "").trim();
+                g.name = o.optString("name", "").trim();
+                g.console = o.optString("console", "").trim();
+                if (g.name.isEmpty()) continue;
+                JSONArray cs = o.optJSONArray("codes");
+                if (cs == null) continue;
                 for (int k = 0; k < cs.length(); k++) {
-                    JSONArray pair = cs.getJSONArray(k);
-                    g.codes.add(new String[]{pair.getString(0), pair.getString(1)});
+                    JSONArray pair = cs.optJSONArray(k);
+                    if (pair == null || pair.length() < 2) continue;
+                    String code = pair.optString(0, "").trim();
+                    String fn = pair.optString(1, "").trim();
+                    if (code.isEmpty() || fn.isEmpty()) continue;
+                    g.codes.add(new String[]{code, fn});
                 }
                 if (!g.codes.isEmpty()) games.add(g);
+            } catch (Exception e) {
+                // skip this game and keep loading the others
             }
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not load the cheat sheets.", Toast.LENGTH_LONG).show();
         }
+        if (games.isEmpty()) toast("Could not load the cheat sheets.");
+    }
+
+    private void toast(String msg) {
+        try {
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------------- the inline game list ----------------
+
+    private void buildGameList() {
+        gameList = new LinearLayout(this);
+        gameList.setOrientation(LinearLayout.VERTICAL);
+        gameList.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        for (int i = 0; i < games.size(); i++) {
+            gameList.addView(makeGameRow(games.get(i)));
+        }
+    }
+
+    private View makeGameRow(final Game g) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(13), dp(12), dp(13));
+        TypedValue tv = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true))
+            row.setBackgroundResource(tv.resourceId);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { pickGame(g); }
+        });
+
+        TextView name = new TextView(this);
+        name.setText(g.name);
+        name.setTextColor(g == current ? RED : WHITE);
+        name.setTextSize(15f);
+        name.setTypeface(Typeface.SANS_SERIF);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(name);
+
+        TextView count = new TextView(this);
+        count.setText(g.codes.size() + " codes");
+        count.setTextColor(MUTED);
+        count.setTextSize(12f);
+        row.addView(count);
+
+        box.addView(row);
+
+        View line = new View(this);
+        line.setBackgroundColor(ROW_LINE);
+        line.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        box.addView(line);
+        return box;
+    }
+
+    private void toggleList() {
+        if (animating) return;
+        if (gameList == null) return;
+        if (listOpen) {
+            collapseList();
+        } else {
+            listOpen = true;
+            if (gameList.getParent() != null) ((ViewGroup) gameList.getParent()).removeView(gameList);
+            contentBox.addView(gameList, 0);
+            expandView(gameList);
+            chevronIcon.animate().rotation(180f).setDuration(200).start();
+            contentScroll.post(new Runnable() {
+                public void run() { contentScroll.smoothScrollTo(0, 0); }
+            });
+        }
+    }
+
+    private void collapseList() {
+        listOpen = false;
+        chevronIcon.animate().rotation(0f).setDuration(200).start();
+        collapseView(gameList);
+    }
+
+    private void pickGame(Game g) {
+        if (animating) return;
+        if (g == null) return;
+        listOpen = false;
+        chevronIcon.animate().rotation(0f).setDuration(200).start();
+        if (gameList.getParent() != null) ((ViewGroup) gameList.getParent()).removeView(gameList);
+        openGame(g);
+    }
+
+    private void expandView(final View v) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(contentBox.getWidth(), View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        final int target = v.getMeasuredHeight();
+        v.getLayoutParams().height = 0;
+        v.setVisibility(View.VISIBLE);
+        v.requestLayout();
+        animating = true;
+        ValueAnimator a = ValueAnimator.ofInt(0, target);
+        a.setDuration(240);
+        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(ValueAnimator an) {
+                v.getLayoutParams().height = (Integer) an.getAnimatedValue();
+                v.requestLayout();
+            }
+        });
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
+                v.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                v.requestLayout();
+                animating = false;
+            }
+        });
+        a.start();
+    }
+
+    private void collapseView(final View v) {
+        final int start = v.getHeight();
+        animating = true;
+        ValueAnimator a = ValueAnimator.ofInt(start, 0);
+        a.setDuration(200);
+        a.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(ValueAnimator an) {
+                v.getLayoutParams().height = (Integer) an.getAnimatedValue();
+                v.requestLayout();
+            }
+        });
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator an) {
+                if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+                v.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                animating = false;
+            }
+        });
+        a.start();
     }
 
     // ---------------- screens ----------------
@@ -122,7 +301,6 @@ public class MainActivity extends Activity {
         current = null;
         headerBig.setVisibility(View.VISIBLE);
         headerSmall.setVisibility(View.GONE);
-        selectBox.setVisibility(View.VISIBLE);
         contentBox.removeAllViews();
 
         int total = 0;
@@ -132,7 +310,7 @@ public class MainActivity extends Activity {
         count.setText(games.size() + " games  ·  " + total + " cheat codes");
         count.setTextColor(WHITE);
         count.setTextSize(14f);
-        count.setTypeface(Typeface.DEFAULT_BOLD);
+        count.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         count.setGravity(Gravity.CENTER);
         count.setPadding(0, dp(6), 0, 0);
         contentBox.addView(count);
@@ -142,30 +320,34 @@ public class MainActivity extends Activity {
         hint.setTextColor(MUTED);
         hint.setTextSize(13f);
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(dp(10), dp(10), dp(10), 0);
+        hint.setPadding(dp(10), dp(10), dp(10), dp(10));
         contentBox.addView(hint);
 
         contentScroll.scrollTo(0, 0);
     }
 
-    private void showGamePicker() {
-        final String[] names = new String[games.size()];
-        for (int i = 0; i < games.size(); i++) {
-            Game g = games.get(i);
-            names[i] = g.name + "   (" + g.codes.size() + ")";
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Select Game")
-                .setItems(names, (d, which) -> openGame(games.get(which)))
-                .setNegativeButton("Cancel", null)
-                .show();
+    private void closeGame() {
+        showHome();
     }
 
     private void openGame(Game g) {
+        if (g == null) {
+            showHome();
+            return;
+        }
+        try {
+            renderGame(g);
+        } catch (Exception e) {
+            // never let one game's data take the whole app down
+            try { showHome(); } catch (Exception ignored) {}
+            toast("Could not open that game.");
+        }
+    }
+
+    private void renderGame(Game g) {
         current = g;
         headerBig.setVisibility(View.GONE);
         headerSmall.setVisibility(View.VISIBLE);
-        selectBox.setVisibility(View.GONE);
         gameTitle.setText(g.name);
         contentBox.removeAllViews();
 
@@ -178,14 +360,12 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             nlp.bottomMargin = dp(10);
             note.setLayoutParams(nlp);
-            note.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
             TextView label = new TextView(this);
             label.setText("HOW TO TYPE IT");
             label.setTextColor(RED);
             label.setTextSize(11f);
-            label.setTypeface(Typeface.DEFAULT_BOLD);
-            label.setGravity(Gravity.LEFT);
+            label.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
             label.setLetterSpacing(0.08f);
             note.addView(label);
 
@@ -193,7 +373,7 @@ public class MainActivity extends Activity {
             body.setText(g.console);
             body.setTextColor(WHITE);
             body.setTextSize(13.5f);
-            body.setGravity(Gravity.LEFT);
+            body.setTypeface(Typeface.SANS_SERIF);
             body.setLineSpacing(0f, 1.25f);
             body.setPadding(0, dp(4), 0, 0);
             note.addView(body);
@@ -218,7 +398,7 @@ public class MainActivity extends Activity {
         code.setText("CODE");
         code.setTextColor(WHITE);
         code.setTextSize(11.5f);
-        code.setTypeface(Typeface.DEFAULT_BOLD);
+        code.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         code.setLetterSpacing(0.08f);
         code.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.44f));
 
@@ -226,7 +406,7 @@ public class MainActivity extends Activity {
         fn.setText("FUNCTION");
         fn.setTextColor(WHITE);
         fn.setTextSize(11.5f);
-        fn.setTypeface(Typeface.DEFAULT_BOLD);
+        fn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         fn.setLetterSpacing(0.08f);
         fn.setGravity(Gravity.LEFT);
         fn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.56f));
@@ -237,15 +417,11 @@ public class MainActivity extends Activity {
     }
 
     private View makeCodeRow(String[] pair, int index) {
+        if (pair == null || pair.length < 2) pair = new String[]{"", ""};
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setBackgroundColor(index % 2 == 0 ? ROW_BG : Color.BLACK);
         row.setPadding(dp(10), dp(10), dp(10), dp(10));
-
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        wrap.addView(row);
 
         TextView code = new TextView(this);
         code.setText(pair[0]);
@@ -260,6 +436,7 @@ public class MainActivity extends Activity {
         fn.setText(pair[1]);
         fn.setTextColor(WHITE);
         fn.setTextSize(13f);
+        fn.setTypeface(Typeface.SANS_SERIF);
         fn.setGravity(Gravity.LEFT);
         fn.setLineSpacing(0f, 1.2f);
         fn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.56f));
@@ -273,8 +450,7 @@ public class MainActivity extends Activity {
 
         View line = new View(this);
         line.setBackgroundColor(ROW_LINE);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        line.setLayoutParams(llp);
+        line.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
         box.addView(line);
         return box;
     }
@@ -297,14 +473,13 @@ public class MainActivity extends Activity {
     }
 
     private static String fetch(String url) throws Exception {
-        HttpsURLConnection c = (HttpsURLConnection) new URL(url).openConnection();
+        HttpsURLConnection c = (HttpsURLConnection) new java.net.URL(url).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(8000);
         c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", "mcheats");
         c.setRequestProperty("Accept", "application/vnd.github+json");
-        int code = c.getResponseCode();
-        if (code != 200) return null;
+        if (c.getResponseCode() != 200) return null;
         InputStream in = c.getInputStream();
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
@@ -318,7 +493,6 @@ public class MainActivity extends Activity {
         if (manual) updateBtn.setText("Checking...");
         new Thread(() -> {
             String latest = null, apk = null;
-            String err = null;
             try {
                 String refs = fetch("https://api.github.com/repos/" + REPO + "/git/matching-refs/tags/" + TAG_PREFIX);
                 if (refs != null) {
@@ -345,10 +519,8 @@ public class MainActivity extends Activity {
                     }
                     if (apk == null) latest = null;
                 }
-            } catch (Exception e) {
-                err = e.getClass().getSimpleName();
-            }
-            final String fLatest = latest, fApk = apk, fErr = err;
+            } catch (Exception ignored) {}
+            final String fLatest = latest, fApk = apk;
             ui.post(() -> {
                 updateBtn.setText("Update");
                 if (fLatest != null && newer(fLatest, VERSION) && fApk != null) {
@@ -383,7 +555,7 @@ public class MainActivity extends Activity {
             boolean ok = false;
             try {
                 java.io.File f = new java.io.File(getCacheDir(), "update.apk");
-                HttpsURLConnection c = (HttpsURLConnection) new URL(url).openConnection();
+                HttpsURLConnection c = (HttpsURLConnection) new java.net.URL(url).openConnection();
                 c.setInstanceFollowRedirects(true);
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(60000);

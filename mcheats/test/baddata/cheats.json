@@ -1,0 +1,12 @@
+{"games":[
+  {"id":"good1","name":"Good Game One","console":"Press ~ and type the code.","codes":[["CODEA","First function"],["CODEB","Second function"]]},
+  {"id":"nocodes","name":"Game With No Codes"},
+  {"id":"badcodes","name":"Game With Broken Codes","codes":"not an array"},
+  {"id":"emptycodes","name":"Game With Empty Codes","codes":[]},
+  {"id":"mix","name":"Mixed Codes","console":null,"codes":[["OK1","Works"],["","blank code"],["ONLYONE"],"not a pair",null,["OK2","Also works"]]},
+  {"name":""},
+  {"id":"badpairtype","name":"Bad Pair Type","codes":[[1,2],["X","Y"]]},
+  "not an object",
+  null,
+  {"id":"good2","name":"Good Game Two","codes":[["CODEZ","Last one"]]}
+]}

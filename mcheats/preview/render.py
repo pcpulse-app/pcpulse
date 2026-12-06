@@ -64,7 +64,7 @@ def round_box(d, box, radius, fill=None, outline=None, width=1):
     d.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 
-def frame(home=True):
+def frame(home=True, chevron_up=False):
     """Returns image, draw, and y cursor after the fixed top part."""
     img = Image.new('RGB', (W, H), BLACK)
     d = ImageDraw.Draw(img)
@@ -90,7 +90,10 @@ def frame(home=True):
         f = font(ROBOTO, dp(16), True)
         d.text((x0 + dp(16), y + dp(56) / 2), 'Select Game', font=f, fill=WHITE, anchor='lm')
         cx, cy = x1 - dp(22), y + dp(28)
-        d.polygon([(cx - dp(6), cy - dp(3)), (cx + dp(6), cy - dp(3)), (cx, cy + dp(4))], fill=RED)
+        if chevron_up:
+            d.polygon([(cx - dp(6), cy + dp(3)), (cx + dp(6), cy + dp(3)), (cx, cy - dp(4))], fill=RED)
+        else:
+            d.polygon([(cx - dp(6), cy - dp(3)), (cx + dp(6), cy - dp(3)), (cx, cy + dp(4))], fill=RED)
         y += dp(56) + dp(14)
     else:
         # small header: back box + title
@@ -107,7 +110,7 @@ def footer(img, d, x0, x1, update_label='Update'):
     f = font(ROBOTO, dp(11))
     # version
     yb -= dp(11 * 1.4)
-    d.text((W / 2, yb), 'Version 1.0.4', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
+    d.text((W / 2, yb), 'Version 1.0.5', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
     yb -= dp(2) + dp(11 * 1.4)
     d.text((W / 2, yb), '\u00a9 2027 All rights reserved', font=f, fill=WHITE, anchor='ma')
     yb -= dp(11 * 1.4) + dp(10)
@@ -151,6 +154,28 @@ def screen_picker(names):
         y += rowh
     y += dp(10)
     d.text((x0 + dw - dp(24), y + dp(20)), 'CANCEL', font=font(ROBOTO, dp(13), True), fill=(180, 180, 180), anchor='rm')
+    return img
+
+
+def screen_list_open(names, counts, total):
+    """Home screen with the game list expanded inline under the Select Game box."""
+    img, d, y, x0, x1 = frame(True, chevron_up=True)
+    footer_y = H - dp(12) - dp(11 * 1.4) * 3 - dp(12) - dp(46) - dp(8)
+    f_name = font(ROBOTO, dp(15))
+    f_cnt = font(ROBOTO, dp(12))
+    rowh = dp(46)
+    for i, n in enumerate(names):
+        if y + rowh > footer_y - dp(10):
+            break
+        d.text((x0 + dp(12), y + rowh / 2), n, font=f_name, fill=WHITE, anchor='lm')
+        d.text((x1 - dp(12), y + rowh / 2), '%d codes' % counts[i], font=f_cnt, fill=MUTED, anchor='rm')
+        d.line([x0, y + rowh, x1, y + rowh], fill=ROW_LINE, width=1)
+        y += rowh
+    y += dp(6)
+    if y + dp(20) < footer_y:
+        d.text((W / 2, y), '%d games  \u00b7  %d cheat codes' % (len(names), total),
+               font=font(ROBOTO, dp(14), True), fill=WHITE, anchor='ma')
+    footer(img, d, x0, x1)
     return img
 
 
