@@ -2,6 +2,7 @@ package com.mdibrahim.mblocker;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.util.AttributeSet;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -23,6 +24,18 @@ public class PowerButton extends View {
 
     public PowerButton(Context c) {
         super(c);
+        setClickable(true);
+        setFocusable(true);
+    }
+
+    public PowerButton(Context c, AttributeSet attrs) {
+        super(c, attrs);
+        setClickable(true);
+        setFocusable(true);
+    }
+
+    public PowerButton(Context c, AttributeSet attrs, int defStyle) {
+        super(c, attrs, defStyle);
         setClickable(true);
         setFocusable(true);
     }

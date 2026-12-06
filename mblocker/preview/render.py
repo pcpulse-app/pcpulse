@@ -145,7 +145,7 @@ def draw_state(on=False, count=0, phase=0.0, flash=0.0, fill=None, label=None,
     d.text((W / 2, y + dp(24)), 'Update', font=font(dp(14), True), fill=(255, 255, 255, faded(1)), anchor='mm')
     y += dp(48) + dp(20)
 
-    for i, line in enumerate(['Designed by Mohamed Ibrahim', '\u00a9 2027 All rights reserved', 'Version 1.0.0']):
+    for i, line in enumerate(['Designed by Mohamed Ibrahim', '\u00a9 2027 All rights reserved', 'Version 1.0.1']):
         d.text((W / 2, y), line, font=font(dp(11)), fill=(255, 255, 255, faded(1)), anchor='ma')
         y += dp(15)
 

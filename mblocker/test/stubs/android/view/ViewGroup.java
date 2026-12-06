@@ -1,10 +1,13 @@
 package android.view;
 import android.content.Context;
+import android.util.AttributeSet;
 import java.util.ArrayList;
 import java.util.List;
 public class ViewGroup extends View {
     public final List<View> children = new ArrayList<View>();
     public ViewGroup(Context c) { super(c); }
+    public ViewGroup(Context c, AttributeSet a) { super(c, a); }
+    public ViewGroup(Context c, AttributeSet a, int defStyle) { super(c, a, defStyle); }
     public void addView(View v) { addView(v, -1); }
     public void addView(View v, int index) {
         if (v.parent != null && v.parent != this) {

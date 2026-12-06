@@ -4,6 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.util.AttributeSet;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -26,6 +27,14 @@ public class PulseView extends View {
 
     public PulseView(Context c) {
         super(c);
+    }
+
+    public PulseView(Context c, AttributeSet attrs) {
+        super(c, attrs);
+    }
+
+    public PulseView(Context c, AttributeSet attrs, int defStyle) {
+        super(c, attrs, defStyle);
     }
 
     public void setActive(boolean on) {

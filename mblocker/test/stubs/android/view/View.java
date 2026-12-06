@@ -1,5 +1,6 @@
 package android.view;
 import android.content.Context;
+import android.util.AttributeSet;
 public class View {
     public static final int VISIBLE = 0;
     public static final int INVISIBLE = 4;
@@ -17,6 +18,8 @@ public class View {
     private LayoutParams lp;
     private OnClickListener listener;
     public View(Context c) { this.ctx = c; }
+    public View(Context c, AttributeSet a) { this.ctx = c; }
+    public View(Context c, AttributeSet a, int defStyle) { this.ctx = c; }
     public void setOnClickListener(OnClickListener l) { this.listener = l; }
     public void performClick() { if (listener != null) listener.onClick(this); }
     public void setLayoutParams(LayoutParams p) { this.lp = p; }

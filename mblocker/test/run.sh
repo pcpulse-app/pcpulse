@@ -20,5 +20,5 @@ javac -encoding UTF-8 -d /tmp/mblocker-test $(find test/stubs -name '*.java') \
     src/com/mdibrahim/mblocker/PowerButton.java src/com/mdibrahim/mblocker/BackgroundView.java \
     src/com/mdibrahim/mblocker/BlockerService.java src/com/mdibrahim/mblocker/MainActivity.java \
     test/Harness.java
-java -Dmblocker.assets="$PWD/assets" -Dmblocker.files=/tmp/mblocker-files -Dmblocker.tun=/tmp/mblocker-tun.bin \
+java -Dmblocker.assets="$PWD/assets" -Dmblocker.files=/tmp/mblocker-files -Dmblocker.tun=/tmp/mblocker-tun.bin -Dmblocker.layout="$PWD/res/layout/activity_main.xml" \
     -cp /tmp/mblocker-test com.mdibrahim.mblocker.Harness

@@ -2,6 +2,7 @@ package com.mdibrahim.mblocker;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.util.AttributeSet;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -24,6 +25,20 @@ public class BackgroundView extends View {
 
     public BackgroundView(Context c) {
         super(c);
+        seed();
+    }
+
+    public BackgroundView(Context c, AttributeSet attrs) {
+        super(c, attrs);
+        seed();
+    }
+
+    public BackgroundView(Context c, AttributeSet attrs, int defStyle) {
+        super(c, attrs, defStyle);
+        seed();
+    }
+
+    private void seed() {
         for (int i = 0; i < DOTS; i++) {
             seedX[i] = (float) Math.random();
             seedY[i] = (float) Math.random();

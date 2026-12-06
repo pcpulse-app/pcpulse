@@ -1,5 +1,6 @@
 package android.widget;
 import android.content.Context;
+import android.util.AttributeSet;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -13,6 +14,7 @@ public class TextView extends View {
     public Typeface typeface;
     public int style = 0;
     public TextView(Context c) { super(c); }
+    public TextView(Context c, AttributeSet a) { super(c, a); }
     public void setText(CharSequence s) { text = s == null ? "" : s.toString(); }
     public CharSequence getText() { return text; }
     public void setTextColor(int c) { color = c; }

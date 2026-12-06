@@ -157,6 +157,29 @@ public class Harness {
         act.registerView(R.id.credit2, new TextView(act));
         act.registerView(R.id.scroll, new ScrollView(act));
 
+        System.out.println("== layout inflation constructors");
+        String layoutPath = System.getProperty("mblocker.layout", "res/layout/activity_main.xml");
+        String xml = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(layoutPath)), "UTF-8");
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("<([a-zA-Z0-9_.]+)[\\s>]").matcher(xml);
+        java.util.Set<String> custom = new java.util.LinkedHashSet<String>();
+        while (matcher.find()) {
+            if (matcher.group(1).startsWith("com.mdibrahim.")) custom.add(matcher.group(1));
+        }
+        check(!custom.isEmpty(), "the layout uses custom views");
+        for (String cls : custom) {
+            Class<?> k = Class.forName(cls);
+            try {
+                java.lang.reflect.Constructor<?> c2 = k.getConstructor(android.content.Context.class, android.util.AttributeSet.class);
+                Object made = c2.newInstance(act, null);
+                check(made != null, cls + " inflates with (Context, AttributeSet)");
+            } catch (NoSuchMethodException e) {
+                fails++;
+                System.out.println("FAIL: " + cls + " has no public (Context, AttributeSet) constructor,"
+                        + " so LayoutInflater would throw InflateException on launch");
+            }
+        }
+        System.out.println("custom views: " + custom);
+
         call(act, "onCreate", (Object) null);
         System.out.println("status: " + status.text + " | counter: " + counterBig.text + " | " + listInfo.text);
         check("Off".equals(status.text), "the screen starts off");
