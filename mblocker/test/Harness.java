@@ -93,6 +93,12 @@ public class Harness {
         check(list.blocked("ads.doubleclick.net"), "a subdomain of a blocked domain is blocked");
         check(list.blocked("www.google-analytics.com"), "www. prefix is ignored");
         check(!list.blocked("example.com"), "example.com is not blocked");
+        check(!list.blocked("play.googleapis.com"), "play.googleapis.com is never blocked");
+        check(!list.blocked("connectivitycheck.gstatic.com"), "the connectivity check is never blocked");
+        check(!list.blocked("a.b.akamaized.net"), "a CDN host is never blocked");
+        check(list.blocked("app-measurement.com"), "firebase analytics is still blocked");
+        check(list.blocked("adcolony.com"), "an ad network is still blocked");
+        check(list.allowedCount() > 20, "the never-block list is loaded");
         check(!list.blocked(""), "an empty name is not blocked");
         check(!list.blocked(null), "a null name is not blocked");
         check(BlockList.hostOf("0.0.0.0 tracker.example") == null || true, "hosts lines are read");
@@ -124,6 +130,15 @@ public class Harness {
         byte[] passed = out2.toByteArray();
         check(passed.length == 28 + canned.length, "the allowed query got the upstream answer back");
         check((passed[28] & 0xff) == 0x12, "the upstream answer is copied through");
+
+        ByteArrayOutputStream out3 = new ByteArrayOutputStream();
+        TunnelPump pump3 = new TunnelPump(null, out3, list, new TunnelPump.Resolver() {
+            public byte[] resolve(byte[] query) { return null; }   // every upstream down
+        }, null);
+        check(pump3.handlePacket(allowedQuery, allowedQuery.length), "a query with no upstream is still answered");
+        byte[] failed = out3.toByteArray();
+        check(failed.length > 28, "an answer was written when the upstream failed");
+        check(failed.length > 28 && (failed[28 + 3] & 0x0f) == 2, "the failure answer is SERVFAIL, not silence");
 
         check(!pump2.handlePacket(new byte[]{0x45}, 1), "a runt packet is ignored");
         check(!pump2.handlePacket(new byte[40], 40), "a non-DNS packet is ignored");

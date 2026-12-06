@@ -5,6 +5,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
 
@@ -13,9 +17,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -35,13 +40,16 @@ public class BlockerService extends VpnService implements TunnelPump.Stats {
 
     static final String TUN_ADDRESS = "10.111.222.2";
     static final String TUN_DNS = "10.111.222.1";
-    static final String[] UPSTREAM = {"1.1.1.1", "8.8.8.8"};
+    /** Public resolvers used when the network's own resolvers cannot be read. */
+    static final String[] PUBLIC_UPSTREAM = {"1.1.1.1", "8.8.8.8", "9.9.9.9", "208.67.222.222"};
 
     private ParcelFileDescriptor tun;
     private Thread worker;
     private TunnelPump pump;
-    private DatagramSocket upstream;
+    private UpstreamResolver resolver;
     private BlockList list;
+    private List<String> upstreams = new ArrayList<String>();
+    private long upstreamsAt;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -79,7 +87,12 @@ public class BlockerService extends VpnService implements TunnelPump.Stats {
             startForeground(NOTIFICATION_ID, buildNotification());
             InputStream in = new FileInputStream(tun.getFileDescriptor());
             OutputStream out = new FileOutputStream(tun.getFileDescriptor());
-            pump = new TunnelPump(in, out, list, resolver(), this);
+            resolver = new UpstreamResolver(upstreams(), new UpstreamResolver.Protector() {
+                public void protect(DatagramSocket socket) {
+                    BlockerService.this.protect(socket);
+                }
+            });
+            pump = new TunnelPump(in, out, list, resolver, this);
             worker = new Thread(pump, "mblocker-tunnel");
             worker.setDaemon(true);
             running = true;
@@ -103,11 +116,8 @@ public class BlockerService extends VpnService implements TunnelPump.Stats {
         } catch (Exception ignored) {
         }
         tun = null;
-        try {
-            if (upstream != null) upstream.close();
-        } catch (Exception ignored) {
-        }
-        upstream = null;
+        if (resolver != null) resolver.close();
+        resolver = null;
         try {
             stopForeground(true);
         } catch (Exception ignored) {
@@ -144,30 +154,46 @@ public class BlockerService extends VpnService implements TunnelPump.Stats {
     public void onAllowed() {
     }
 
-    private TunnelPump.Resolver resolver() {
-        return new TunnelPump.Resolver() {
-            public byte[] resolve(byte[] query) throws IOException {
-                DatagramSocket s = socket();
-                DatagramPacket req = new DatagramPacket(query, query.length, InetAddress.getByName(UPSTREAM[0]), 53);
-                s.send(req);
-                byte[] buf = new byte[4096];
-                DatagramPacket res = new DatagramPacket(buf, buf.length);
-                s.setSoTimeout(4000);
-                s.receive(res);
-                byte[] answer = new byte[res.getLength()];
-                System.arraycopy(res.getData(), res.getOffset(), answer, 0, res.getLength());
-                return answer;
+    /**
+     * The resolvers to forward allowed names to: first the ones this network actually hands out
+     * (so a carrier that blocks public DNS still works), then public ones as a fallback.
+     */
+    List<String> upstreams() {
+        if (!upstreams.isEmpty() && System.currentTimeMillis() - upstreamsAt < 60000) return upstreams;
+        upstreamsAt = System.currentTimeMillis();
+        List<String> found = new ArrayList<String>();
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            Network[] networks = cm == null ? null : cm.getAllNetworks();
+            if (networks != null) {
+                for (int i = 0; i < networks.length; i++) {
+                    NetworkCapabilities caps = cm.getNetworkCapabilities(networks[i]);
+                    if (caps == null) continue;
+                    boolean real = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                            || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET);
+                    if (!real) continue;                       // never our own tunnel
+                    LinkProperties lp = cm.getLinkProperties(networks[i]);
+                    if (lp == null) continue;
+                    List<InetAddress> servers = lp.getDnsServers();
+                    if (servers == null) continue;
+                    for (int k = 0; k < servers.size(); k++) {
+                        InetAddress a = servers.get(k);
+                        if (a == null || a.isLoopbackAddress()) continue;
+                        String ip = a.getHostAddress();
+                        if (ip != null && !found.contains(ip)) found.add(ip);
+                    }
+                }
             }
-        };
-    }
-
-    private DatagramSocket socket() throws IOException {
-        if (upstream == null || upstream.isClosed()) {
-            upstream = new DatagramSocket();
-            upstream.setSoTimeout(4000);
-            protect(upstream);
+        } catch (Throwable ignored) {
+            // no permission or no network yet: the public resolvers carry us
         }
-        return upstream;
+        for (int i = 0; i < PUBLIC_UPSTREAM.length; i++) {
+            if (!found.contains(PUBLIC_UPSTREAM[i])) found.add(PUBLIC_UPSTREAM[i]);
+        }
+        upstreams = found;
+        if (resolver != null) resolver.setUpstreams(found);
+        return found;
     }
 
     private void createChannel() {

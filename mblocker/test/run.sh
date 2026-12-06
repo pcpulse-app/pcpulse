@@ -16,7 +16,7 @@ rm -rf /tmp/mblocker-test && mkdir -p /tmp/mblocker-test /tmp/mblocker-files
 javac -encoding UTF-8 -d /tmp/mblocker-test $(find test/stubs -name '*.java') \
     gen/com/mdibrahim/mblocker/R.java \
     src/com/mdibrahim/mblocker/BlockList.java src/com/mdibrahim/mblocker/DnsFilter.java \
-    src/com/mdibrahim/mblocker/TunnelPump.java src/com/mdibrahim/mblocker/PulseView.java \
+    src/com/mdibrahim/mblocker/TunnelPump.java src/com/mdibrahim/mblocker/UpstreamResolver.java src/com/mdibrahim/mblocker/PulseView.java \
     src/com/mdibrahim/mblocker/PowerButton.java src/com/mdibrahim/mblocker/BackgroundView.java \
     src/com/mdibrahim/mblocker/BlockerService.java src/com/mdibrahim/mblocker/MainActivity.java \
     test/Harness.java

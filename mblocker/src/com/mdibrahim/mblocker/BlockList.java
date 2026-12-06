@@ -11,6 +11,41 @@ import java.util.Set;
 public final class BlockList {
 
     private final Set<String> domains = new HashSet<String>();
+    private final Set<String> allowed = new HashSet<String>();
+
+    /**
+     * Domains that are never blocked, whatever the list says. They carry connectivity checks,
+     * the app stores, logins and the big content networks: refusing these makes apps and games
+     * report "no internet" even though the device is online.
+     */
+    static final String[] KEEP_WORKING = {
+            "connectivitycheck.gstatic.com", "connectivitycheck.android.com",
+            "clients3.google.com", "clients4.google.com", "android.clients.google.com",
+            "play.googleapis.com", "play.google.com", "dl.google.com", "gstatic.com",
+            "googleapis.com", "google.com", "mtalk.google.com", "fcm.googleapis.com",
+            "firebaseinstallations.googleapis.com", "accounts.google.com", "googleusercontent.com",
+            "akamaized.net", "akamaihd.net", "akamai.net", "cloudfront.net", "cloudflare.com",
+            "fastly.net", "amazonaws.com", "azureedge.net", "edgekey.net", "edgesuite.net",
+            "graph.facebook.com", "facebook.com", "fbcdn.net", "unity3d.com", "unity.com",
+            "socialpoint.es", "socialpoint.com",
+    };
+
+    public BlockList() {
+        allow(KEEP_WORKING);
+    }
+
+    /** Adds domains that must never be refused. */
+    public void allow(String... hosts) {
+        if (hosts == null) return;
+        for (int i = 0; i < hosts.length; i++) {
+            String h = normalize(hosts[i]);
+            if (h != null) allowed.add(h);
+        }
+    }
+
+    public int allowedCount() {
+        return allowed.size();
+    }
 
     public int size() {
         return domains.size();
@@ -79,9 +114,21 @@ public final class BlockList {
         return h;
     }
 
+    /** True when the name, or any parent of it, is on the never-block list. */
+    boolean mustKeepWorking(String h) {
+        while (true) {
+            if (allowed.contains(h)) return true;
+            int dot = h.indexOf('.');
+            if (dot < 0) return false;
+            h = h.substring(dot + 1);
+            if (h.indexOf('.') < 0) return false;
+        }
+    }
+
     public boolean blocked(String host) {
         String h = normalize(host);
         if (h == null) return false;
+        if (mustKeepWorking(h)) return false;
         while (true) {
             if (domains.contains(h)) return true;
             int dot = h.indexOf('.');

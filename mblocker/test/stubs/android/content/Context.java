@@ -7,6 +7,7 @@ import java.util.List;
 public class Context {
     public static final int MODE_PRIVATE = 0;
     public static final String NOTIFICATION_SERVICE = "notification";
+    public static final String CONNECTIVITY_SERVICE = "connectivity";
     public static final List<Intent> started = new ArrayList<Intent>();
     private final Resources res = new Resources();
     private final AssetManager assets;
@@ -21,7 +22,10 @@ public class Context {
     public File getFilesDir() { return new File(System.getProperty("mblocker.files", "/tmp/mblocker-files")); }
     public File getCacheDir() { return new File(System.getProperty("java.io.tmpdir"), "mblocker-cache"); }
     public String getPackageName() { return "com.mdibrahim.mblocker"; }
-    public Object getSystemService(String name) { return new android.app.NotificationManager(); }
+    public Object getSystemService(String name) {
+        if (CONNECTIVITY_SERVICE.equals(name)) return new android.net.ConnectivityManager();
+        return new android.app.NotificationManager();
+    }
     public SharedPreferences getSharedPreferences(String n, int m) {
         if (prefs == null) prefs = new SharedPreferences();
         return prefs;

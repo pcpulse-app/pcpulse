@@ -3,6 +3,9 @@ package com.mdibrahim.mblocker;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The packet loop. Reads IPv4/UDP DNS queries coming through the tunnel, answers blocked names
@@ -25,6 +28,10 @@ public final class TunnelPump implements Runnable {
     private final Resolver resolver;
     private final Stats stats;
     private volatile boolean running = true;
+    /** Lookups run on a few threads so one slow resolver cannot stall every other app. */
+    private final ThreadPoolExecutor pool = new ThreadPoolExecutor(4, 4, 30, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<Runnable>(256), new ThreadPoolExecutor.CallerRunsPolicy());
+    private final Object writeLock = new Object();
 
     public TunnelPump(InputStream in, OutputStream out, BlockList list, Resolver resolver, Stats stats) {
         this.in = in;
@@ -36,6 +43,7 @@ public final class TunnelPump implements Runnable {
 
     public void stop() {
         running = false;
+        pool.shutdownNow();
     }
 
     public boolean isRunning() {
@@ -53,10 +61,31 @@ public final class TunnelPump implements Runnable {
             }
             if (n < 0) break;
             if (n == 0) continue;
+            final byte[] packet = new byte[n];
+            System.arraycopy(buf, 0, packet, 0, n);
             try {
-                handlePacket(buf, n);
+                pool.execute(new Runnable() {
+                    public void run() {
+                        try {
+                            handlePacket(packet, packet.length);
+                        } catch (Exception e) {
+                            // one bad packet must never stop the tunnel
+                        }
+                    }
+                });
             } catch (Exception e) {
-                // one bad packet must never stop the tunnel
+                // the pool is shutting down
+            }
+        }
+    }
+
+    private void write(byte[] reply) {
+        if (reply == null) return;
+        synchronized (writeLock) {
+            try {
+                out.write(reply);
+            } catch (Exception ignored) {
+                // a full tunnel buffer must not stop the loop
             }
         }
     }
@@ -79,7 +108,7 @@ public final class TunnelPump implements Runnable {
 
         if (list != null && list.blocked(name)) {
             byte[] answer = DnsFilter.nxdomain(p, off, plen);
-            if (answer != null) out.write(DnsFilter.buildUdpReply(p, len, answer));
+            write(DnsFilter.buildUdpReply(p, len, answer));
             if (stats != null) stats.onBlocked();
             return true;
         }
@@ -93,7 +122,8 @@ public final class TunnelPump implements Runnable {
             } catch (Exception ignored) {
                 answer = null;
             }
-            if (answer != null) out.write(DnsFilter.buildUdpReply(p, len, answer));
+            if (answer == null) answer = DnsFilter.servfail(p, off, plen);
+            write(DnsFilter.buildUdpReply(p, len, answer));
             if (stats != null) stats.onAllowed();
             return true;
         }

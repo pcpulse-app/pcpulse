@@ -66,6 +66,20 @@ public final class DnsFilter {
         return out;
     }
 
+    /** A "server failure" answer: the upstream could not be reached. */
+    public static byte[] servfail(byte[] query, int off, int len) {
+        int qend = questionEnd(query, off, len);
+        if (qend < 12) return null;
+        byte[] out = new byte[qend];
+        System.arraycopy(query, off, out, 0, qend);
+        out[2] = (byte) (0x80 | (query[off + 2] & 0x01));      // QR=1, RD kept
+        out[3] = (byte) 0x82;                                  // RA=1, RCODE=2 (SERVFAIL)
+        out[6] = 0; out[7] = 0;
+        out[8] = 0; out[9] = 0;
+        out[10] = 0; out[11] = 0;
+        return out;
+    }
+
     /** Wraps a DNS answer in the IPv4 + UDP headers needed to write it back to the tunnel. */
     public static byte[] buildUdpReply(byte[] req, int len, byte[] payload) {
         if (req == null || len < 28 || payload == null) return null;

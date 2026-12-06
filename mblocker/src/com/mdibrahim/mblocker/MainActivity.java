@@ -27,7 +27,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    static final String VERSION = "1.0.1";
+    static final String VERSION = "1.0.2";
     static final int REQ_VPN = 1001;
     static final String LIST_URL = "https://raw.githubusercontent.com/pcpulse-app/pcpulse/main/mblocker/blocklist.txt";
     static final String LIST_FILE = "blocklist.txt";
