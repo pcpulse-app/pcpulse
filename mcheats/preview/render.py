@@ -110,7 +110,7 @@ def footer(img, d, x0, x1, update_label='Update'):
     f = font(ROBOTO, dp(11))
     # version
     yb -= dp(11 * 1.4)
-    d.text((W / 2, yb), 'Version 1.0.5', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
+    d.text((W / 2, yb), 'Version 1.0.6', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
     yb -= dp(2) + dp(11 * 1.4)
     d.text((W / 2, yb), '\u00a9 2027 All rights reserved', font=f, fill=WHITE, anchor='ma')
     yb -= dp(11 * 1.4) + dp(10)

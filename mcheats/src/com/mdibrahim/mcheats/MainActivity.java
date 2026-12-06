@@ -28,6 +28,8 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -35,7 +37,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    static final String VERSION = "1.0.5";
+    static final String VERSION = "1.0.6";
     static final String TAG_PREFIX = "mcheats-android-v";
     static final String REPO = "pcpulse-app/pcpulse";
 
@@ -152,7 +154,38 @@ public class MainActivity extends Activity {
                 // skip this game and keep loading the others
             }
         }
+        if (games.size() > 1) {
+            Collections.sort(games, new Comparator<Game>() {
+                public int compare(Game x, Game y) { return naturalCompare(x.name, y.name); }
+            });
+        }
         if (games.isEmpty()) toast("Could not load the cheat sheets.");
+    }
+
+    /** A to Z, with numbers compared as numbers: "Doom 2" before "Doom 10". */
+    static int naturalCompare(String a, String b) {
+        if (a == null) a = "";
+        if (b == null) b = "";
+        int i = 0, j = 0;
+        while (i < a.length() && j < b.length()) {
+            char ca = a.charAt(i), cb = b.charAt(j);
+            if (Character.isDigit(ca) && Character.isDigit(cb)) {
+                int si = i, sj = j;
+                while (i < a.length() && Character.isDigit(a.charAt(i))) i++;
+                while (j < b.length() && Character.isDigit(b.charAt(j))) j++;
+                String na = a.substring(si, i).replaceFirst("^0+(?=.)", "");
+                String nb = b.substring(sj, j).replaceFirst("^0+(?=.)", "");
+                if (na.length() != nb.length()) return na.length() - nb.length();
+                int c = na.compareTo(nb);
+                if (c != 0) return c;
+            } else {
+                char la = Character.toLowerCase(ca), lb = Character.toLowerCase(cb);
+                if (la != lb) return la - lb;
+                i++;
+                j++;
+            }
+        }
+        return (a.length() - i) - (b.length() - j);
     }
 
     private void toast(String msg) {
