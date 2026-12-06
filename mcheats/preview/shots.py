@@ -1,0 +1,21 @@
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render as R
+
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+data = json.load(open(os.path.join(APP, 'assets/cheats.json'), encoding='utf-8'))
+games = data['games']
+total = sum(len(g['codes']) for g in games)
+by = {g['id']: g for g in games}
+
+out = os.path.dirname(os.path.abspath(__file__))
+paths = []
+paths.append((R.screen_home(len(games), total), 'shot_home.png'))
+names = ['%s   (%d)' % (g['name'], len(g['codes'])) for g in games[:8]]
+paths.append((R.screen_picker(names), 'shot_picker.png'))
+paths.append((R.screen_game(by['gtasa']), 'shot_gta_sa.png'))
+paths.append((R.screen_game(by['cod4']), 'shot_cod4.png'))
+for img, name in paths:
+    p = os.path.join(out, name)
+    img.save(p)
+    print(p)
