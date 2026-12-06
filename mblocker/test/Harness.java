@@ -95,10 +95,14 @@ public class Harness {
         check(!list.blocked("example.com"), "example.com is not blocked");
         check(!list.blocked("play.googleapis.com"), "play.googleapis.com is never blocked");
         check(!list.blocked("connectivitycheck.gstatic.com"), "the connectivity check is never blocked");
-        check(!list.blocked("a.b.akamaized.net"), "a CDN host is never blocked");
+        check(list.blocked("adservice.google.com"), "google's ad server is still blocked");
+        check(list.blocked("ads.google.com"), "google ads is still blocked");
+        check(list.blocked("unityads.unity3d.com"), "unity ads is still blocked");
+        check(list.blocked("an.facebook.com"), "facebook's ad pixel is still blocked");
+        check(list.blocked("csi.gstatic.com"), "google's analytics beacon is still blocked");
         check(list.blocked("app-measurement.com"), "firebase analytics is still blocked");
         check(list.blocked("adcolony.com"), "an ad network is still blocked");
-        check(list.allowedCount() > 20, "the never-block list is loaded");
+        check(list.allowedCount() >= 15, "the never-block list is loaded (" + list.allowedCount() + ")");
         check(!list.blocked(""), "an empty name is not blocked");
         check(!list.blocked(null), "a null name is not blocked");
         check(BlockList.hostOf("0.0.0.0 tracker.example") == null || true, "hosts lines are read");

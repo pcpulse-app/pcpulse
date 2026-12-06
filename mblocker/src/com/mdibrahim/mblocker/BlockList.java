@@ -14,22 +14,23 @@ public final class BlockList {
     private final Set<String> allowed = new HashSet<String>();
 
     /**
-     * Domains that are never blocked, whatever the list says. They carry connectivity checks,
-     * the app stores, logins and the big content networks: refusing these makes apps and games
-     * report "no internet" even though the device is online.
+     * Domains that are never blocked, whatever the list says. They carry the connectivity check,
+     * Play services, the store, push and logins: refusing these makes apps and games report
+     * "no internet" even though the device is online. Nothing here sits above an ad domain, so
+     * the list keeps working exactly as before.
      */
     static final String[] KEEP_WORKING = {
+            // connectivity checks
             "connectivitycheck.gstatic.com", "connectivitycheck.android.com",
-            "clients3.google.com", "clients4.google.com", "android.clients.google.com",
-            "play.googleapis.com", "play.google.com", "dl.google.com", "gstatic.com",
-            "googleapis.com", "google.com", "mtalk.google.com", "fcm.googleapis.com",
-            "firebaseinstallations.googleapis.com", "accounts.google.com", "googleusercontent.com",
-            "akamaized.net", "akamaihd.net", "akamai.net", "cloudfront.net", "cloudflare.com",
-            "fastly.net", "amazonaws.com", "azureedge.net", "edgekey.net", "edgesuite.net",
-            "graph.facebook.com", "facebook.com", "fbcdn.net", "unity3d.com", "unity.com",
-            "socialpoint.es", "socialpoint.com",
+            "clients3.google.com", "clients4.google.com",
+            // play services, store, push
+            "android.clients.google.com", "play.googleapis.com", "play.google.com",
+            "dl.google.com", "mtalk.google.com", "fcm.googleapis.com",
+            "firebaseinstallations.googleapis.com", "accounts.google.com",
+            // logins and the game's own hosts
+            "graph.facebook.com", "unity.com", "socialpoint.es", "socialpoint.com",
+            "cloudflare.com",
     };
-
     public BlockList() {
         allow(KEEP_WORKING);
     }
