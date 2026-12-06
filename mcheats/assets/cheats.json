@@ -1564,10 +1564,6 @@
    "console": "Launch with -developer, then press F12 twice and type the code.",
    "codes": [
     [
-     "GETSTRIKER",
-     "Gives a Striker"
-    ],
-    [
      "GETGRENADE",
      "Gives grenades"
     ],
@@ -1624,8 +1620,16 @@
      "Gives a Desert Eagle"
     ],
     [
+     "GETCOLTCOMMANDO",
+     "Gives a Colt Commando"
+    ],
+    [
      "GETINGRAM",
      "Gives an Ingram"
+    ],
+    [
+     "GETINGRAMDUAL",
+     "Gives dual Ingrams (alternate code)"
     ],
     [
      "GETM79",
@@ -1654,6 +1658,10 @@
     [
      "GETBERETTA",
      "Gives a Beretta"
+    ],
+    [
+     "GETBERETTADUAL",
+     "Gives dual Berettas (alternate code)"
     ],
     [
      "GETBASEBALLBAT",

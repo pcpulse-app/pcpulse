@@ -14,8 +14,8 @@ cp out/base.apk out/app.apk
 (cd dex && zip -q ../out/app.apk classes*.dex)
 $BT/zipalign -f 4 out/app.apk out/aligned.apk
 export KPW=$(cat ~/.vault/m-clipboard-apk-keystore-cad638/password)
-$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MCheats-1.0.2.apk out/aligned.apk
-rm -f MCheats-1.0.2.apk.idsig
-$BT/apksigner verify --print-certs MCheats-1.0.2.apk | grep SHA-256
-$BT/aapt dump badging MCheats-1.0.2.apk | head -3
-ls -l MCheats-1.0.2.apk
+$BT/apksigner sign --ks ~/build/android/mclipboard.jks --ks-key-alias mclip --ks-pass env:KPW --key-pass env:KPW --out MCheats-1.0.3.apk out/aligned.apk
+rm -f MCheats-1.0.3.apk.idsig
+$BT/apksigner verify --print-certs MCheats-1.0.3.apk | grep SHA-256
+$BT/aapt dump badging MCheats-1.0.3.apk | head -3
+ls -l MCheats-1.0.3.apk
