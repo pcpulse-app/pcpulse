@@ -107,7 +107,7 @@ def footer(img, d, x0, x1, update_label='Update'):
     f = font(ROBOTO, dp(11))
     # version
     yb -= dp(11 * 1.4)
-    d.text((W / 2, yb), 'v1.0.0', font=font(ROBOTO, dp(11), True), fill=RED, anchor='ma')
+    d.text((W / 2, yb), 'Version 1.0.0', font=font(ROBOTO, dp(11)), fill=MUTED, anchor='ma')
     yb -= dp(2) + dp(11 * 1.4)
     d.text((W / 2, yb), '\u00a9 2027 All rights reserved', font=f, fill=MUTED, anchor='ma')
     yb -= dp(11 * 1.4) + dp(10)
@@ -154,33 +154,34 @@ def screen_picker(names):
     return img
 
 
-def screen_game(game, rows=14):
+def screen_game(game, rows=40):
     img, d, y, x0, x1 = frame(False)
-    # title (wraps to two lines, centred on the back button)
     ft = font(ROBOTO, dp(18), True)
-    tl = wrap(game['name'], ft, x1 - x0 - dp(52))
-    tl = tl[:2]
+    tl = wrap(game['name'], ft, x1 - x0 - dp(52))[:2]
     ty = y - dp(14) - (len(tl) - 1) * dp(18 * 1.3) / 2
     for ln in tl:
         d.text((x0 + dp(52), ty), ln, font=ft, fill=WHITE, anchor='lm')
         ty += dp(18 * 1.3)
-    # note card
-    f_lab = font(ARABIC_B, dp(11), True)
-    f_body = font(ARABIC, dp(13.5))
-    body_lines = wrap(game['console'], f_body, x1 - x0 - dp(24), rtl=True)
-    ch = dp(10) + dp(11 * 1.5) + dp(4) + len(body_lines) * dp(13.5 * 1.5) + dp(10)
-    round_box(d, [x0, y, x1, y + ch], dp(8), fill=RED_SOFT, outline=RED, width=int(dp(1)))
-    d.text((x1 - dp(12), y + dp(10)), '\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0643\u062a\u0627\u0628\u0629', font=f_lab, fill=RED, anchor='ra', direction='rtl', language='ar')
-    ty = y + dp(10) + dp(11 * 1.5) + dp(4)
-    for ln in body_lines:
-        d.text((x1 - dp(12), ty), ln, font=f_body, fill=WHITE, anchor='ra', direction='rtl', language='ar')
-        ty += dp(13.5 * 1.5)
-    y += ch + dp(10)
-    # header row
+
+    if game.get('console'):
+        f_lab = font(ARABIC_B, dp(11), True)
+        f_body = font(ARABIC, dp(13.5))
+        body_lines = wrap(game['console'], f_body, x1 - x0 - dp(24), rtl=True)
+        ch = dp(10) + dp(11 * 1.5) + dp(4) + len(body_lines) * dp(13.5 * 1.5) + dp(10)
+        round_box(d, [x0, y, x1, y + ch], dp(8), fill=RED_SOFT, outline=RED, width=int(dp(1)))
+        d.text((x1 - dp(12), y + dp(10)), '\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0643\u062a\u0627\u0628\u0629',
+               font=f_lab, fill=RED, anchor='ra', direction='rtl', language='ar')
+        ty2 = y + dp(10) + dp(11 * 1.5) + dp(4)
+        for ln in body_lines:
+            d.text((x1 - dp(12), ty2), ln, font=f_body, fill=WHITE, anchor='ra', direction='rtl', language='ar')
+            ty2 += dp(13.5 * 1.5)
+        y += ch + dp(10)
+
     round_box(d, [x0, y, x1, y + dp(34)], dp(8), fill=RED)
     d.text((x0 + dp(10), y + dp(17)), 'CODE', font=font(ROBOTO, dp(11.5), True), fill=WHITE, anchor='lm')
     d.text((x1 - dp(10), y + dp(17)), 'FUNCTION', font=font(ROBOTO, dp(11.5), True), fill=WHITE, anchor='rm')
     y += dp(34)
+
     cw = (x1 - x0) * 0.44
     fw = (x1 - x0) * 0.56
     f_code = font(MONO, dp(12.5))
@@ -193,14 +194,14 @@ def screen_game(game, rows=14):
         if y > limit:
             break
         d.rectangle([x0, y, x1, y + rh], fill=ROW_BG if i % 2 == 0 else BLACK)
-        ty = y + dp(10)
+        tyy = y + dp(10)
         for ln in cl:
-            d.text((x0 + dp(10), ty), ln, font=f_code, fill=WHITE, anchor='la')
-            ty += dp(12.5 * 1.15)
-        ty = y + dp(10)
+            d.text((x0 + dp(10), tyy), ln, font=f_code, fill=WHITE, anchor='la')
+            tyy += dp(12.5 * 1.15)
+        tyy = y + dp(10)
         for ln in fl:
-            d.text((x1 - dp(10), ty), ln, font=f_fn, fill=WHITE, anchor='ra', direction='rtl', language='ar')
-            ty += dp(13 * 1.2)
+            d.text((x1 - dp(10), tyy), ln, font=f_fn, fill=WHITE, anchor='ra', direction='rtl', language='ar')
+            tyy += dp(13 * 1.2)
         d.line([x0, y + rh, x1, y + rh], fill=ROW_LINE, width=1)
         y += rh
     d.rectangle([0, limit, W, H], fill=BLACK)

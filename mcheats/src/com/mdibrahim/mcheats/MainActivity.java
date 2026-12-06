@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         gameTitle = (TextView) findViewById(R.id.gameTitle);
         updateBtn = (TextView) findViewById(R.id.updateBtn);
         versionText = (TextView) findViewById(R.id.versionText);
-        versionText.setText("v" + VERSION);
+        versionText.setText("Version " + VERSION);
 
         loadData();
 
