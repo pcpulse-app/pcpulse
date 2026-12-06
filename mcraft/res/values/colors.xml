@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF000000</color>
+    <color name="panel">#FF101610</color>
+    <color name="panel2">#FF17211A</color>
+    <color name="stroke">#FF2A3B2C</color>
+    <color name="grass">#FF5EA83C</color>
+    <color name="grass_dim">#FF3C6B27</color>
+    <color name="text">#FFFFFFFF</color>
+    <color name="text_dim">#FF9DB3A0</color>
+</resources>

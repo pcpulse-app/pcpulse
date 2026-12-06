@@ -1,0 +1,1828 @@
+{
+ "app": "M Craft",
+ "version": "1.0.0",
+ "game": "Java Edition 1.21.x (Bedrock differences noted where they matter)",
+ "crafting": [
+  {
+   "name": "Crafting Table",
+   "how": "2x2 planks of any wood",
+   "grid": [
+    "PP.",
+    "PP.",
+    "..."
+   ],
+   "keys": {
+    "P": "Oak Planks"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Sticks",
+   "how": "Two planks, one above the other",
+   "grid": [
+    "P..",
+    "P..",
+    "..."
+   ],
+   "keys": {
+    "P": "Oak Planks"
+   },
+   "out": 4,
+   "note": "Any plank type."
+  },
+  {
+   "name": "Torch",
+   "how": "Coal or charcoal over a stick",
+   "grid": [
+    "C..",
+    "S..",
+    "..."
+   ],
+   "keys": {
+    "C": "Coal or Charcoal",
+    "S": "Stick"
+   },
+   "out": 4,
+   "note": ""
+  },
+  {
+   "name": "Furnace",
+   "how": "Eight cobblestone in a ring",
+   "grid": [
+    "CCC",
+    "C.C",
+    "CCC"
+   ],
+   "keys": {
+    "C": "Cobblestone"
+   },
+   "out": 1,
+   "note": "Also deepslate, blackstone or any stone variant."
+  },
+  {
+   "name": "Chest",
+   "how": "Eight planks in a ring",
+   "grid": [
+    "PPP",
+    "P.P",
+    "PPP"
+   ],
+   "keys": {
+    "P": "Oak Planks"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Wooden Pickaxe",
+   "how": "Three planks over two sticks",
+   "grid": [
+    "PPP",
+    ".S.",
+    ".S."
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "S": "Stick"
+   },
+   "out": 1,
+   "note": "Stone, iron, gold, diamond and netherite use the same shape."
+  },
+  {
+   "name": "Wooden Axe",
+   "how": "Planks and sticks",
+   "grid": [
+    "PP.",
+    "PS.",
+    ".S."
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "S": "Stick"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Wooden Shovel",
+   "how": "One plank over two sticks",
+   "grid": [
+    ".P.",
+    ".S.",
+    ".S."
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "S": "Stick"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Wooden Hoe",
+   "how": "Planks over sticks",
+   "grid": [
+    "PP.",
+    ".S.",
+    ".S."
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "S": "Stick"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Sword",
+   "how": "Two of a material over a stick",
+   "grid": [
+    ".M.",
+    ".M.",
+    ".S."
+   ],
+   "keys": {
+    "M": "Iron Ingot",
+    "S": "Stick"
+   },
+   "out": 1,
+   "note": "Wood, stone, iron, gold, diamond, netherite."
+  },
+  {
+   "name": "Bucket",
+   "how": "Three iron ingots in a V",
+   "grid": [
+    "I.I",
+    ".I.",
+    "..."
+   ],
+   "keys": {
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": "Right-click a cow, water, lava or a fish."
+  },
+  {
+   "name": "Shield",
+   "how": "Planks and one iron ingot",
+   "grid": [
+    "PIP",
+    "PPP",
+    ".P."
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": "Blocks most melee and projectile damage from the front."
+  },
+  {
+   "name": "Bed",
+   "how": "Three wool over three planks",
+   "grid": [
+    "WWW",
+    "PPP",
+    "..."
+   ],
+   "keys": {
+    "W": "Wool (any colour)",
+    "P": "Oak Planks"
+   },
+   "out": 1,
+   "note": "Sets your respawn point; skips the night if every player sleeps."
+  },
+  {
+   "name": "Bow",
+   "how": "Sticks and string",
+   "grid": [
+    ".SR",
+    "S.R",
+    ".SR"
+   ],
+   "keys": {
+    "S": "Stick",
+    "R": "String"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Arrow",
+   "how": "Flint, stick, feather",
+   "grid": [
+    ".F.",
+    ".S.",
+    ".E."
+   ],
+   "keys": {
+    "F": "Flint",
+    "S": "Stick",
+    "E": "Feather"
+   },
+   "out": 4,
+   "note": ""
+  },
+  {
+   "name": "Anvil",
+   "how": "Three iron blocks and four iron ingots",
+   "grid": [
+    "BBB",
+    ".I.",
+    "III"
+   ],
+   "keys": {
+    "B": "Iron Block",
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": "Repairs and combines items, and renames them."
+  },
+  {
+   "name": "Enchanting Table",
+   "how": "Book, two diamonds, four obsidian",
+   "grid": [
+    ".B.",
+    "DED",
+    "OOO"
+   ],
+   "keys": {
+    "B": "Book",
+    "D": "Diamond",
+    "E": "Obsidian",
+    "O": "Obsidian"
+   },
+   "out": 1,
+   "note": "Needs bookshelves around it for high-level enchantments."
+  },
+  {
+   "name": "Bookshelf",
+   "how": "Six planks and three books",
+   "grid": [
+    "PPP",
+    "BBB",
+    "PPP"
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "B": "Book"
+   },
+   "out": 1,
+   "note": "Up to 15 bookshelves raise the enchanting table to level 30."
+  },
+  {
+   "name": "Brewing Stand",
+   "how": "Blaze rod over three cobblestone",
+   "grid": [
+    ".B.",
+    "CCC",
+    "..."
+   ],
+   "keys": {
+    "B": "Blaze Rod",
+    "C": "Cobblestone"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Cauldron",
+   "how": "Seven iron ingots",
+   "grid": [
+    "I.I",
+    "I.I",
+    "III"
+   ],
+   "keys": {
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": "Holds water, lava, powder snow or dye."
+  },
+  {
+   "name": "Piston",
+   "how": "Planks, cobblestone, iron and redstone",
+   "grid": [
+    "PPP",
+    "CIC",
+    "CRC"
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "C": "Cobblestone",
+    "I": "Iron Ingot",
+    "R": "Redstone Dust"
+   },
+   "out": 1,
+   "note": "Pushes up to 12 blocks."
+  },
+  {
+   "name": "Observer",
+   "how": "Cobblestone, redstone and quartz",
+   "grid": [
+    "CCC",
+    "RRQ",
+    "CCC"
+   ],
+   "keys": {
+    "C": "Cobblestone",
+    "R": "Redstone Dust",
+    "Q": "Nether Quartz"
+   },
+   "out": 1,
+   "note": "Sends a pulse when the block it faces changes."
+  },
+  {
+   "name": "Hopper",
+   "how": "Five iron ingots and a chest",
+   "grid": [
+    "I.I",
+    "ICI",
+    ".I."
+   ],
+   "keys": {
+    "I": "Iron Ingot",
+    "C": "Chest"
+   },
+   "out": 1,
+   "note": "Moves items into the container it points at."
+  },
+  {
+   "name": "Dispenser",
+   "how": "Cobblestone, a bow and redstone",
+   "grid": [
+    "CCC",
+    "CBC",
+    "CRC"
+   ],
+   "keys": {
+    "C": "Cobblestone",
+    "B": "Bow",
+    "R": "Redstone Dust"
+   },
+   "out": 1,
+   "note": "Shoots arrows, eggs, potions and more."
+  },
+  {
+   "name": "Dropper",
+   "how": "Seven cobblestone and redstone",
+   "grid": [
+    "CCC",
+    "C.C",
+    "CRC"
+   ],
+   "keys": {
+    "C": "Cobblestone",
+    "R": "Redstone Dust"
+   },
+   "out": 1,
+   "note": "Drops items out, or into a container."
+  },
+  {
+   "name": "Minecart",
+   "how": "Five iron ingots",
+   "grid": [
+    "I.I",
+    "III",
+    "..."
+   ],
+   "keys": {
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Rail",
+   "how": "Six iron ingots and a stick",
+   "grid": [
+    "I.I",
+    "ISI",
+    "I.I"
+   ],
+   "keys": {
+    "I": "Iron Ingot",
+    "S": "Stick"
+   },
+   "out": 16,
+   "note": ""
+  },
+  {
+   "name": "Boat",
+   "how": "Five planks",
+   "grid": [
+    "P.P",
+    "PPP",
+    "..."
+   ],
+   "keys": {
+    "P": "Oak Planks"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Ladder",
+   "how": "Seven sticks",
+   "grid": [
+    "S.S",
+    "SSS",
+    "S.S"
+   ],
+   "keys": {
+    "S": "Stick"
+   },
+   "out": 3,
+   "note": ""
+  },
+  {
+   "name": "Door",
+   "how": "Six planks",
+   "grid": [
+    "PP.",
+    "PP.",
+    "PP."
+   ],
+   "keys": {
+    "P": "Oak Planks"
+   },
+   "out": 3,
+   "note": ""
+  },
+  {
+   "name": "Iron Door",
+   "how": "Six iron ingots",
+   "grid": [
+    "II.",
+    "II.",
+    "II."
+   ],
+   "keys": {
+    "I": "Iron Ingot"
+   },
+   "out": 3,
+   "note": "Opens only with a button, lever or redstone."
+  },
+  {
+   "name": "TNT",
+   "how": "Gunpowder and sand",
+   "grid": [
+    "GSG",
+    "SGS",
+    "GSG"
+   ],
+   "keys": {
+    "G": "Gunpowder",
+    "S": "Sand"
+   },
+   "out": 1,
+   "note": "Ignite with flint and steel, fire or redstone."
+  },
+  {
+   "name": "Compass",
+   "how": "Four iron ingots and redstone",
+   "grid": [
+    ".I.",
+    "IRI",
+    ".I."
+   ],
+   "keys": {
+    "I": "Iron Ingot",
+    "R": "Redstone Dust"
+   },
+   "out": 1,
+   "note": "Points to world spawn unless bound to a lodestone."
+  },
+  {
+   "name": "Clock",
+   "how": "Four gold ingots and redstone",
+   "grid": [
+    ".G.",
+    "GRG",
+    ".G."
+   ],
+   "keys": {
+    "G": "Gold Ingot",
+    "R": "Redstone Dust"
+   },
+   "out": 1,
+   "note": "Shows the time of day; works in the Nether."
+  },
+  {
+   "name": "Spyglass",
+   "how": "Amethyst shard and two copper ingots",
+   "grid": [
+    ".A.",
+    ".C.",
+    ".C."
+   ],
+   "keys": {
+    "A": "Amethyst Shard",
+    "C": "Copper Ingot"
+   },
+   "out": 1,
+   "note": "Zoom view."
+  },
+  {
+   "name": "Lantern",
+   "how": "Eight iron nuggets and a torch",
+   "grid": [
+    "NNN",
+    "NTN",
+    "NNN"
+   ],
+   "keys": {
+    "N": "Iron Nugget",
+    "T": "Torch"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Campfire",
+   "how": "Sticks, logs and coal",
+   "grid": [
+    ".S.",
+    "SCS",
+    "LLL"
+   ],
+   "keys": {
+    "S": "Stick",
+    "C": "Coal or Charcoal",
+    "L": "Log"
+   },
+   "out": 1,
+   "note": "Cooks food placed on it; no fuel needed."
+  },
+  {
+   "name": "Smoker",
+   "how": "Four logs and a furnace",
+   "grid": [
+    " L ",
+    "LFL",
+    "LLL"
+   ],
+   "keys": {
+    "L": "Log",
+    "F": "Furnace"
+   },
+   "out": 1,
+   "note": "Cooks food twice as fast as a furnace."
+  },
+  {
+   "name": "Blast Furnace",
+   "how": "Five iron ingots, a furnace and three smooth stone",
+   "grid": [
+    "III",
+    "IFI",
+    "SSS"
+   ],
+   "keys": {
+    "I": "Iron Ingot",
+    "F": "Furnace",
+    "S": "Smooth Stone"
+   },
+   "out": 1,
+   "note": "Smelts ores and metal tools twice as fast."
+  },
+  {
+   "name": "Stonecutter",
+   "how": "One iron ingot over three stone",
+   "grid": [
+    ".I.",
+    "SSS",
+    "..."
+   ],
+   "keys": {
+    "I": "Iron Ingot",
+    "S": "Stone"
+   },
+   "out": 1,
+   "note": "Cuts stone into stairs, slabs, walls and bricks."
+  },
+  {
+   "name": "Smithing Table",
+   "how": "Two iron ingots over four planks",
+   "grid": [
+    "II.",
+    "PP.",
+    "PP."
+   ],
+   "keys": {
+    "I": "Iron Ingot",
+    "P": "Oak Planks"
+   },
+   "out": 1,
+   "note": "Upgrades diamond gear to netherite with a smithing template."
+  },
+  {
+   "name": "Ender Chest",
+   "how": "Eight obsidian and an eye of ender",
+   "grid": [
+    "OOO",
+    "OEO",
+    "OOO"
+   ],
+   "keys": {
+    "O": "Obsidian",
+    "E": "Eye of Ender"
+   },
+   "out": 1,
+   "note": "Same contents from every ender chest in the world."
+  },
+  {
+   "name": "Beacon",
+   "how": "Five glass, three obsidian, one nether star",
+   "grid": [
+    "GGG",
+    "GNG",
+    "OOO"
+   ],
+   "keys": {
+    "G": "Glass",
+    "N": "Nether Star",
+    "O": "Obsidian"
+   },
+   "out": 1,
+   "note": "Needs a pyramid of iron, gold, diamond, emerald or netherite blocks."
+  },
+  {
+   "name": "Respawn Anchor",
+   "how": "Six crying obsidian and three glowstone",
+   "grid": [
+    "COC",
+    "OOO",
+    "GGG"
+   ],
+   "keys": {
+    "C": "Crying Obsidian",
+    "O": "Crying Obsidian",
+    "G": "Glowstone"
+   },
+   "out": 1,
+   "note": "Sets your respawn in the Nether."
+  },
+  {
+   "name": "Barrel",
+   "how": "Six planks and two slabs",
+   "grid": [
+    "PSP",
+    "P.P",
+    "PSP"
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "S": "Wooden Slab"
+   },
+   "out": 1,
+   "note": "Like a chest, but opens with a solid block above it."
+  },
+  {
+   "name": "Target",
+   "how": "One hay bale and four redstone",
+   "grid": [
+    ".R.",
+    "RHR",
+    ".R."
+   ],
+   "keys": {
+    "R": "Redstone Dust",
+    "H": "Hay Bale"
+   },
+   "out": 1,
+   "note": "Emits redstone when hit by a projectile."
+  },
+  {
+   "name": "Lightning Rod",
+   "how": "Three copper ingots",
+   "grid": [
+    ".C.",
+    ".C.",
+    "C.."
+   ],
+   "keys": {
+    "C": "Copper Ingot"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Cake",
+   "how": "Three milk, two sugar, one egg, three wheat",
+   "grid": [
+    "MMM",
+    "SES",
+    "WWW"
+   ],
+   "keys": {
+    "M": "Milk Bucket",
+    "S": "Sugar",
+    "E": "Egg",
+    "W": "Wheat"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Bread",
+   "how": "Three wheat",
+   "grid": null,
+   "keys": {
+    "W": "Wheat"
+   },
+   "out": 1,
+   "note": "Shapeless."
+  },
+  {
+   "name": "Cookie",
+   "how": "Two wheat and cocoa beans",
+   "grid": null,
+   "keys": {
+    "W": "Wheat",
+    "C": "Cocoa Beans"
+   },
+   "out": 8,
+   "note": "Shapeless."
+  },
+  {
+   "name": "Golden Apple",
+   "how": "Eight gold ingots around an apple",
+   "grid": [
+    "GGG",
+    "GAG",
+    "GGG"
+   ],
+   "keys": {
+    "G": "Gold Ingot",
+    "A": "Apple"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Eye of Ender",
+   "how": "Ender pearl and blaze powder",
+   "grid": null,
+   "keys": {
+    "E": "Ender Pearl",
+    "B": "Blaze Powder"
+   },
+   "out": 1,
+   "note": "Shapeless. Thrown to find a stronghold; also fills the end portal."
+  },
+  {
+   "name": "Blaze Powder",
+   "how": "One blaze rod",
+   "grid": null,
+   "keys": {
+    "B": "Blaze Rod"
+   },
+   "out": 2,
+   "note": "Shapeless. Fuel for brewing stands and eyes of ender."
+  },
+  {
+   "name": "Shears",
+   "how": "Two iron ingots",
+   "grid": [
+    ".I.",
+    "I..",
+    "..."
+   ],
+   "keys": {
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Flint and Steel",
+   "how": "Iron ingot and flint",
+   "grid": null,
+   "keys": {
+    "I": "Iron Ingot",
+    "F": "Flint"
+   },
+   "out": 1,
+   "note": "Shapeless."
+  },
+  {
+   "name": "Fishing Rod",
+   "how": "Two sticks and two string",
+   "grid": [
+    "  S",
+    " SR",
+    "S R"
+   ],
+   "keys": {
+    "S": "Stick",
+    "R": "String"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Carrot on a Stick",
+   "how": "Fishing rod and a carrot",
+   "grid": null,
+   "keys": {
+    "F": "Fishing Rod",
+    "C": "Carrot"
+   },
+   "out": 1,
+   "note": "Shapeless. Steers a saddled pig."
+  },
+  {
+   "name": "Note Block",
+   "how": "Eight planks and redstone",
+   "grid": [
+    "PPP",
+    "PRP",
+    "PPP"
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "R": "Redstone Dust"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Jukebox",
+   "how": "Eight planks and a diamond",
+   "grid": [
+    "PPP",
+    "PDP",
+    "PPP"
+   ],
+   "keys": {
+    "P": "Oak Planks",
+    "D": "Diamond"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Painting",
+   "how": "Eight sticks and wool",
+   "grid": [
+    "SSS",
+    "SWS",
+    "SSS"
+   ],
+   "keys": {
+    "S": "Stick",
+    "W": "Wool"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Item Frame",
+   "how": "Eight sticks and leather",
+   "grid": [
+    "SSS",
+    "SLS",
+    "SSS"
+   ],
+   "keys": {
+    "S": "Stick",
+    "L": "Leather"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Armor Stand",
+   "how": "Six sticks and a stone slab",
+   "grid": [
+    "SSS",
+    ".S.",
+    "SBS"
+   ],
+   "keys": {
+    "S": "Stick",
+    "B": "Stone Slab"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Stone Bricks",
+   "how": "Four stone",
+   "grid": null,
+   "keys": {
+    "S": "Stone"
+   },
+   "out": 4,
+   "note": "Shapeless. Stone comes from smelting cobblestone."
+  },
+  {
+   "name": "Iron Block",
+   "how": "Nine iron ingots",
+   "grid": [
+    "III",
+    "III",
+    "III"
+   ],
+   "keys": {
+    "I": "Iron Ingot"
+   },
+   "out": 1,
+   "note": "Storage block, and a step toward an anvil."
+  },
+  {
+   "name": "Diamond Block",
+   "how": "Nine diamonds",
+   "grid": [
+    "DDD",
+    "DDD",
+    "DDD"
+   ],
+   "keys": {
+    "D": "Diamond"
+   },
+   "out": 1,
+   "note": ""
+  },
+  {
+   "name": "Glass Pane",
+   "how": "Six glass",
+   "grid": [
+    "GGG",
+    "GGG",
+    "..."
+   ],
+   "keys": {
+    "G": "Glass"
+   },
+   "out": 16,
+   "note": ""
+  }
+ ],
+ "mobs": [
+  {
+   "name": "Creeper",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon or explosion, and it takes no fall damage; its own blast kills it.",
+   "fears": "Cats and ocelots: it runs from them and they scare it off before it explodes. Goats ram it away.",
+   "likes": "Nothing.",
+   "drops": "Gunpowder, and a music disc if a skeleton kills it.",
+   "note": "Charged creepers (hit by lightning) explode twice as hard and drop mob heads."
+  },
+  {
+   "name": "Zombie",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon; burns in daylight unless it wears a helmet or stands in shade. Smite adds damage.",
+   "fears": "Sunlight and fire.",
+   "likes": "Villagers, iron golems and turtles.",
+   "drops": "Rotten flesh, rarely an iron ingot, carrot or potato.",
+   "note": "Breaks down doors on Hard difficulty. Zombie villagers can be cured with a weakness potion and a golden apple."
+  },
+  {
+   "name": "Skeleton",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon; burns in daylight. Smite adds damage.",
+   "fears": "Sunlight and wolves.",
+   "likes": "The player, iron golems and villagers, from up to 16 blocks.",
+   "drops": "Bones and arrows.",
+   "note": "A skeleton that kills a creeper makes it drop a music disc."
+  },
+  {
+   "name": "Spider",
+   "type": "Neutral",
+   "health": 16,
+   "weak": "Any weapon; Bane of Arthropods adds damage and slowness.",
+   "fears": "Light level 12 or higher by day: it turns neutral unless provoked.",
+   "likes": "Prey it can reach: it climbs walls and is faster than a zombie.",
+   "drops": "String and a spider eye.",
+   "note": "A carpet or slab in a 1-block gap stops it climbing after you."
+  },
+  {
+   "name": "Cave Spider",
+   "type": "Hostile",
+   "health": 12,
+   "weak": "Any weapon; Bane of Arthropods.",
+   "fears": "Nothing.",
+   "likes": "The player, in narrow mineshafts where it poisons on hit.",
+   "drops": "String and a spider eye.",
+   "note": "Its poison cannot kill you, but it can drop you to half a heart."
+  },
+  {
+   "name": "Enderman",
+   "type": "Neutral",
+   "health": 40,
+   "weak": "Water, rain and splash water bottles hurt it and make it teleport away. Smite adds damage.",
+   "fears": "Water and rain: it takes damage and teleports. It also hates being looked in the eyes.",
+   "likes": "Blocks it can carry: grass, dirt, sand, gravel, pumpkins and some flowers.",
+   "drops": "An ender pearl.",
+   "note": "3 blocks tall, and it teleports away from arrows."
+  },
+  {
+   "name": "Witch",
+   "type": "Hostile",
+   "health": 26,
+   "weak": "Any weapon. It drinks a healing potion when hurt.",
+   "fears": "Nothing.",
+   "likes": "The player, with splash potions of poison, slowness, weakness and harming.",
+   "drops": "Redstone, glowstone dust, sugar, spider eye, gunpowder, glass bottle, stick.",
+   "note": "Killing it while it drinks gives no drop penalty."
+  },
+  {
+   "name": "Slime",
+   "type": "Hostile",
+   "health": 16,
+   "weak": "Any weapon.",
+   "fears": "Nothing.",
+   "likes": "The player: it bounces toward you and splits into smaller slimes when killed.",
+   "drops": "Slimeballs from small slimes.",
+   "note": "Spawns in slime chunks below y=40, or in swamps at night."
+  },
+  {
+   "name": "Magma Cube",
+   "type": "Hostile",
+   "health": 16,
+   "weak": "Any weapon; it takes no fall damage.",
+   "fears": "Water hurts it.",
+   "likes": "The player: it hops and splits like a slime.",
+   "drops": "Magma cream.",
+   "note": "Found in the Nether and in bastions."
+  },
+  {
+   "name": "Blaze",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Snowballs deal 3 damage each, the cheap way to farm them. Any weapon works.",
+   "fears": "Water and snow.",
+   "likes": "The player, with bursts of three fireballs.",
+   "drops": "Blaze rods.",
+   "note": "Blaze rods are the only source of blaze powder, needed for brewing and eyes of ender."
+  },
+  {
+   "name": "Ghast",
+   "type": "Hostile",
+   "health": 10,
+   "weak": "Any weapon; its own fireballs can be hit back at it.",
+   "fears": "Nothing.",
+   "likes": "The player, from long range with explosive fireballs.",
+   "drops": "Ghast tear and gunpowder.",
+   "note": "Ghast tears are the only source of potions of regeneration."
+  },
+  {
+   "name": "Guardian",
+   "type": "Hostile",
+   "health": 30,
+   "weak": "Any weapon, but its spiky shell hurts you when you hit it with a sword; use ranged attacks.",
+   "fears": "Nothing.",
+   "likes": "The player, with a laser that charges up.",
+   "drops": "Prismarine shards, prismarine crystals, rarely a fish.",
+   "note": "Found in ocean monuments."
+  },
+  {
+   "name": "Elder Guardian",
+   "type": "Hostile",
+   "health": 80,
+   "weak": "Any weapon. It gives you Mining Fatigue III while you are near it.",
+   "fears": "Nothing.",
+   "likes": "The player, with harder lasers than a guardian.",
+   "drops": "Prismarine shards, crystals, wet sponge, tide armour trim.",
+   "note": "Three spawn per monument; killing all three removes the mining fatigue."
+  },
+  {
+   "name": "Shulker",
+   "type": "Hostile",
+   "health": 30,
+   "weak": "Any weapon. It only opens when it shoots.",
+   "fears": "Nothing.",
+   "likes": "The player, with homing bullets that make you float.",
+   "drops": "Shulker shells.",
+   "note": "Found in end cities; shells make shulker boxes."
+  },
+  {
+   "name": "Phantom",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon; it burns in daylight.",
+   "fears": "Sunlight and cats.",
+   "likes": "Players who have not slept for three in-game days.",
+   "drops": "Phantom membrane.",
+   "note": "Membranes make potions of slow falling and repair elytra."
+  },
+  {
+   "name": "Drowned",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon; burns in daylight on land. Smite adds damage.",
+   "fears": "Sunlight on land.",
+   "likes": "The player, in water; some carry tridents.",
+   "drops": "Rotten flesh, rarely a trident or nautilus shell.",
+   "note": "Tridents come from drowned, not from fishing."
+  },
+  {
+   "name": "Husk",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon; it does not burn in daylight. Smite adds damage.",
+   "fears": "Nothing: no sunlight damage.",
+   "likes": "The player, and it hits with Hunger.",
+   "drops": "Rotten flesh.",
+   "note": "Desert variant of the zombie."
+  },
+  {
+   "name": "Stray",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon. Smite adds damage.",
+   "fears": "Nothing: no sunlight damage.",
+   "likes": "The player, and its arrows give Slowness.",
+   "drops": "Bones, arrows, tipped arrow of slowness.",
+   "note": "Snowy variant of the skeleton."
+  },
+  {
+   "name": "Piglin",
+   "type": "Neutral",
+   "health": 16,
+   "weak": "Any weapon; they are not undead, so Smite does nothing.",
+   "fears": "Soul fire, soul torches, soul lanterns and soul campfires. They also zombify in the Overworld.",
+   "likes": "Gold: they pick up gold ingots and barter if you drop gold.",
+   "drops": "Gold nuggets from bartering, crossbows, arrows.",
+   "note": "Wearing gold armour stops them attacking. Bartering gives ender pearls, fire resistance potions, string and quartz."
+  },
+  {
+   "name": "Zombified Piglin",
+   "type": "Neutral",
+   "health": 20,
+   "weak": "Any weapon; Smite adds damage.",
+   "fears": "Nothing.",
+   "likes": "Gold items: they pick them up.",
+   "drops": "Rotten flesh, gold nuggets, gold ingots.",
+   "note": "It attacks only if you hit one, then the whole group turns on you."
+  },
+  {
+   "name": "Hoglin",
+   "type": "Hostile",
+   "health": 40,
+   "weak": "Any weapon.",
+   "fears": "Warped fungus, nether portals and respawn anchors: it runs from them.",
+   "likes": "The player: it charges and knocks you back hard.",
+   "drops": "Raw porkchop and leather.",
+   "note": "Crimson fungus breeds them. Zombifies into a zoglin in the Overworld."
+  },
+  {
+   "name": "Wither Skeleton",
+   "type": "Hostile",
+   "health": 20,
+   "weak": "Any weapon; Smite adds damage.",
+   "fears": "Nothing.",
+   "likes": "The player, and it hits with Wither, which drains health.",
+   "drops": "Coal, bones, stone sword, rarely a wither skeleton skull.",
+   "note": "Skulls are needed to summon the Wither."
+  },
+  {
+   "name": "Warden",
+   "type": "Hostile",
+   "health": 500,
+   "weak": "Nothing special: 500 health and 30 damage per hit (60 on Hard). It is blind and hunts by sound and smell.",
+   "fears": "Nothing. It cannot be scared.",
+   "likes": "Vibrations: snowballs and arrows pull it away from you.",
+   "drops": "A sculk catalyst.",
+   "note": "Sneaking and wool block its hearing. Do not fight it: dig away quietly or it kills you in two hits."
+  },
+  {
+   "name": "Vindicator",
+   "type": "Hostile",
+   "health": 24,
+   "weak": "Any weapon.",
+   "fears": "Nothing.",
+   "likes": "The player: it runs at you with an iron axe.",
+   "drops": "Emeralds and an iron axe.",
+   "note": "Spawns in woodland mansions and raids."
+  },
+  {
+   "name": "Evoker",
+   "type": "Hostile",
+   "health": 24,
+   "weak": "Any weapon.",
+   "fears": "Nothing.",
+   "likes": "The player, with summoned vexes and fangs.",
+   "drops": "Totem of undying and emeralds.",
+   "note": "The totem of undying is the reason to raid a woodland mansion."
+  },
+  {
+   "name": "Pillager",
+   "type": "Hostile",
+   "health": 24,
+   "weak": "Any weapon.",
+   "fears": "Nothing.",
+   "likes": "The player, with crossbow bolts from range.",
+   "drops": "Crossbow, arrows, emeralds.",
+   "note": "Killing a pillager captain gives Bad Omen, which starts a raid."
+  },
+  {
+   "name": "Ravager",
+   "type": "Hostile",
+   "health": 100,
+   "weak": "Any weapon.",
+   "fears": "Nothing.",
+   "likes": "The player: it charges, breaks crops and throws you into the air.",
+   "drops": "Saddle and emeralds.",
+   "note": "Rides with pillagers during raids."
+  },
+  {
+   "name": "Breeze",
+   "type": "Hostile",
+   "health": 30,
+   "weak": "Any weapon; it is knocked back easily.",
+   "fears": "Nothing.",
+   "likes": "The player, with wind charges that knock you back and trigger redstone.",
+   "drops": "Breeze rods.",
+   "note": "Found in trial chambers; breeze rods make wind charges and maces."
+  }
+ ],
+ "animals": [
+  {
+   "name": "Cow",
+   "breed": "Wheat",
+   "tame": "Not tameable",
+   "drops": "Raw beef, leather",
+   "note": "Breed with wheat; feed a baby wheat to speed it up. Milk it with a bucket. The mooshroom is the mushroom variant and gives mushroom stew with a bowl."
+  },
+  {
+   "name": "Mooshroom",
+   "breed": "Wheat",
+   "tame": "Not tameable",
+   "drops": "Raw beef, leather, mushroom stew",
+   "note": "Shears turn a mooshroom into a cow and give 5 mushrooms."
+  },
+  {
+   "name": "Pig",
+   "breed": "Carrot, potato or beetroot",
+   "tame": "Not tameable",
+   "drops": "Raw porkchop",
+   "note": "Saddle it and steer with a carrot on a stick."
+  },
+  {
+   "name": "Sheep",
+   "breed": "Wheat",
+   "tame": "Not tameable",
+   "drops": "Wool, raw mutton",
+   "note": "Dye it, then shear it for 1 to 3 wool. It regrows wool by eating grass."
+  },
+  {
+   "name": "Chicken",
+   "breed": "Wheat seeds, pumpkin seeds, melon seeds, beetroot seeds",
+   "tame": "Not tameable",
+   "drops": "Raw chicken, feather",
+   "note": "Lays an egg every 5 to 10 minutes without being fed. Throw eggs to hatch chicks."
+  },
+  {
+   "name": "Rabbit",
+   "breed": "Dandelion, carrot or golden carrot",
+   "tame": "Not tameable",
+   "drops": "Raw rabbit, rabbit hide, rabbit's foot",
+   "note": "Rabbits run from players unless you hold a breeding item. Killer Rabbit is a rare hostile variant."
+  },
+  {
+   "name": "Horse",
+   "breed": "Golden apple or golden carrot",
+   "tame": "Yes: mount it repeatedly until hearts appear",
+   "drops": "Leather",
+   "note": "Tame it, saddle it, then put horse armour on it. A horse bred with a donkey gives a mule."
+  },
+  {
+   "name": "Donkey",
+   "breed": "Golden apple or golden carrot",
+   "tame": "Yes: mount it repeatedly",
+   "drops": "Leather",
+   "note": "Carries a chest. A donkey bred with a horse gives a mule, which cannot breed."
+  },
+  {
+   "name": "Llama",
+   "breed": "Hay bale",
+   "tame": "Yes: mount it repeatedly",
+   "drops": "Leather",
+   "note": "Put a carpet on it as a saddle and a chest for storage. It spits at mobs that attack it."
+  },
+  {
+   "name": "Wolf",
+   "breed": "Any raw or cooked meat",
+   "tame": "Yes: feed bones until hearts appear",
+   "drops": "Nothing",
+   "note": "Tamed wolves follow you and fight for you. Feed them meat to heal. They hunt sheep and skeletons on their own."
+  },
+  {
+   "name": "Cat",
+   "breed": "Raw cod or raw salmon",
+   "tame": "Yes: feed fish until hearts appear",
+   "drops": "Nothing",
+   "note": "Cats scare creepers and phantoms away. An ocelot must trust you first, which also takes fish."
+  },
+  {
+   "name": "Ocelot",
+   "breed": "Raw cod or raw salmon",
+   "tame": "Trust, not taming: feed fish until it stops running",
+   "drops": "Nothing",
+   "note": "A trusting ocelot scares creepers the same way a cat does."
+  },
+  {
+   "name": "Fox",
+   "breed": "Sweet berries or glow berries",
+   "tame": "Not tameable, but a fox you bred trusts you",
+   "drops": "Nothing",
+   "note": "Foxes eat chickens and rabbits and pick up items. A baby fox you bred trusts you for life."
+  },
+  {
+   "name": "Parrot",
+   "breed": "Wheat seeds, melon seeds, pumpkin seeds, beetroot seeds",
+   "tame": "Yes: feed seeds until hearts appear",
+   "drops": "Feather",
+   "note": "Parrots ride your shoulder and copy mob sounds. Never feed them cookies: it kills them."
+  },
+  {
+   "name": "Bee",
+   "breed": "Any flower",
+   "tame": "Not tameable",
+   "drops": "Honeycomb, honey bottle",
+   "note": "Bees pollinate crops and live in nests. Put a campfire under the nest to harvest without angering them."
+  },
+  {
+   "name": "Turtle",
+   "breed": "Seagrass",
+   "tame": "Not tameable",
+   "drops": "Scutes, turtle shell",
+   "note": "Bred turtles lay eggs on the sand where they hatched. Scutes make a turtle shell helmet."
+  },
+  {
+   "name": "Axolotl",
+   "breed": "Bucket of tropical fish",
+   "tame": "Not tameable",
+   "drops": "Nothing",
+   "note": "Axolotls help you fight underwater and play dead when hurt. Keep them in water or they dry out."
+  },
+  {
+   "name": "Panda",
+   "breed": "Bamboo",
+   "tame": "Not tameable",
+   "drops": "Bamboo",
+   "note": "Pandas need bamboo nearby to breed. Their personality changes their behaviour."
+  },
+  {
+   "name": "Goat",
+   "breed": "Wheat",
+   "tame": "Not tameable",
+   "drops": "Goat horn",
+   "note": "Goats ram players and mobs off cliffs. A horn drops when a goat rams a solid block."
+  },
+  {
+   "name": "Camel",
+   "breed": "Cactus",
+   "tame": "Not tameable",
+   "drops": "Nothing",
+   "note": "A camel carries two players and can dash over ravines."
+  },
+  {
+   "name": "Frog",
+   "breed": "Slimeball",
+   "tame": "Not tameable",
+   "drops": "Nothing",
+   "note": "Frogs eat small slimes and magma cubes. The frog type depends on the biome the tadpole grew up in."
+  },
+  {
+   "name": "Strider",
+   "breed": "Warped fungus",
+   "tame": "Not tameable",
+   "drops": "String",
+   "note": "Striders walk on lava. Saddle one and steer with a warped fungus on a stick."
+  },
+  {
+   "name": "Sniffer",
+   "breed": "Torchflower seeds",
+   "tame": "Not tameable",
+   "drops": "Torchflower seeds",
+   "note": "A sniffer digs up ancient seeds: torchflower and pitcher pod."
+  },
+  {
+   "name": "Armadillo",
+   "breed": "Spider eye",
+   "tame": "Not tameable",
+   "drops": "Armadillo scute",
+   "note": "An armadillo rolls up when scared. Its scutes make wolf armour."
+  },
+  {
+   "name": "Allay",
+   "breed": "Nothing: it duplicates with amethyst shards",
+   "tame": "Not tameable",
+   "drops": "Nothing",
+   "note": "Give an allay an item and it fetches more of it. Dancing near it while a jukebox plays makes it duplicate."
+  }
+ ],
+ "enchant": [
+  {
+   "name": "Sharpness",
+   "max": "V",
+   "effect": "Extra melee damage on every hit.",
+   "bad": "Bane of Arthropods, Smite",
+   "items": "Swords and axes"
+  },
+  {
+   "name": "Smite",
+   "max": "V",
+   "effect": "Extra damage to undead mobs.",
+   "bad": "Bane of Arthropods, Sharpness",
+   "items": "Swords and axes"
+  },
+  {
+   "name": "Bane of Arthropods",
+   "max": "V",
+   "effect": "Extra damage to spiders, cave spiders, silverfish, endermites and bees, plus Slowness IV.",
+   "bad": "Sharpness, Smite",
+   "items": "Swords and axes"
+  },
+  {
+   "name": "Knockback",
+   "max": "II",
+   "effect": "Pushes the target further back.",
+   "bad": "Nothing",
+   "items": "Swords"
+  },
+  {
+   "name": "Fire Aspect",
+   "max": "II",
+   "effect": "Sets the target on fire.",
+   "bad": "Nothing",
+   "items": "Swords"
+  },
+  {
+   "name": "Looting",
+   "max": "III",
+   "effect": "More drops from mobs and a better chance at rare drops.",
+   "bad": "Nothing",
+   "items": "Swords"
+  },
+  {
+   "name": "Sweeping Edge",
+   "max": "III",
+   "effect": "More damage from the sweep attack. Java Edition only.",
+   "bad": "Nothing",
+   "items": "Swords"
+  },
+  {
+   "name": "Efficiency",
+   "max": "V",
+   "effect": "Faster mining.",
+   "bad": "Nothing",
+   "items": "Pickaxes, shovels, axes, hoes, shears"
+  },
+  {
+   "name": "Silk Touch",
+   "max": "I",
+   "effect": "Blocks drop themselves instead of their usual item.",
+   "bad": "Fortune",
+   "items": "Pickaxes, shovels, axes, hoes"
+  },
+  {
+   "name": "Fortune",
+   "max": "III",
+   "effect": "More drops from ores, crops and gravel.",
+   "bad": "Silk Touch",
+   "items": "Pickaxes, shovels, axes, hoes"
+  },
+  {
+   "name": "Unbreaking",
+   "max": "III",
+   "effect": "Chance to skip durability loss.",
+   "bad": "Nothing",
+   "items": "Almost every tool and armour piece"
+  },
+  {
+   "name": "Mending",
+   "max": "I",
+   "effect": "Repairs the item with the experience you pick up.",
+   "bad": "Infinity",
+   "items": "Almost every tool and armour piece"
+  },
+  {
+   "name": "Protection",
+   "max": "IV",
+   "effect": "Reduces most damage.",
+   "bad": "Blast Protection, Fire Protection, Projectile Protection",
+   "items": "Armour"
+  },
+  {
+   "name": "Blast Protection",
+   "max": "IV",
+   "effect": "Reduces explosion damage and knockback.",
+   "bad": "Protection, Fire Protection, Projectile Protection",
+   "items": "Armour"
+  },
+  {
+   "name": "Fire Protection",
+   "max": "IV",
+   "effect": "Reduces fire damage and burning time.",
+   "bad": "Protection, Blast Protection, Projectile Protection",
+   "items": "Armour"
+  },
+  {
+   "name": "Projectile Protection",
+   "max": "IV",
+   "effect": "Reduces arrow and projectile damage.",
+   "bad": "Protection, Blast Protection, Fire Protection",
+   "items": "Armour"
+  },
+  {
+   "name": "Thorns",
+   "max": "III",
+   "effect": "Reflects damage to attackers.",
+   "bad": "Nothing",
+   "items": "Armour"
+  },
+  {
+   "name": "Respiration",
+   "max": "III",
+   "effect": "Breathe longer underwater and see better there.",
+   "bad": "Nothing",
+   "items": "Helmets"
+  },
+  {
+   "name": "Aqua Affinity",
+   "max": "I",
+   "effect": "No mining speed penalty underwater.",
+   "bad": "Nothing",
+   "items": "Helmets"
+  },
+  {
+   "name": "Feather Falling",
+   "max": "IV",
+   "effect": "Less fall damage.",
+   "bad": "Nothing",
+   "items": "Boots"
+  },
+  {
+   "name": "Depth Strider",
+   "max": "III",
+   "effect": "Faster swimming.",
+   "bad": "Frost Walker",
+   "items": "Boots"
+  },
+  {
+   "name": "Frost Walker",
+   "max": "II",
+   "effect": "Turns water under you into frosted ice.",
+   "bad": "Depth Strider",
+   "items": "Boots"
+  },
+  {
+   "name": "Soul Speed",
+   "max": "III",
+   "effect": "Faster on soul sand and soul soil.",
+   "bad": "Nothing",
+   "items": "Boots"
+  },
+  {
+   "name": "Swift Sneak",
+   "max": "III",
+   "effect": "Faster while sneaking.",
+   "bad": "Nothing",
+   "items": "Leggings"
+  },
+  {
+   "name": "Power",
+   "max": "V",
+   "effect": "More arrow damage.",
+   "bad": "Nothing",
+   "items": "Bows"
+  },
+  {
+   "name": "Punch",
+   "max": "II",
+   "effect": "More arrow knockback.",
+   "bad": "Nothing",
+   "items": "Bows"
+  },
+  {
+   "name": "Flame",
+   "max": "I",
+   "effect": "Flaming arrows.",
+   "bad": "Nothing",
+   "items": "Bows"
+  },
+  {
+   "name": "Infinity",
+   "max": "I",
+   "effect": "Arrows are not used up.",
+   "bad": "Mending",
+   "items": "Bows"
+  },
+  {
+   "name": "Multishot",
+   "max": "I",
+   "effect": "Fires three arrows for the price of one.",
+   "bad": "Piercing",
+   "items": "Crossbows"
+  },
+  {
+   "name": "Piercing",
+   "max": "IV",
+   "effect": "Arrows pass through several mobs.",
+   "bad": "Multishot",
+   "items": "Crossbows"
+  },
+  {
+   "name": "Quick Charge",
+   "max": "III",
+   "effect": "Faster crossbow reload.",
+   "bad": "Nothing",
+   "items": "Crossbows"
+  },
+  {
+   "name": "Lure",
+   "max": "III",
+   "effect": "Faster bites when fishing.",
+   "bad": "Nothing",
+   "items": "Fishing rods"
+  },
+  {
+   "name": "Luck of the Sea",
+   "max": "III",
+   "effect": "Better fishing loot.",
+   "bad": "Nothing",
+   "items": "Fishing rods"
+  },
+  {
+   "name": "Impaling",
+   "max": "V",
+   "effect": "Extra damage to aquatic mobs.",
+   "bad": "Nothing",
+   "items": "Tridents"
+  },
+  {
+   "name": "Loyalty",
+   "max": "III",
+   "effect": "The trident comes back when thrown.",
+   "bad": "Riptide",
+   "items": "Tridents"
+  },
+  {
+   "name": "Riptide",
+   "max": "III",
+   "effect": "Launch yourself with the trident in rain or water.",
+   "bad": "Loyalty, Channeling",
+   "items": "Tridents"
+  },
+  {
+   "name": "Channeling",
+   "max": "I",
+   "effect": "Summons lightning on a hit during a thunderstorm.",
+   "bad": "Riptide",
+   "items": "Tridents"
+  },
+  {
+   "name": "Density",
+   "max": "V",
+   "effect": "More damage from a mace smash.",
+   "bad": "Breach",
+   "items": "Maces"
+  },
+  {
+   "name": "Breach",
+   "max": "IV",
+   "effect": "Ignores part of the target's armour.",
+   "bad": "Density",
+   "items": "Maces"
+  },
+  {
+   "name": "Wind Burst",
+   "max": "III",
+   "effect": "A mace smash launches you back up.",
+   "bad": "Nothing",
+   "items": "Maces"
+  },
+  {
+   "name": "Curse of Binding",
+   "max": "I",
+   "effect": "The item cannot be taken off.",
+   "bad": "Nothing",
+   "items": "Armour"
+  },
+  {
+   "name": "Curse of Vanishing",
+   "max": "I",
+   "effect": "The item disappears when you die.",
+   "bad": "Nothing",
+   "items": "Most gear"
+  }
+ ],
+ "potions": [
+  {
+   "name": "Awkward Potion",
+   "recipe": "Water bottle + nether wart",
+   "effect": "Base for almost every effect potion.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Healing",
+   "recipe": "Awkward + glistering melon slice",
+   "effect": "Instant health. Glowstone makes it Instant Health II.",
+   "note": "A fermented spider eye turns it into Harming."
+  },
+  {
+   "name": "Potion of Regeneration",
+   "recipe": "Awkward + ghast tear",
+   "effect": "Regenerates health over time. Redstone lengthens it, glowstone makes it level II.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Strength",
+   "recipe": "Awkward + blaze powder",
+   "effect": "More melee damage.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Swiftness",
+   "recipe": "Awkward + sugar",
+   "effect": "Faster movement.",
+   "note": "A fermented spider eye turns it into Slowness."
+  },
+  {
+   "name": "Potion of Leaping",
+   "recipe": "Awkward + rabbit's foot",
+   "effect": "Higher jumps.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Poison",
+   "recipe": "Awkward + spider eye",
+   "effect": "Poison damage over time; it cannot kill.",
+   "note": "A fermented spider eye turns it into Harming."
+  },
+  {
+   "name": "Potion of Harming",
+   "recipe": "Healing or Poison + fermented spider eye",
+   "effect": "Instant damage.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Night Vision",
+   "recipe": "Awkward + golden carrot",
+   "effect": "See in the dark.",
+   "note": "A fermented spider eye turns it into Invisibility."
+  },
+  {
+   "name": "Potion of Invisibility",
+   "recipe": "Night Vision + fermented spider eye",
+   "effect": "Mobs do not see you, but your armour still shows.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Fire Resistance",
+   "recipe": "Awkward + magma cream",
+   "effect": "Immune to fire and lava.",
+   "note": "A fermented spider eye turns it into Slowness."
+  },
+  {
+   "name": "Potion of Water Breathing",
+   "recipe": "Awkward + pufferfish",
+   "effect": "Breathe underwater.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Slow Falling",
+   "recipe": "Awkward + phantom membrane",
+   "effect": "Fall slowly and take no fall damage.",
+   "note": ""
+  },
+  {
+   "name": "Potion of the Turtle Master",
+   "recipe": "Awkward + turtle shell",
+   "effect": "Slowness IV plus Resistance III.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Weakness",
+   "recipe": "Water bottle + fermented spider eye",
+   "effect": "Less melee damage. Used to cure zombie villagers.",
+   "note": ""
+  },
+  {
+   "name": "Potion of Slowness",
+   "recipe": "Swiftness, Fire Resistance or Leaping + fermented spider eye",
+   "effect": "Slower movement.",
+   "note": ""
+  },
+  {
+   "name": "Splash Potion",
+   "recipe": "Any potion + gunpowder",
+   "effect": "Thrown, affects an area.",
+   "note": ""
+  },
+  {
+   "name": "Lingering Potion",
+   "recipe": "Splash potion + dragon's breath",
+   "effect": "Leaves a cloud of the effect.",
+   "note": ""
+  }
+ ]
+}
