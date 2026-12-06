@@ -107,7 +107,7 @@ def footer(img, d, x0, x1, update_label='Update'):
     f = font(ROBOTO, dp(11))
     # version
     yb -= dp(11 * 1.4)
-    d.text((W / 2, yb), 'Version 1.0.3', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
+    d.text((W / 2, yb), 'Version 1.0.4', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
     yb -= dp(2) + dp(11 * 1.4)
     d.text((W / 2, yb), '\u00a9 2027 All rights reserved', font=f, fill=WHITE, anchor='ma')
     yb -= dp(11 * 1.4) + dp(10)
@@ -205,6 +205,55 @@ def screen_game(game, rows=40):
             tyy += dp(13 * 1.2)
         d.line([x0, y + rh, x1, y + rh], fill=ROW_LINE, width=1)
         y += rh
+    d.rectangle([0, limit, W, H], fill=BLACK)
+    footer(img, d, x0, x1)
+    return img
+
+
+def screen_game_bottom(game):
+    """Same game, scrolled all the way down: proves the last row clears the Update button."""
+    img, d, y, x0, x1 = frame(False)
+    ft = font(ROBOTO, dp(18), True)
+    tl = wrap(game['name'], ft, x1 - x0 - dp(52))[:2]
+    ty = y - dp(14) - (len(tl) - 1) * dp(18 * 1.3) / 2
+    for ln in tl:
+        d.text((x0 + dp(52), ty), ln, font=ft, fill=WHITE, anchor='lm')
+        ty += dp(18 * 1.3)
+    inner = (x1 - x0) - dp(20)
+    cw = inner * 0.44
+    fw = inner * 0.56
+    cx = x0 + dp(10)
+    fx = cx + cw
+    f_code = font(ROBOTO, dp(12.5))
+    f_fn = font(ROBOTO, dp(13))
+    limit = H - dp(12) - dp(11 * 1.4) * 3 - dp(12) - dp(46) - dp(8) - dp(8)
+    rows = []
+    for code, fn in game['codes']:
+        cl = wrap(code, f_code, cw - dp(6))
+        fl = wrap(fn, f_fn, fw - dp(10))
+        rh = max(len(cl) * dp(12.5 * 1.15), len(fl) * dp(13 * 1.2)) + dp(20)
+        rows.append((cl, fl, rh))
+    avail = limit - y - dp(20)
+    take = []
+    total = 0
+    for r in reversed(rows):
+        if total + r[2] > avail:
+            break
+        take.insert(0, r)
+        total += r[2]
+    yy = limit - dp(20) - total
+    for i, (cl, fl, rh) in enumerate(take):
+        d.rectangle([x0, yy, x1, yy + rh], fill=ROW_BG if (len(rows) - len(take) + i) % 2 == 0 else BLACK)
+        tyy = yy + dp(10)
+        for ln in cl:
+            d.text((cx, tyy), ln, font=f_code, fill=WHITE, anchor='la')
+            tyy += dp(12.5 * 1.15)
+        tyy = yy + dp(10)
+        for ln in fl:
+            d.text((fx, tyy), ln, font=f_fn, fill=WHITE, anchor='la')
+            tyy += dp(13 * 1.2)
+        d.line([x0, yy + rh, x1, yy + rh], fill=ROW_LINE, width=1)
+        yy += rh
     d.rectangle([0, limit, W, H], fill=BLACK)
     footer(img, d, x0, x1)
     return img

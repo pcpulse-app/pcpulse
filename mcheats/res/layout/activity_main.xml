@@ -114,7 +114,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="10dp" />
+            android:paddingBottom="20dp" />
     </ScrollView>
 
     <LinearLayout
@@ -155,7 +155,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Version 1.0.3"
+            android:text="Version 1.0.4"
             android:textColor="@color/ink"
             android:textSize="11sp" />
     </LinearLayout>
