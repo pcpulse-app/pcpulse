@@ -16,6 +16,7 @@ paths.append((R.screen_picker(names), 'shot_picker.png'))
 paths.append((R.screen_game(by['gtasa']), 'shot_gta_sa.png'))
 paths.append((R.screen_game(by['cod4']), 'shot_cod4.png'))
 paths.append((R.screen_game(by['gta4']), 'shot_gta4.png'))
+paths.append((R.screen_game(by['rtcw']), 'shot_rtcw.png'))
 for img, name in paths:
     p = os.path.join(out, name)
     img.save(p)

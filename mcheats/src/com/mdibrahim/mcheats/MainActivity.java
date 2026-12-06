@@ -33,7 +33,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    static final String VERSION = "1.0.1";
+    static final String VERSION = "1.0.2";
     static final String TAG_PREFIX = "mcheats-android-v";
     static final String REPO = "pcpulse-app/pcpulse";
 
@@ -178,22 +178,22 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             nlp.bottomMargin = dp(10);
             note.setLayoutParams(nlp);
-            note.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            note.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
             TextView label = new TextView(this);
-            label.setText("طريقة الكتابة");
+            label.setText("HOW TO TYPE IT");
             label.setTextColor(RED);
             label.setTextSize(11f);
             label.setTypeface(Typeface.DEFAULT_BOLD);
-            label.setGravity(Gravity.RIGHT);
+            label.setGravity(Gravity.LEFT);
+            label.setLetterSpacing(0.08f);
             note.addView(label);
 
             TextView body = new TextView(this);
             body.setText(g.console);
             body.setTextColor(WHITE);
             body.setTextSize(13.5f);
-            body.setGravity(Gravity.RIGHT);
-            body.setTextDirection(View.TEXT_DIRECTION_RTL);
+            body.setGravity(Gravity.LEFT);
             body.setLineSpacing(0f, 1.25f);
             body.setPadding(0, dp(4), 0, 0);
             note.addView(body);
@@ -228,7 +228,7 @@ public class MainActivity extends Activity {
         fn.setTextSize(11.5f);
         fn.setTypeface(Typeface.DEFAULT_BOLD);
         fn.setLetterSpacing(0.08f);
-        fn.setGravity(Gravity.RIGHT);
+        fn.setGravity(Gravity.LEFT);
         fn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.56f));
 
         row.addView(code);
@@ -251,7 +251,7 @@ public class MainActivity extends Activity {
         code.setText(pair[0]);
         code.setTextColor(WHITE);
         code.setTextSize(12.5f);
-        code.setTypeface(Typeface.MONOSPACE);
+        code.setTypeface(Typeface.SANS_SERIF);
         code.setTextIsSelectable(true);
         code.setLineSpacing(0f, 1.15f);
         code.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.44f));
@@ -260,9 +260,7 @@ public class MainActivity extends Activity {
         fn.setText(pair[1]);
         fn.setTextColor(WHITE);
         fn.setTextSize(13f);
-        fn.setGravity(Gravity.RIGHT);
-        fn.setTextDirection(View.TEXT_DIRECTION_RTL);
-        fn.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        fn.setGravity(Gravity.LEFT);
         fn.setLineSpacing(0f, 1.2f);
         fn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.56f));
 

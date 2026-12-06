@@ -107,7 +107,7 @@ def footer(img, d, x0, x1, update_label='Update'):
     f = font(ROBOTO, dp(11))
     # version
     yb -= dp(11 * 1.4)
-    d.text((W / 2, yb), 'Version 1.0.1', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
+    d.text((W / 2, yb), 'Version 1.0.2', font=font(ROBOTO, dp(11)), fill=WHITE, anchor='ma')
     yb -= dp(2) + dp(11 * 1.4)
     d.text((W / 2, yb), '\u00a9 2027 All rights reserved', font=f, fill=WHITE, anchor='ma')
     yb -= dp(11 * 1.4) + dp(10)
@@ -164,43 +164,44 @@ def screen_game(game, rows=40):
         ty += dp(18 * 1.3)
 
     if game.get('console'):
-        f_lab = font(ARABIC_B, dp(11), True)
-        f_body = font(ARABIC, dp(13.5))
-        body_lines = wrap(game['console'], f_body, x1 - x0 - dp(24), rtl=True)
+        f_lab = font(ROBOTO, dp(11), True)
+        f_body = font(ROBOTO, dp(13.5))
+        body_lines = wrap(game['console'], f_body, x1 - x0 - dp(24))
         ch = dp(10) + dp(11 * 1.5) + dp(4) + len(body_lines) * dp(13.5 * 1.5) + dp(10)
         round_box(d, [x0, y, x1, y + ch], dp(8), fill=RED_SOFT, outline=RED, width=int(dp(1)))
-        d.text((x1 - dp(12), y + dp(10)), '\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u0643\u062a\u0627\u0628\u0629',
-               font=f_lab, fill=RED, anchor='ra', direction='rtl', language='ar')
+        d.text((x0 + dp(12), y + dp(10)), 'HOW TO TYPE IT', font=f_lab, fill=RED, anchor='la')
         ty2 = y + dp(10) + dp(11 * 1.5) + dp(4)
         for ln in body_lines:
-            d.text((x1 - dp(12), ty2), ln, font=f_body, fill=WHITE, anchor='ra', direction='rtl', language='ar')
+            d.text((x0 + dp(12), ty2), ln, font=f_body, fill=WHITE, anchor='la')
             ty2 += dp(13.5 * 1.5)
         y += ch + dp(10)
 
+    inner = (x1 - x0) - dp(20)
+    cw = inner * 0.44
+    fw = inner * 0.56
+    cx = x0 + dp(10)
+    fx = cx + cw
     round_box(d, [x0, y, x1, y + dp(34)], dp(8), fill=RED)
-    d.text((x0 + dp(10), y + dp(17)), 'CODE', font=font(ROBOTO, dp(11.5), True), fill=WHITE, anchor='lm')
-    d.text((x1 - dp(10), y + dp(17)), 'FUNCTION', font=font(ROBOTO, dp(11.5), True), fill=WHITE, anchor='rm')
+    d.text((cx, y + dp(17)), 'CODE', font=font(ROBOTO, dp(11.5), True), fill=WHITE, anchor='lm')
+    d.text((fx, y + dp(17)), 'FUNCTION', font=font(ROBOTO, dp(11.5), True), fill=WHITE, anchor='lm')
     y += dp(34)
-
-    cw = (x1 - x0) * 0.44
-    fw = (x1 - x0) * 0.56
-    f_code = font(MONO, dp(12.5))
-    f_fn = font(ARABIC, dp(13))
+    f_code = font(ROBOTO, dp(12.5))
+    f_fn = font(ROBOTO, dp(13))
     limit = H - dp(12) - dp(11 * 1.4) * 3 - dp(12) - dp(46) - dp(8) - dp(8)
     for i, (code, fn) in enumerate(game['codes'][:rows]):
-        cl = wrap(code, f_code, cw - dp(20))
-        fl = wrap(fn, f_fn, fw - dp(20), rtl=True)
+        cl = wrap(code, f_code, cw - dp(6))
+        fl = wrap(fn, f_fn, fw - dp(10))
         rh = max(len(cl) * dp(12.5 * 1.15), len(fl) * dp(13 * 1.2)) + dp(20)
         if y > limit:
             break
         d.rectangle([x0, y, x1, y + rh], fill=ROW_BG if i % 2 == 0 else BLACK)
         tyy = y + dp(10)
         for ln in cl:
-            d.text((x0 + dp(10), tyy), ln, font=f_code, fill=WHITE, anchor='la')
+            d.text((cx, tyy), ln, font=f_code, fill=WHITE, anchor='la')
             tyy += dp(12.5 * 1.15)
         tyy = y + dp(10)
         for ln in fl:
-            d.text((x1 - dp(10), tyy), ln, font=f_fn, fill=WHITE, anchor='ra', direction='rtl', language='ar')
+            d.text((fx, tyy), ln, font=f_fn, fill=WHITE, anchor='la')
             tyy += dp(13 * 1.2)
         d.line([x0, y + rh, x1, y + rh], fill=ROW_LINE, width=1)
         y += rh

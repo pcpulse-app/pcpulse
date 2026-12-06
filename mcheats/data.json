@@ -3,1376 +3,1376 @@
   {
    "id": "aoe1",
    "name": "Age of Empires",
-   "console": "دوس Enter واكتب الكود في خانة الشات.",
+   "console": "Press Enter and type the code in the chat box.",
    "codes": [
     [
      "REVEAL MAP",
-     "بيكشف الخريطة كلها"
+     "Reveals the whole map"
     ],
     [
      "NO FOG",
-     "بيشيل ضباب الحرب"
+     "Removes the fog of war"
     ],
     [
      "PEPPERONI PIZZA",
-     "+1000 أكل"
+     "+1,000 food"
     ],
     [
      "COINAGE",
-     "+1000 دهب"
+     "+1,000 gold"
     ],
     [
      "WOODSTOCK",
-     "+1000 خشب"
+     "+1,000 wood"
     ],
     [
      "QUARRY",
-     "+1000 حجر"
+     "+1,000 stone"
     ],
     [
      "STEROIDS",
-     "كل حاجة تتعمل في لحظة، وده بيأثر على الخصم كمان"
+     "Everything builds instantly, for your enemy too"
     ],
     [
      "DIEDIEDIE",
-     "بيموّت كل اللاعبين وتكسب"
+     "Kills every player and you win"
     ],
     [
      "RESIGN",
-     "تخسر على طول"
+     "You lose immediately"
     ],
     [
      "HARI KARI",
-     "انتحار وتخسر"
+     "Suicide, you lose"
     ],
     [
      "HOME RUN",
-     "تكسب المرحلة"
+     "You win the scenario"
     ],
     [
      "KILL#",
-     "بيموّت لاعب معيّن، حط رقم اللاعب مكان #"
+     "Kills one player; put their number in place of #"
     ],
     [
      "GAIA",
-     "تتحكم في الطبيعة والحيوانات، ومش بترجع لتاريخك تاني"
+     "You take control of nature and animals; it does not switch back"
     ],
     [
      "BIG BERTHA",
-     "المجانيق بتبقى Big Bertha أقوى"
+     "Your catapults become the stronger Big Bertha"
     ],
     [
      "ICBM",
-     "يزوّد مدى المجانيق والـ Ballista 100"
+     "Adds 100 to catapult and ballista range"
     ],
     [
      "HOYOHOYO",
-     "القسساوية يبقى عندهم 600 صحة وسرعة عالية"
+     "Priests get 600 health and high speed"
     ],
     [
      "MEDUSA",
-     "الفلاحين يتحولوا Medusa"
+     "Villagers turn into Medusa"
     ],
     [
      "BLACK RIDER",
-     "رماة الخيل يتحولوا Black Rider"
+     "Horse archers turn into Black Riders"
     ],
     [
      "DARK RAIN",
-     "الرماة يتحولوا Stealth Archer (بيستخبوا شجرة ويمشوا على المية)"
+     "Archers become Stealth Archers (hide as trees, walk on water)"
     ],
     [
      "PHOTON MAN",
-     "بينزل وحدة Photon Man بليزر قوي"
+     "Spawns a Photon Man with a strong laser"
     ],
     [
      "FLYING DUTCHMAN",
-     "السفن تطير فوق الأرض"
+     "Ships fly over land"
     ],
     [
      "BIGDADDY",
-     "بينزل عربية Winsett's Z بصاروخ"
+     "Spawns Winsett's Z car with a rocket"
     ],
     [
      "JACK BE NIMBLE",
-     "المجانيق ترمي بقر وفلاحين (شكل بس)"
+     "Catapults throw cows and villagers (looks only)"
     ]
    ]
   },
   {
    "id": "aoe2",
    "name": "Age of Empires II",
-   "console": "دوس Enter واكتب الكود في خانة الشات.",
+   "console": "Press Enter and type the code in the chat box.",
    "codes": [
     [
      "HOW DO YOU TURN THIS ON",
-     "بينزل عربية Cobra كار قوية جدًا"
+     "Spawns a Cobra car, very strong"
     ],
     [
      "TO SMITHEREENS",
-     "بينزل وحدة Saboteur بتفرقع بقوة"
+     "Spawns a Saboteur that explodes hard"
     ],
     [
      "NATURAL WONDERS",
-     "تتحكم في الطبيعة والحيوانات، ومش بترجع تاني"
+     "You take control of nature and animals; it does not switch back"
     ],
     [
      "I LOVE THE MONKEY HEAD",
-     "بينزل فلاح سريع جدًا للاستكشاف"
+     "Spawns a very fast villager for scouting"
     ],
     [
      "FURIOUS THE MONKEY BOY",
-     "بينزل قرد قوي بيهد المباني"
+     "Spawns a strong monkey that smashes buildings"
     ],
     [
      "I DON'T EXIST",
-     "بينزل بطريق (وحدة هزار)"
+     "Spawns a penguin (joke unit)"
     ],
     [
      "ALPACA SIMULATOR",
-     "بينزل لاما قوية بتهاجم بالمباني"
+     "Spawns a strong llama that attacks buildings"
     ],
     [
      "CHEESE STEAK JIMMY'S",
-     "+1000 أكل"
+     "+1,000 food"
     ],
     [
      "LUMBERJACK",
-     "+1000 خشب"
+     "+1,000 wood"
     ],
     [
      "ROBIN HOOD",
-     "+1000 دهب"
+     "+1,000 gold"
     ],
     [
      "ROCK ON",
-     "+1000 حجر"
+     "+1,000 stone"
     ],
     [
      "MARCO",
-     "بيكشف الخريطة كلها، وتاني مرة يقفلها"
+     "Reveals the whole map; type again to hide it"
     ],
     [
      "POLO",
-     "بيشيل ضباب الحرب، وتاني مرة يرجّعه"
+     "Removes the fog of war; type again to bring it back"
     ],
     [
      "AEGIS",
-     "كل حاجة تتعمل في لحظة، وده بيأثر على الخصم كمان"
+     "Everything builds instantly, for your enemy too"
     ],
     [
      "I R WINNER",
-     "تكسب اللعبة على طول"
+     "You win the game immediately"
     ],
     [
      "RESIGN",
-     "تخسر على طول"
+     "You lose immediately"
     ],
     [
      "BLACK DEATH",
-     "بيموّت الكل بما فيهم حلفاؤك"
+     "Kills everyone, allies included"
     ],
     [
      "WIMPYWIMPYWIMPY",
-     "انتحار وتخسر"
+     "Suicide, you lose"
     ],
     [
      "TORPEDO#",
-     "بيموّت لاعب معيّن، حط رقمه مكان #"
+     "Kills one player; put their number in place of #"
     ],
     [
      "WOOF WOOF",
-     "الطيور تتحول لكلاب طايرة"
+     "Birds turn into flying dogs"
     ],
     [
      "NINJACONNOR",
-     "+100,000 من كل المصادر"
+     "+100,000 of every resource"
     ],
     [
      "!MUTE",
-     "بيقفل رسايل الاستهزاء (taunts)"
+     "Turns off taunt messages"
     ],
     [
      "!NOMUTE",
-     "بيرجّع رسايل الاستهزاء"
+     "Turns taunt messages back on"
     ]
    ]
   },
   {
    "id": "aoe3",
    "name": "Age of Empires III",
-   "console": "دوس Enter واكتب الكود في خانة الشات.",
+   "console": "Press Enter and type the code in the chat box.",
    "codes": [
     [
      "Give me liberty or give me coin",
-     "+10,000 دهب"
+     "+10,000 coin"
     ],
     [
      "Medium Rare Please",
-     "+10,000 أكل"
+     "+10,000 food"
     ],
     [
      "Nova & Orion",
-     "+10,000 خبرة (XP)"
+     "+10,000 XP"
     ],
     [
      "X marks the spot",
-     "بيكشف الخريطة"
+     "Reveals the map"
     ],
     [
      "tuck tuck tuck",
-     "بينزل عربية Tommynator الوحش"
+     "Spawns the Tommynator monster truck"
     ],
     [
      "ya gotta make do with what ya got",
-     "بينزل مدفع Mediocre Bombard"
+     "Spawns a Mediocre Bombard cannon"
     ],
     [
      "speed always wins",
-     "كل حاجة بسرعة 100 ضعف لكل اللاعبين"
+     "Everything is 100x faster for every player"
     ],
     [
      "this is too hard",
-     "بينقلك للمرحلة اللي بعدها"
+     "Skips to the next scenario"
     ],
     [
      "where's that axe?",
-     "بينزل George Crushington"
+     "Spawns George Crushington"
     ],
     [
      "o Canada 2005",
-     "بينزل دب ليزر (Lazerbear)"
+     "Spawns a Lazerbear"
     ],
     [
      "don't kick the pitbull",
-     "بينزل Learicorn"
+     "Spawns a Learicorn"
     ],
     [
      "we <3 fluffy!1!",
-     "بينزل Fluffy"
+     "Spawns Fluffy"
     ],
     [
      "wuv woo vol.2",
-     "بينزل فيل بنفسجي طاير"
+     "Spawns a flying purple elephant"
     ],
     [
      "wee ooh wee ooh",
-     "بينزل عربية BigAndy"
+     "Spawns a BigAndy car"
     ],
     [
      "cowhax",
-     "كل الوحدات على الخريطة تتحول بقر"
+     "Every unit on the map turns into a cow"
     ],
     [
      "red pocket",
-     "بينزل رقصة تنين عند Town Center وبتديك موارد"
+     "Spawns a lion dance at the Town Center and gives resources"
     ],
     [
      "safari",
-     "بينزل 12 حيوان صيد"
+     "Spawns 12 huntable animals"
     ],
     [
      "trojan cow",
-     "بينزل بقرة خشب (Wood Cattle)"
+     "Spawns a Wood Cattle"
     ],
     [
      "blah blah blah",
-     "تكسب على طول"
+     "You win instantly"
     ],
     [
      "a whole lot of love",
-     "+10,000 من كل المصادر (Asian Dynasties)"
+     "+10,000 of every resource (Asian Dynasties)"
     ],
     [
      "trade plz",
-     "+10,000 تصدير (Asian Dynasties)"
+     "+10,000 export (Asian Dynasties)"
     ]
    ]
   },
   {
    "id": "aom",
    "name": "Age of Mythology",
-   "console": "دوس Enter واكتب الكود في خانة الشات.",
+   "console": "Press Enter and type the code in the chat box.",
    "codes": [
     [
      "ATM OF EREBUS",
-     "+1000 دهب"
+     "+1,000 gold"
     ],
     [
      "TROJAN HORSE FOR SALE",
-     "+1000 خشب"
+     "+1,000 wood"
     ],
     [
      "JUNK FOOD NIGHT",
-     "+1000 أكل"
+     "+1,000 food"
     ],
     [
      "MOUNT OLYMPUS",
-     "خاطر (favor) كامل"
+     "Full favor"
     ],
     [
      "LAY OF THE LAND",
-     "بيكشف الخريطة"
+     "Reveals the map"
     ],
     [
      "UNCERTAINTY AND DOUBT",
-     "بيخفي الخريطة"
+     "Hides the map"
     ],
     [
      "THRILL OF VICTORY",
-     "تكسب على طول"
+     "You win instantly"
     ],
     [
      "CHANNEL SURFING",
-     "بينقلك للمرحلة اللي بعدها في القصة"
+     "Skips to the next scenario"
     ],
     [
      "L33T SUPA H4X0R",
-     "كل حاجة تتبني في لحظة"
+     "Everything builds instantly"
     ],
     [
      "LETS GO! NOW!",
-     "سرعة اللعبة تزيد"
+     "Speeds the game up"
     ],
     [
      "CONSIDER THE INTERNET",
-     "سرعة اللعبة تقل"
+     "Slows the game down"
     ],
     [
      "DIVINE INTERVENTION",
-     "بتقدر تستخدم قوة إله استخدمتها قبل كده"
+     "Lets you reuse a god power you already used"
     ],
     [
      "PANDORAS BOX",
-     "بيديك كام قوة إله عشوائية"
+     "Gives a few random god powers"
     ],
     [
      "WRATH OF THE GODS",
-     "بيديك قوى البرق والزلزال والشهاب والإعصار"
+     "Gives Lightning Storm, Earthquake, Meteor and Tornado"
     ],
     [
      "GOATUNHEIM",
-     "قوة إله بتحوّل كل الوحدات ماعز"
+     "A god power that turns every unit into a goat"
     ],
     [
      "FEAR THE FORAGE",
-     "قوة إله بتديك شجر توت بيمشي"
+     "A god power that gives walking berry bushes"
     ],
     [
      "BAWK BAWK BOOM",
-     "قوة إله بترمي دجاج"
+     "A god power that throws chickens"
     ],
     [
      "I WANT TEH MONKEYS!!!1!",
-     "بينزل مجموعة قرود"
+     "Spawns a group of monkeys"
     ],
     [
      "WUV WOO",
-     "بينزل فرس نهر بنفسجي طاير"
+     "Spawns a flying purple hippo"
     ],
     [
      "TINES OF POWER",
-     "بينزل Forkboy"
+     "Spawns Forkboy"
     ],
     [
      "O CANADA",
-     "بينزل دب ليزر"
+     "Spawns a Lazerbear"
     ],
     [
      "ISIS HEAR MY PLEA",
-     "بينزل أبطال القصة"
+     "Spawns the campaign heroes"
     ],
     [
      "SET ASCENDANT",
-     "بيوضّح كل الحيوانات على الخريطة"
+     "Reveals every animal on the map"
     ],
     [
      "IN DARKEST NIGHT",
-     "بيغيّر الإضاءة بين 4 أوضاع"
+     "Cycles the lighting through 4 settings"
     ],
     [
      "RED TIDE",
-     "بيخلي المية حمرا"
+     "Turns the water red"
     ],
     [
      "ENGINEERED GRAIN",
-     "الحيوانات بتسمن في لحظة"
+     "Animals fatten instantly"
     ],
     [
      "NINJACONNOR",
-     "+100,000 من كل المصادر وقوى إله بلا حدود (Tale of the Dragon)"
+     "+100,000 of every resource and unlimited god powers (Tale of the Dragon)"
     ],
     [
      "TITANOMACHY",
-     "تيتان في لحظة (The Titans)"
+     "Instant Titan (The Titans)"
     ],
     [
      "ZENOS PARADOX",
-     "قوى إله عشوائية مع قوى الأتلانتس (The Titans)"
+     "Random god powers plus the Atlantean ones (The Titans)"
     ]
    ]
   },
   {
    "id": "alienshooter1",
    "name": "Alien Shooter",
-   "console": "اكتب الكود بالحروف الصغيرة وأنت بتلعب.",
+   "console": "Type the code in lower case while playing.",
    "codes": [
     [
      "cheate",
-     "بتخلص المرحلة على طول"
+     "Completes the level"
     ],
     [
      "cheath",
-     "بيعملك 1000 صحة"
+     "Gives you 1,000 health"
     ],
     [
      "cheatw",
-     "بيديك كل الأسلحة"
+     "Gives you all weapons"
     ],
     [
      "cheata",
-     "بيزيد الذخيرة 1000"
+     "Adds 1,000 ammo"
     ],
     [
      "cheatf",
-     "بيشغّل الرؤية الليلية والكشاف"
+     "Turns on night vision and the flashlight"
     ],
     [
      "cheatm",
-     "بيزيد الفلوس 50,000"
+     "Adds 50,000 money"
     ]
    ]
   },
   {
    "id": "alienshooter2",
    "name": "Alien Shooter 2",
-   "console": "اكتب الكود بالحروف الصغيرة وأنت بتلعب.",
+   "console": "Type the code in lower case while playing.",
    "codes": [
     [
      "cheath",
-     "بيعملك 1000 صحة"
+     "Gives you 1,000 health"
     ],
     [
      "st1",
-     "بيعملك 15000 صحة"
+     "Gives you 15,000 health"
     ],
     [
      "st2",
-     "خلود، مفيش ضرر"
+     "Invincibility, no damage"
     ],
     [
      "stammo",
-     "بيزيد الذخيرة"
+     "Adds ammo"
     ],
     [
      "cheatexp",
-     "خبرة كفاية إنك تطلع مستوى جديد"
+     "Enough experience to reach the next level"
     ],
     [
      "cheats",
-     "سرعة الحركة +50"
+     "+50 movement speed"
     ],
     [
      "cheatw",
-     "مهارة إعادة التلقيم +100"
+     "+100 weapon reloading skill"
     ],
     [
      "cheatm",
-     "بيزيد الفلوس 10,000"
+     "Adds 10,000 money"
     ],
     [
      "stgod",
-     "كل المهارات 100 أو 200 + 50,000 فلوس"
+     "All skills 100 or 200 + 50,000 money"
     ],
     [
      "stkk",
-     "بيموّت كل الوحوش القريبة منك (1000 بكسل)"
+     "Kills every monster within 1,000 pixels"
     ],
     [
      "stk9",
-     "بيموّت كل الوحوش على الخريطة"
+     "Kills every monster on the map"
     ],
     [
      "stwnn",
-     "بتخلص المرحلة بنجاح"
+     "Completes the level successfully"
     ],
     [
      "stshop",
-     "بيفتح المحل (shop) في المرحلة"
+     "Opens the shop in the level"
     ],
     [
      "stmus[x]",
-     "بيشغّل المقطع الموسيقي رقم x"
+     "Plays music track number x"
     ],
     [
      "stmusstop",
-     "بيوقف الموسيقى"
+     "Stops the music"
     ],
     [
      "stat",
-     "بيشغّل/يوقف عرض الإحصائيات"
+     "Turns the statistics display on/off"
     ],
     [
      "remgamma",
-     "بيشيل جاما المرحلة"
+     "Removes the level gamma"
     ]
    ]
   },
   {
    "id": "armymenrts",
    "name": "Army Men RTS",
-   "console": "دوس Alt+Backspace واكتب الكود.",
+   "console": "Press Alt+Backspace, then type the code.",
    "codes": [
     [
      "Zap Me",
-     "+2,000 كهرباء"
+     "+2,000 electricity"
     ],
     [
      "Fantastic Plastic",
-     "+5,000 بلاستيك"
+     "+5,000 plastic"
     ],
     [
      "Brain Sick",
-     "الوحوش/الأعداء بيبقوا أقوى"
+     "Enemies get stronger"
     ],
     [
      "Color me stupid",
-     "بيغيّر لون جنودك (ما عدا Vikki)"
+     "Changes your troop colour (except Vikki)"
     ],
     [
      "Ahoy Captian Dan",
-     "الباراترابرز ينزلوا في أي مكان"
+     "Paratroopers land anywhere"
     ],
     [
      "Punch Line",
-     "سعة عربيات النقل تبقى الضعف"
+     "Dump truck capacity doubled"
     ]
    ]
   },
   {
    "id": "doom2",
    "name": "Doom 2",
-   "console": "اكتب الكود بالحروف الكبيرة وأنت بتلعب، مفيش كونسول.",
+   "console": "Type the code in capitals while playing. No console needed.",
    "codes": [
     [
      "IDDQD",
-     "وضع الخالد، مفيش ضرر"
+     "God mode, no damage"
     ],
     [
      "IDKFA",
-     "كل الأسلحة والذخيرة وكل المفاتيح"
+     "All weapons, ammo and every key"
     ],
     [
      "IDFA",
-     "كل الأسلحة والذخيرة بدون مفاتيح"
+     "All weapons and ammo, no keys"
     ],
     [
      "IDCLIP",
-     "تعدية الجدران (تشغيل/إيقاف)"
+     "Walk through walls (on/off)"
     ],
     [
      "IDBEHOLDx",
-     "قدرة مؤقتة: I اختفاء، R بدلة إشعاع، S قوة، A خريطة، V حصانة، L إضاءة"
+     "Temporary power: I invisibility, R radiation suit, S strength, A map, V invulnerability, L light"
     ],
     [
      "IDCLEV##",
-     "انتقال لمستوى رقم ## من 01 لـ 32"
+     "Jump to level ## (01 to 32)"
     ],
     [
      "IDMUS##",
-     "تغيير الموسيقى لمقطع رقم ##"
+     "Change the music to track ##"
     ],
     [
      "IDDT",
-     "خريطة كاملة"
+     "Full map"
     ],
     [
      "IDMYPOS",
-     "بيوريك مكانك (الإحداثيات)"
+     "Shows your position (coordinates)"
     ],
     [
      "IDCHOPPERS",
-     "بتاخد منشار كهربائي"
+     "Gives you a chainsaw"
     ]
    ]
   },
   {
    "id": "doom3",
    "name": "Doom 3",
-   "console": "دوس ~ (الزرار اللي عليه ذ) واكتب الكود.",
+   "console": "Press ~ (the key under Esc) and type the code.",
    "codes": [
     [
      "god",
-     "وضع الخالد، مفيش ضرر"
+     "God mode, no damage"
     ],
     [
      "noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "give all",
-     "كل الأسلحة بذخيرتها وصحة ودرع كاملين"
+     "All weapons with ammo, full health and armor"
     ],
     [
      "give weapons",
-     "كل أسلحة المرحلة بدون ذخيرة"
+     "Every weapon in the level, no ammo"
     ],
     [
      "give ammo",
-     "ذخيرة كاملة من كل نوع"
+     "Full ammo of every type"
     ],
     [
      "give health",
-     "صحة كاملة"
+     "Full health"
     ],
     [
      "give berserk",
-     "بيشغّل قوة Berserk"
+     "Turns on Berserk"
     ],
     [
      "give pda",
-     "بيديك الـ PDA"
+     "Gives you the PDA"
     ],
     [
      "notarget",
-     "الوحوش اللي لسه ما صحتش مش بتحس بيك"
+     "Monsters that are not awake ignore you"
     ],
     [
      "killMonsters",
-     "بيموّت كل الوحوش في المرحلة"
+     "Kills every monster in the level"
     ],
     [
      "kill",
-     "بيموّتك أنت"
+     "Kills you"
     ],
     [
      "pm_thirdperson 1",
-     "كاميرا من ورا اللاعب، 1 تشغيل و0 إيقاف"
+     "Third person camera (1 on, 0 off)"
     ],
     [
      "pm_walkspeed 300",
-     "بتحدد سرعة المشي"
+     "Sets your walking speed"
     ],
     [
      "pm_runspeed 400",
-     "بتحدد سرعة الجري"
+     "Sets your running speed"
     ],
     [
      "pm_jumpheight 100",
-     "بتحدد ارتفاع النطة"
+     "Sets your jump height"
     ],
     [
      "map <name>",
-     "انتقال مباشر لمرحلة"
+     "Jump straight to a level"
     ]
    ]
   },
   {
    "id": "heretic1",
    "name": "Heretic",
-   "console": "اكتب الكود وأنت بتلعب، مفيش كونسول.",
+   "console": "Type the code while playing. No console needed.",
    "codes": [
     [
      "quicken",
-     "وضع الخالد، مفيش ضرر"
+     "God mode, no damage"
     ],
     [
      "rambo",
-     "كل الأسلحة والذخيرة الكاملة"
+     "All weapons with full ammo"
     ],
     [
      "skel",
-     "كل المفاتيح"
+     "Every key"
     ],
     [
      "ponce",
-     "صحة كاملة 100%"
+     "Full health, 100%"
     ],
     [
      "whipit",
-     "كل الأدوات (artifacts) كاملة"
+     "Every artifact at maximum"
     ],
     [
      "kitty",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "massacre",
-     "بيموّت كل الوحوش في المرحلة"
+     "Kills every monster in the level"
     ],
     [
      "cockadoodledoo",
-     "بيحوّلك فرخة"
+     "Turns you into a chicken"
     ],
     [
      "shazam",
-     "بيشغّل قوة Tome of Power"
+     "Turns on Tome of Power"
     ],
     [
      "ravmap",
-     "خريطة كاملة (وأنت في وضع الخريطة)"
+     "Full map (while the map is open)"
     ],
     [
      "gimme##",
-     "بيديك أداة معيّنة: حرف من a لـ j ورقم من 1 لـ 9"
+     "Gives one item: a letter a to j and a number 1 to 9"
     ],
     [
      "engage##",
-     "انتقال لمستوى E#M#"
+     "Jump to level E#M#"
     ],
     [
      "iddqd",
-     "كود هزار: بيموّتك على طول (مش وضع خالد زي Doom)"
+     "Joke code: kills you instantly (not god mode like Doom)"
     ],
     [
      "idkfa",
-     "كود هزار: بيشيل كل أسلحتك وذخيرتك"
+     "Joke code: strips all your weapons and ammo"
     ],
     [
      "where",
-     "بيوريك الإحداثيات"
+     "Shows your coordinates"
     ],
     [
      "noise",
-     "معلومات الصوت للتشخيص"
+     "Sound debug info"
     ],
     [
      "ticker",
-     "عداد الإطارات للتشخيص"
+     "Frame counter"
     ]
    ]
   },
   {
    "id": "heretic2",
    "name": "Heretic II",
-   "console": "دوس ~ (الزرار اللي عليه ذ) واكتب الكود.",
+   "console": "Press ~ (the key under Esc) and type the code.",
    "codes": [
     [
      "playbetter",
-     "وضع الخالد، مفيش ضرر"
+     "God mode, no damage"
     ],
     [
      "twoweeks",
-     "قوة (powerup) بلا نهاية"
+     "Powerup with no time limit"
     ],
     [
      "aquaticape",
-     "الوحوش مش بتحس بيك"
+     "Monsters cannot sense you"
     ],
     [
      "victor",
-     "بيموّت كل الوحوش"
+     "Kills every monster"
     ],
     [
      "meatwagon",
-     "بيموّت كل الوحوش العادية (مش الزعماء)"
+     "Kills every normal monster (not bosses)"
     ],
     [
      "kiwi",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "suckitdown all",
-     "كل الأسلحة"
+     "All weapons"
     ],
     [
      "suckitdown chicken",
-     "بيحوّلك فرخة"
+     "Turns you into a chicken"
     ],
     [
      "crazymonsters",
-     "الوحوش بتبقى مجنونة"
+     "Monsters go berserk"
     ],
     [
      "angermonsters",
-     "الوحوش بتبقى متعصبة"
+     "Monsters get angry"
     ],
     [
      "give h 999",
-     "بتديك 999 صحة"
+     "Gives you 999 health"
     ],
     [
      "showcoords",
-     "بيوريك الإحداثيات"
+     "Shows your coordinates"
     ],
     [
      "map <level>",
-     "انتقال لمرحلة"
+     "Jump to a level"
     ],
     [
      "weapnext",
-     "السلاح اللي بعده"
+     "Next weapon"
     ],
     [
      "weapprev",
-     "السلاح اللي قبله"
+     "Previous weapon"
     ]
    ]
   },
   {
    "id": "hexen1",
    "name": "Hexen",
-   "console": "اكتب الكود وأنت بتلعب، مفيش كونسول.",
+   "console": "Type the code while playing. No console needed.",
    "codes": [
     [
      "satan",
-     "وضع الخالد (مفيش ضرر غير السقوط من عالي والحاجات المدببة)"
+     "God mode (no damage except falls from height and spikes)"
     ],
     [
      "nra",
-     "كل الأسلحة + مانا كامل + درع كامل"
+     "All weapons + full mana + full armor"
     ],
     [
      "indiana",
-     "كل الأدوات (artifacts) بأقصى كمية"
+     "Every artifact at maximum"
     ],
     [
      "locksmith",
-     "كل المفاتيح"
+     "Every key"
     ],
     [
      "sherlock",
-     "كل أدوات الألغاز (puzzle items)"
+     "Every puzzle item"
     ],
     [
      "butcher",
-     "بيموّت كل الوحوش في المرحلة"
+     "Kills every monster in the level"
     ],
     [
      "casper",
-     "تعدية الجدران (زي الشبح)"
+     "Walk through walls (ghost mode)"
     ],
     [
      "clubmed",
-     "صحتك 100%"
+     "Health at 100%"
     ],
     [
      "conan",
-     "بيشيل كل أسلحتك وماناك ما عدا السلاح الأساسي"
+     "Strips all weapons and mana except your basic weapon"
     ],
     [
      "deliverance",
-     "بيحوّلك خنزير لمدة دقيقة"
+     "Turns you into a pig for a minute"
     ],
     [
      "mapsco",
-     "خريطة كاملة (تاني مرة بالوحوش، تالت مرة ترجع عادي)"
+     "Full map (second press shows monsters, third goes back)"
     ],
     [
      "where",
-     "بيوريك مكانك واتجاهك"
+     "Shows your position and direction"
     ],
     [
      "kills",
-     "عدّاد القتل في الديث ماتش (وأنت في الخريطة)"
+     "Frag counter in deathmatch (while the map is open)"
     ],
     [
      "shadowcaster 0",
-     "تغيير الكلاس: 0 محارب، 1 كاهن، 2 ساحر"
+     "Change class: 0 fighter, 1 cleric, 2 mage"
     ],
     [
      "visit##",
-     "انتقال لمستوى برقمه من 01 لـ 31"
+     "Jump to a level by number (01 to 31)"
     ],
     [
      "puke##",
-     "تشغيل سكربت رقم ## من 01 لـ 99"
+     "Runs script number ## (01 to 99)"
     ],
     [
      "martek",
-     "اكتبه 3 مرات بسرعة يقتلك"
+     "Type it 3 times quickly and it kills you"
     ],
     [
      "mrjones",
-     "بيوريك إصدار اللعبة"
+     "Shows the game version"
     ],
     [
      "init",
-     "إعادة المرحلة وشيل كل حاجة معاك"
+     "Restart the level and drop everything you carry"
     ],
     [
      "iddqd",
-     "كود هزار: بيموّتك (عكس Doom)"
+     "Joke code: kills you (the opposite of Doom)"
     ],
     [
      "idkfa",
-     "كود هزار: بيشيل كل أسلحتك وذخيرتك"
+     "Joke code: strips all your weapons and ammo"
     ]
    ]
   },
   {
    "id": "hexen2",
    "name": "Hexen II",
-   "console": "دوس ~ (الزرار اللي عليه ذ) واكتب الكود.",
+   "console": "Press ~ (the key under Esc) and type the code.",
    "codes": [
     [
      "god",
-     "وضع الخالد، مفيش ضرر"
+     "God mode, no damage"
     ],
     [
      "noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "give h 999",
-     "بتديك لحد 999 صحة"
+     "Gives up to 999 health"
     ],
     [
      "give 2",
-     "السلاح 2"
+     "Weapon 2"
     ],
     [
      "give 3",
-     "السلاح 3"
+     "Weapon 3"
     ],
     [
      "give 4",
-     "السلاح 4"
+     "Weapon 4"
     ],
     [
      "impulse 9",
-     "كل الأسلحة والمانا"
+     "All weapons and mana"
     ],
     [
      "impulse 43",
-     "كل الأسلحة والمانا والأدوات"
+     "All weapons, mana and items"
     ],
     [
      "impulse 1",
-     "تغيير السلاح من 1 لـ 4"
+     "Change weapon from 1 to 4"
     ],
     [
      "impulse 14",
-     "بيحوّلك خروف"
+     "Turns you into a sheep"
     ],
     [
      "impulse 25",
-     "قوة Tome of Power"
+     "Tome of Power"
     ],
     [
      "impulse 32",
-     "اختفاء + جزمة + Force Cube"
+     "Invisibility + boots + Force Cube"
     ],
     [
      "impulse 35",
-     "بيشيل الوحوش"
+     "Removes the monsters"
     ],
     [
      "impulse 36",
-     "بيجمّد الوحوش"
+     "Freezes the monsters"
     ],
     [
      "impulse 37",
-     "بيفك تجميد الوحوش"
+     "Unfreezes the monsters"
     ],
     [
      "impulse 39",
-     "الطيران (تشغيل/إيقاف)"
+     "Flight (on/off)"
     ],
     [
      "impulse 40",
-     "مستواك يزيد واحد"
+     "Your level goes up by one"
     ],
     [
      "impulse 41",
-     "نقاط الخبرة تزيد"
+     "Experience points go up"
     ],
     [
      "impulse 99",
-     "إعادة تشغيل المرحلة"
+     "Restart the level"
     ],
     [
      "impulse 100",
-     "استخدام الشعلة (Torch)"
+     "Use the Torch"
     ],
     [
      "impulse 101",
-     "استخدام Quartz Flask"
+     "Use Quartz Flask"
     ],
     [
      "impulse 102",
-     "استخدام Mystic Urn"
+     "Use Mystic Urn"
     ],
     [
      "impulse 103",
-     "استخدام Krater"
+     "Use Krater"
     ],
     [
      "impulse 104",
-     "استخدام Chaos Device"
+     "Use Chaos Device"
     ],
     [
      "impulse 105",
-     "استخدام Tome of Power"
+     "Use Tome of Power"
     ],
     [
      "impulse 107",
-     "استخدام الاختفاء"
+     "Use invisibility"
     ],
     [
      "impulse 109",
-     "استخدام الجزمة (Boots)"
+     "Use the Boots"
     ],
     [
      "impulse 112",
-     "استخدام Ring of Flight"
+     "Use Ring of Flight"
     ],
     [
      "impulse 113",
-     "استخدام Force Cube"
+     "Use Force Cube"
     ],
     [
      "changelevel <n>",
-     "انتقال لمستوى برقمه"
+     "Jump to a level by number"
     ],
     [
      "map <name>",
-     "انتقال لمستوى باسمه"
+     "Jump to a level by name"
     ]
    ]
   },
   {
    "id": "gta3",
    "name": "Grand Theft Auto III",
-   "console": "اكتب الكود وأنت بتلعب، مفيش كونسول.",
+   "console": "Type the code while playing. No console needed.",
    "codes": [
     [
      "GESUNDHEIT",
-     "صحة كاملة (وبتصلّح العربية لو راكبها)"
+     "Full health (and repairs your car if you are driving)"
     ],
     [
      "TORTOISE",
-     "درع كامل"
+     "Full armor"
     ],
     [
      "GUNSGUNSGUNS",
-     "كل الأسلحة"
+     "All weapons"
     ],
     [
      "IFIWEREARICHMAN",
-     "+250,000 دولار"
+     "+$250,000"
     ],
     [
      "GIVEUSATANK",
-     "بينزل دبابة Rhino"
+     "Spawns a Rhino tank"
     ],
     [
      "BANGBANGBANG",
-     "بيفرقع كل العربيات اللي حواليك"
+     "Blows up every car around you"
     ],
     [
      "CHITTYCHITTYBB",
-     "العربيات بتطير"
+     "Cars fly"
     ],
     [
      "ANICESETOFWHEELS",
-     "بيسيب العجل بس من العربيات"
+     "Cars show only their wheels"
     ],
     [
      "CORNERSLIKEMAD",
-     "تماسك أعلى وطيران أعلى للعربيات"
+     "More grip and higher jumps for cars"
     ],
     [
      "MOREPOLICEPLEASE",
-     "مستوى الشرطة يزيد نجمتين"
+     "Wanted level up two stars"
     ],
     [
      "NOPOLICEPLEASE",
-     "بيشيل الشرطة خالص"
+     "Removes the wanted level"
     ],
     [
      "WEAPONSFORALL",
-     "كل الناس في الشارع معاها سلاح"
+     "Every pedestrian carries a weapon"
     ],
     [
      "SKINCANCERFORME",
-     "سما صافية"
+     "Clear sky"
     ],
     [
      "ILOVESCOTLAND",
-     "جو عاصف ومطر"
+     "Stormy rain"
     ],
     [
      "ILIKESCOTLAND",
-     "جو غائم"
+     "Overcast"
     ],
     [
      "PEASOUP",
-     "شبورة"
+     "Fog"
     ],
     [
      "TIMEFLIESWHENYOU",
-     "اللعبة تبقى أسرع"
+     "Game runs faster"
     ],
     [
      "BOOOOORING",
-     "اللعبة تبقى أبطأ"
+     "Game runs slower"
     ]
    ]
   },
   {
    "id": "gtavc",
    "name": "Grand Theft Auto: Vice City",
-   "console": "اكتب الكود وأنت بتلعب، مفيش كونسول.",
+   "console": "Type the code while playing. No console needed.",
    "codes": [
     [
      "ASPIRINE",
-     "صحة كاملة"
+     "Full health"
     ],
     [
      "PRECIOUSPROTECTION",
-     "درع كامل"
+     "Full armor"
     ],
     [
      "THUGSTOOLS",
-     "أسلحة المستوى الأول"
+     "Weapons, tier 1"
     ],
     [
      "PROFESSIONALTOOLS",
-     "أسلحة المستوى التاني"
+     "Weapons, tier 2"
     ],
     [
      "NUTTERTOOLS",
-     "أسلحة المستوى التالت"
+     "Weapons, tier 3"
     ],
     [
      "FULLCLIP",
-     "ذخيرة بلا نهاية"
+     "Unlimited ammo"
     ],
     [
      "YOUWONTTAKEMEALIVE",
-     "مستوى الشرطة يزيد نجمتين"
+     "Wanted level up two stars"
     ],
     [
      "LEAVEMEALONE",
-     "بيشيل الشرطة خالص"
+     "Removes the wanted level"
     ],
     [
      "SEAWAYS",
-     "العربيات بتمشي على المية"
+     "Cars drive on water"
     ],
     [
      "COMEFLYWITHME",
-     "العربيات بتطير"
+     "Cars fly"
     ],
     [
      "BIGBANG",
-     "بيفرقع كل العربيات اللي حواليك"
+     "Blows up every car around you"
     ],
     [
      "GRIPISEVERYTHING",
-     "تماسك أعلى وطيران أعلى للعربيات"
+     "More grip and higher jumps for cars"
     ],
     [
      "MIAMITRAFFIC",
-     "سواقين مجانين، بيجروا في بعض"
+     "Aggressive drivers who ram each other"
     ],
     [
      "FANNYMAGNET",
-     "البنات بتتبعك"
+     "Women follow you"
     ],
     [
      "CHICKSWITHGUNS",
-     "عصابتك بنات بسلاح M4"
+     "Your gang becomes women with M4s"
     ],
     [
      "PROGRAMMER",
-     "شكل Tommy رفيع"
+     "Tommy looks thin"
     ],
     [
      "DEEPFRIEDMARSBARS",
-     "شكل Tommy تخين"
+     "Tommy looks fat"
     ],
     [
      "ONSPEED",
-     "اللعبة أسرع"
+     "Game runs faster"
     ],
     [
      "BOOOOOORING",
-     "اللعبة أبطأ"
+     "Game runs slower"
     ],
     [
      "LIFEISPASSINGMEBY",
-     "ساعة اللعبة تجري"
+     "Game clock runs fast"
     ],
     [
      "CERTAINDEATH",
-     "Tommy بيشرب سيجارة"
+     "Tommy smokes a cigarette"
     ],
     [
      "IWANTBIGTITS",
-     "تلعب بشخصية Candy Suxxx"
+     "Play as Candy Suxxx"
     ],
     [
      "LOOKLIKELANCE",
-     "تلعب بشخصية Lance Vance"
+     "Play as Lance Vance"
     ],
     [
      "MYSONISALAWYER",
-     "تلعب بشخصية Ken Rosenberg"
+     "Play as Ken Rosenberg"
     ],
     [
      "ONEARMEDBANDIT",
-     "تلعب بشخصية Phil Cassidy"
+     "Play as Phil Cassidy"
     ],
     [
      "CHEATSHAVEBEENCRACKED",
-     "تلعب بشخصية Ricardo Diaz"
+     "Play as Ricardo Diaz"
     ]
    ]
   },
   {
    "id": "gtasa",
    "name": "Grand Theft Auto: San Andreas",
-   "console": "اكتب الكود وأنت بتلعب، مفيش كونسول.",
+   "console": "Type the code while playing. No console needed.",
    "codes": [
     [
      "HESOYAM",
-     "صحة ودرع كاملين + 250,000 دولار"
+     "Full health and armor + $250,000"
     ],
     [
      "BAGUVIX",
-     "صحة بلا نهاية"
+     "Unlimited health"
     ],
     [
      "FULLCLIP",
-     "ذخيرة بلا نهاية بدون تلقيم"
+     "Unlimited ammo, no reload"
     ],
     [
      "LXGIWYL",
-     "أسلحة المستوى الأول"
+     "Weapons, tier 1"
     ],
     [
      "PROFESSIONALSKIT",
-     "أسلحة المستوى التاني"
+     "Weapons, tier 2"
     ],
     [
      "UZUMYMW",
-     "أسلحة المستوى التالت"
+     "Weapons, tier 3"
     ],
     [
      "PROFESSIONALKILLER",
-     "كل الأسلحة Hitman level"
+     "Hitman level for all weapons"
     ],
     [
      "AEZAKMI",
-     "مستوى الشرطة يتقفل"
+     "Locks the wanted level"
     ],
     [
      "TURNUPTHEHEAT",
-     "الشرطة تزيد نجمتين"
+     "Wanted level up two stars"
     ],
     [
      "TURNDOWNTHEHEAT",
-     "بيشيل الشرطة خالص"
+     "Removes the wanted level"
     ],
     [
      "BRINGITON",
-     "6 نجوم شرطة"
+     "Six-star wanted level"
     ],
     [
      "ROCKETMAN",
-     "بينزل Jetpack"
+     "Spawns a jetpack"
     ],
     [
      "AIYPWZQP",
-     "بينزل باراشوت"
+     "Spawns a parachute"
     ],
     [
      "KANGAROO",
-     "CJ بينط 10 أضعاف"
+     "CJ jumps 10 times higher"
     ],
     [
      "STINGLIKEABEE",
-     "لكمات قاتلة، ضربة واحدة"
+     "One-punch kills"
     ],
     [
      "BUFFMEUP",
-     "عضلات قصوى"
+     "Maximum muscle"
     ],
     [
      "BTCDBCB",
-     "تخن قصوي"
+     "Maximum fat"
     ],
     [
      "KVGYZQK",
-     "أقل تخن وعضلات"
+     "Minimum fat and muscle"
     ],
     [
      "CVWKXAM",
-     "نفس تحت المية بلا نهاية"
+     "Infinite lung capacity"
     ],
     [
      "AEDUWNV",
-     "CJ مش بيجوع"
+     "CJ never gets hungry"
     ],
     [
      "WORSHIPME",
-     "احترام قصوي"
+     "Maximum respect"
     ],
     [
      "HELLOLADIES",
-     "جاذبية قصوى"
+     "Maximum sex appeal"
     ],
     [
      "VKYPQCF",
-     "تحمّل قصوى"
+     "Maximum stamina"
     ],
     [
      "NATURALTALENT",
-     "كل مهارات السواقة والطيران قصوى"
+     "Max driving, flying, cycling and boating skill"
     ],
     [
      "RIPAZHA",
-     "العربيات بتطير"
+     "Cars fly"
     ],
     [
      "FLYINGFISH",
-     "المراكب بتطير"
+     "Boats fly"
     ],
     [
      "SPEEDFREAK",
-     "كل العربيات فيها نيتروس"
+     "Every car has nitrous"
     ],
     [
      "STICKLIKEGLUE",
-     "تماسك وتحكم مثالي"
+     "Perfect handling"
     ],
     [
      "CJPHONEHOME",
-     "العجلة بتعلى 100 قدم"
+     "Bike bunny hops 100 feet high"
     ],
     [
      "AIWPRTON",
-     "بينزل دبابة Rhino"
+     "Spawns a Rhino tank"
     ],
     [
      "OHDUDE",
-     "بينزل هليكوبتر Hunter"
+     "Spawns a Hunter helicopter"
     ],
     [
      "JUMPJET",
-     "بينزل طيارة Hydra"
+     "Spawns a Hydra jet"
     ],
     [
      "MONSTERMASH",
-     "بينزل مونستر تراك"
+     "Spawns a Monster Truck"
     ],
     [
      "FOURWHEELFUN",
-     "بينزل كوادر (ATV)"
+     "Spawns a Quad bike"
     ],
     [
      "CELEBRITYSTATUS",
-     "بينزل ليموزين Stretch"
+     "Spawns a Stretch limousine"
     ],
     [
      "SZCMAWO",
-     "انتحار"
+     "Suicide"
     ],
     [
      "ANOSEONGLASS",
-     "تأثير الأدرينالين"
+     "Adrenaline effect"
     ]
    ]
   },
@@ -1383,708 +1383,704 @@
    "codes": [
     [
      "482-555-0100",
-     "صحة وذخيرة + تصليح العربية + أسلحة متقدمة"
+     "Health and ammo + repairs your car + advanced weapons"
     ],
     [
      "362-555-0100",
-     "صحة ودرع + تصليح العربية"
+     "Health and armor + repairs your car"
     ],
     [
      "486-555-0100",
-     "أسلحة متقدمة + ذخيرة"
+     "Advanced weapons + ammo"
     ],
     [
      "486-555-0150",
-     "أسلحة ضعيفة + ذخيرة"
+     "Basic weapons + ammo"
     ],
     [
      "267-555-0100",
-     "بيشيل الشرطة خالص"
+     "Removes the wanted level"
     ],
     [
      "267-555-0150",
-     "مستوى الشرطة يزيد نجمة"
+     "Wanted level up one star"
     ],
     [
      "468-555-0100",
-     "بيغيّر الجو"
+     "Changes the weather"
     ],
     [
      "227-555-0100",
-     "بينزل عربية FIB Buffalo"
+     "Spawns an FIB Buffalo"
     ],
     [
      "227-555-0142",
-     "بينزل Cognoscenti"
+     "Spawns a Cognoscenti"
     ],
     [
      "227-555-0175",
-     "بينزل Comet"
+     "Spawns a Comet"
     ],
     [
      "227-555-0168",
-     "بينزل Super GT"
+     "Spawns a Super GT"
     ],
     [
      "227-555-0147",
-     "بينزل Turismo"
+     "Spawns a Turismo"
     ],
     [
      "938-555-0100",
-     "بينزل قارب Jetmax"
+     "Spawns a Jetmax boat"
     ],
     [
      "359-555-0100",
-     "بينزل هليكوبتر Annihilator"
+     "Spawns an Annihilator helicopter"
     ],
     [
      "625-555-0100",
-     "بينزل موتوسيكل NRG 900"
+     "Spawns an NRG 900 bike"
     ],
     [
      "625-555-0150",
-     "بينزل موتوسيكل Sanchez"
+     "Spawns a Sanchez bike"
     ],
     [
      "272-555-8265",
-     "بينزل عربية APC (Episodes)"
+     "Spawns an APC (Episodes)"
     ],
     [
      "276-555-2666",
-     "لكمات متفجرة (Episodes)"
+     "Explosive punches (Episodes)"
     ],
     [
      "359-555-2899",
-     "بينزل هليكوبتر Buzzard (Episodes)"
+     "Spawns a Buzzard helicopter (Episodes)"
     ],
     [
      "359-555-7272",
-     "باراشوت (Episodes)"
+     "Parachute (Episodes)"
     ],
     [
      "486-555-2526",
-     "رصاص قناصة متفجر (Episodes)"
+     "Explosive sniper rounds (Episodes)"
     ],
     [
      "227-555-9666",
-     "بينزل Bullet GT (Episodes)"
+     "Spawns a Bullet GT (Episodes)"
     ]
    ]
   },
   {
    "id": "rtcw",
    "name": "Return to Castle Wolfenstein",
-   "console": "شغّل اللعبة بـ +set sv_cheats 1 وبعدين دوس ~ واكتب الكود.",
+   "console": "Launch with +set sv_cheats 1, then press ~ and type the code.",
    "codes": [
     [
      "/god",
-     "وضع الخالد (تشغيل/إيقاف)"
+     "God mode (on/off)"
     ],
     [
      "/noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "/notarget",
-     "الأعداء مش بيحسوا بيك"
+     "Enemies cannot sense you"
     ],
     [
      "/nofatigue",
-     "مفيش تعب، الجري بلا حدود"
+     "No fatigue, unlimited sprint"
     ],
     [
      "/give all",
-     "كل الأسلحة والدرع والأدوات"
+     "All weapons, armor and items"
     ],
     [
      "/give ammo",
-     "كل الأسلحة 999 طلقة"
+     "999 ammo for every weapon"
     ],
     [
      "/give health 999",
-     "بتحدد عدد نقاط الصحة"
+     "Sets your health points"
     ],
     [
      "/give armor 100",
-     "بتحدد عدد نقاط الدرع"
+     "Sets your armor points"
     ],
     [
      "/give stamina",
-     "بيجدد التعب 15 نقطة"
+     "Tops up stamina by 15"
     ],
     [
      "/give binoculars",
-     "بيديك منظار"
+     "Gives you binoculars"
     ],
     [
      "/give sniper scope",
-     "بيديك سكوب القناصة"
+     "Gives you the sniper scope"
     ],
     [
      "/give fg42 paratroop rifle",
-     "بيديك بندقية FG42"
+     "Gives you the FG42 rifle"
     ],
     [
      "/devmap MAP",
-     "انتقال لمرحلة (بالشيفرة)"
+     "Jump to a map (by its code)"
     ],
     [
      "/spdevmap MAP",
-     "انتقال لمرحلة من أولها"
+     "Jump to a map from its start"
     ],
     [
      "/cg_thirdperson 1",
-     "كاميرا من ورا اللاعب"
+     "Third person camera"
     ],
     [
      "/cg_FOV 120",
-     "توسيع مجال الرؤية"
+     "Widens the field of view"
     ],
     [
      "/toggle cg_draw2d",
-     "بيخفي الواجهة (للاسكرين شوتس)"
+     "Hides the HUD (for screenshots)"
     ],
     [
      "/toggle cg_drawfps",
-     "عرض عدد الإطارات"
+     "Shows the frame rate"
     ],
     [
      "/kill",
-     "انتحار (المهمة تفشل)"
+     "Suicide (mission fails)"
     ],
     [
      "/dir maps",
-     "قائمة المراحل"
+     "Lists the maps"
     ]
    ]
   },
   {
    "id": "maxpayne1",
    "name": "Max Payne",
-   "console": "شغّل اللعبة بـ -developer، وبعدين دوس F12 مرتين واكتب الكود.",
+   "console": "Launch with -developer, then press F12 twice and type the code.",
    "codes": [
     [
      "GETSTRIKER",
-     "بيديك Striker"
+     "Gives a Striker"
     ],
     [
      "GETGRENADE",
-     "بيديك قنابل"
+     "Gives grenades"
     ],
     [
      "GETDUALBERETTA",
-     "بيديك Beretta مزدوجة"
+     "Gives dual Berettas"
     ],
     [
      "GETDUALINGRAM",
-     "بيديك Ingram مزدوج"
+     "Gives dual Ingrams"
     ],
     [
      "NOCLIP_OFF",
-     "بيطفي تعدية الجدران"
+     "Turns no-clip off"
     ],
     [
      "NOCLIP",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "MORTAL",
-     "بيطفي وضع الخالد"
+     "Turns invincibility off"
     ],
     [
      "GOD",
-     "وضع الخالد (مؤشر الضرر بيترعش بس مش بتموت)"
+     "Invincibility (the damage gauge still shows, you do not die)"
     ],
     [
      "CODER",
-     "وضع الخالد + كل الأسلحة + ذخيرة بلا نهاية"
+     "God mode + all weapons + infinite ammo"
     ],
     [
      "GETALLWEAPONS",
-     "كل أسلحة اللعبة"
+     "Every weapon in the game"
     ],
     [
      "GETINFINITEAMMO",
-     "ذخيرة بلا نهاية لكل الأسلحة"
+     "Unlimited ammo for every weapon"
     ],
     [
      "GETHEALTH",
-     "صحة كاملة"
+     "Full health"
     ],
     [
      "GETPAINKILLERS",
-     "8 مسكنات (أقصى حاجة)"
+     "8 painkillers (maximum)"
     ],
     [
      "GETBULLETTIME",
-     "مؤشر الـ Bullet Time يتملى"
+     "Fills the bullet-time gauge"
     ],
     [
      "GETDESERTEAGLE",
-     "بيديك Desert Eagle"
-    ],
-    [
-     "GETCOLTMANDO",
-     "بيديك Colt Commando"
+     "Gives a Desert Eagle"
     ],
     [
      "GETINGRAM",
-     "بيديك Ingram"
+     "Gives an Ingram"
     ],
     [
      "GETM79",
-     "بيديك قاذف M79"
+     "Gives an M79 launcher"
     ],
     [
      "GETMOLOTOV",
-     "بيديك مولوتوف"
+     "Gives Molotov cocktails"
     ],
     [
      "GETSAWEDSHOTGUN",
-     "بيديك شوزن مقطوع"
+     "Gives a sawed-off shotgun"
     ],
     [
      "GETPUMPSHOTGUN",
-     "بيديك شوزن Pump"
+     "Gives a pump shotgun"
     ],
     [
      "GETSNIPER",
-     "بيديك قناصة"
+     "Gives a sniper rifle"
     ],
     [
      "GETJACKHAMMER",
-     "بيديك Jackhammer"
+     "Gives a Jackhammer"
     ],
     [
      "GETBERETTA",
-     "بيديك Beretta"
+     "Gives a Beretta"
     ],
     [
      "GETBASEBALLBAT",
-     "بيديك مضرب بيسبول"
+     "Gives a baseball bat"
     ]
    ]
   },
   {
    "id": "maxpayne2",
    "name": "Max Payne 2: The Fall of Max Payne",
-   "console": "شغّل اللعبة بـ -developer، وبعدين دوس ~ واكتب الكود.",
+   "console": "Launch with -developer, then press ~ and type the code.",
    "codes": [
     [
      "coder",
-     "وضع الخالد + كل الأسلحة + ذخيرة بلا نهاية"
+     "God mode + all weapons + infinite ammo"
     ],
     [
      "mortal",
-     "بيطفي وضع الخالد"
+     "Turns god mode off"
     ],
     [
      "getallweapons",
-     "كل الأسلحة"
+     "All weapons"
     ],
     [
      "gethealth",
-     "1000 صحة"
+     "1,000 health"
     ],
     [
      "getpainkillers",
-     "1000 مسكنات"
+     "1,000 painkillers"
     ],
     [
      "getbullettime",
-     "بيشغّل الـ Bullet Time"
+     "Turns on bullet time"
     ],
     [
      "getberetta",
-     "Beretta بـ 1000 طلقة"
+     "Beretta with 1,000 rounds"
     ],
     [
      "getcoltcommando",
-     "Colt Commando بـ 1000 طلقة"
+     "Colt Commando with 1,000 rounds"
     ],
     [
      "getdeserteagle",
-     "Desert Eagle بـ 1000 طلقة"
+     "Desert Eagle with 1,000 rounds"
     ],
     [
      "getdragunov",
-     "دراجونوف بـ 1000 طلقة"
+     "Dragunov with 1,000 rounds"
     ],
     [
      "getingram",
-     "Ingram بـ 1000 طلقة"
+     "Ingram with 1,000 rounds"
     ],
     [
      "getkalashnikov",
-     "كلاشنكوف بـ 1000 طلقة"
+     "Kalashnikov with 1,000 rounds"
     ],
     [
      "getmolotov",
-     "مولوتوف بـ 1000 طلقة"
+     "Molotov with 1,000 rounds"
     ],
     [
      "getmp5",
-     "MP5 بـ 1000 طلقة"
+     "MP5 with 1,000 rounds"
     ],
     [
      "getpumpshotgun",
-     "شوزن Pump بـ 1000 طلقة"
+     "Pump shotgun with 1,000 rounds"
     ],
     [
      "showfps",
-     "عرض عدد الإطارات"
+     "Shows the frame rate"
     ],
     [
      "clr",
-     "تنضيف شاشة الكونسول"
+     "Clears the console screen"
     ],
     [
      "getstriker",
-     "Striker بـ 1000 طلقة"
+     "Striker with 1,000 rounds"
     ],
     [
      "getsawedshotgun",
-     "شوزن مقطوع بـ 1000 طلقة"
+     "Sawed-off shotgun with 1,000 rounds"
     ],
     [
      "getsniper",
-     "قناصة بـ 1000 طلقة"
+     "Sniper rifle with 1,000 rounds"
     ],
     [
      "jump10",
-     "بيخليك تنط أعلى"
+     "Makes you jump higher"
     ],
     [
      "showhud",
-     "عرض الواجهة"
+     "Shows the HUD"
     ],
     [
      "quitgame",
-     "بيقفل اللعبة"
+     "Quits the game"
     ]
    ]
   },
   {
    "id": "cod1",
    "name": "Call of Duty",
-   "console": "شغّل اللعبة بـ +set thereisacow 1337 +set developer 1 +set sv_cheats 1 وبعدين دوس ~.",
+   "console": "Launch with +set thereisacow 1337 +set developer 1 +set sv_cheats 1, then press ~.",
    "codes": [
     [
      "god",
-     "وضع الخالد"
+     "God mode"
     ],
     [
      "give all",
-     "كل الأسلحة + صحة كاملة"
+     "All weapons + full health"
     ],
     [
      "give ammo",
-     "بيديك 10 قنابل و1 بانزرفاوست"
+     "Gives 10 grenades and 1 Panzerfaust"
     ],
     [
      "notarget",
-     "الأعداء مش بيحسوا بيك"
+     "Enemies ignore you"
     ],
     [
      "noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "ufo",
-     "طيران حر (تنزل بـ crouch)"
+     "Free flight (crouch to descend)"
     ],
     [
      "kill",
-     "انتحار"
+     "Suicide"
     ],
     [
      "map_restart",
-     "إعادة المرحلة"
+     "Restart the level"
     ],
     [
      "toggle cg_draw2d",
-     "بيخفي الواجهة (للاسكرين شوتس)"
+     "Hides the HUD (for screenshots)"
     ],
     [
      "toggle cg_thirdperson",
-     "كاميرا من ورا اللاعب"
+     "Third person camera"
     ],
     [
      "toggle cg_drawgun",
-     "بيخفي السلاح من الشاشة"
+     "Hides the weapon on screen"
     ],
     [
      "toggle r_fastsky",
-     "سما أفتح بدون سحاب"
+     "Brighter sky, no clouds"
     ],
     [
      "viewpos",
-     "بيوريك الإحداثيات"
+     "Shows your coordinates"
     ],
     [
      "toggle r_showtris",
-     "بيخلي اللعبة wireframe"
+     "Wireframe view"
     ],
     [
      "map <name>",
-     "انتقال لمرحلة"
+     "Jump to a level"
     ]
    ]
   },
   {
    "id": "cod2",
    "name": "Call of Duty 2",
-   "console": "من Game Options فعّل الكونسول، وبعدين دوس ~ واكتب developer 1 وبعدها devmap واسم المرحلة.",
+   "console": "Enable the console in Game Options, then press ~ and type developer 1, then devmap and the map name.",
    "codes": [
     [
      "god",
-     "وضع الخالد"
+     "God mode"
     ],
     [
      "give all",
-     "كل الأسلحة والذخيرة والصحة والدرع"
+     "All weapons, ammo, health and armor"
     ],
     [
      "give ammo",
-     "ذخيرة كاملة"
+     "Full ammo"
     ],
     [
      "noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "ufo",
-     "طيران حر"
+     "Free flight"
     ],
     [
      "notarget",
-     "الأعداء مش بيحسوا بيك"
+     "Enemies ignore you"
     ],
     [
      "jumptonode",
-     "انتقال لنقطة الهدف اللي بعدها"
+     "Teleport to the next objective node"
     ],
     [
      "jump_height 128",
-     "نطة عالية جداً، الافتراضي 39"
+     "Very high jump, default is 39"
     ],
     [
      "timescale .25",
-     "حركة بطيئة، الافتراضي 1"
+     "Slow motion, default is 1"
     ],
     [
      "devmap <name>",
-     "انتقال لمرحلة مع تشغيل الشيتات"
+     "Jump to a level with cheats on"
     ],
     [
      "seta mis_01 9",
-     "فتح مهمة The Winter War"
+     "Unlocks The Winter War"
     ],
     [
      "seta mis_07 9",
-     "فتح مهمة D-Day"
+     "Unlocks D-Day"
     ],
     [
      "seta mis_09 9",
-     "فتح مهمة Hill 400"
+     "Unlocks Hill 400"
     ]
    ]
   },
   {
    "id": "cod4",
    "name": "Call of Duty 4: Modern Warfare",
-   "console": "دوس ~ واكتب seta thereisacow 1337 وبعدها devmap واسم المرحلة.",
+   "console": "Press ~ and type seta thereisacow 1337, then devmap and the map name.",
    "codes": [
     [
      "god",
-     "وضع الخالد"
+     "God mode"
     ],
     [
      "demigod",
-     "وضع الخالد بس الشاشة بتترعش"
+     "God mode but the screen still shakes"
     ],
     [
      "give all",
-     "كل الأسلحة"
+     "All weapons"
     ],
     [
      "give health",
-     "صحة كاملة"
+     "Full health"
     ],
     [
      "give ammo",
-     "ذخيرة كاملة"
+     "Full ammo"
     ],
     [
      "noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "notarget",
-     "الأعداء مش بيحسوا بيك"
+     "Enemies ignore you"
     ],
     [
      "ufo",
-     "طيران حر"
+     "Free flight"
     ],
     [
      "jump_height 300",
-     "بتحدد ارتفاع النطة، الافتراضي 39"
+     "Sets your jump height, default is 39"
     ],
     [
      "timescale 0.5",
-     "بتحدد سرعة اللعبة، الافتراضي 1"
+     "Sets the game speed, default is 1"
     ],
     [
      "cg_LaserForceOn 1",
-     "ليزر على كل الأسلحة"
+     "Lasers on every weapon"
     ],
     [
      "cg_fov 90",
-     "توسيع مجال الرؤية"
+     "Widens the field of view"
     ],
     [
      "r_fullbright",
-     "إضاءة كاملة، كل حاجة منوّرة"
+     "Full brightness, everything lit"
     ],
     [
      "cg_drawGun",
-     "بيخفي السلاح من الشاشة"
+     "Hides the weapon on screen"
     ],
     [
      "give rpg",
-     "بيديك RPG"
+     "Gives an RPG"
     ],
     [
      "give g3",
-     "بيديك G3"
+     "Gives a G3"
     ],
     [
      "give mp5",
-     "بيديك MP5"
+     "Gives an MP5"
     ],
     [
      "give dragunov",
-     "بيديك دراجونوف"
+     "Gives a Dragunov"
     ],
     [
      "give saw",
-     "بيديك SAW"
+     "Gives a SAW"
     ],
     [
      "give m9",
-     "بيديك M9"
+     "Gives an M9"
     ],
     [
      "weapon 32",
-     "البنادق بتضرب أوتوماتيك"
+     "Rifles fire automatically"
     ]
    ]
   },
   {
    "id": "mohaa",
    "name": "Medal of Honor: Allied Assault",
-   "console": "شغّل اللعبة بـ +set cheats 1 +set thereisnomonkey 1 وبعدين دوس ~ واكتب الكود.",
+   "console": "Launch with +set cheats 1 +set thereisnomonkey 1, then press ~ and type the code.",
    "codes": [
     [
      "dog",
-     "وضع الخالد (تشغيل/إيقاف)"
+     "God mode (on/off)"
     ],
     [
      "wuss",
-     "كل الأسلحة وأقصى ذخيرة"
+     "All weapons and maximum ammo"
     ],
     [
      "fullheal",
-     "صحة كاملة"
+     "Full health"
     ],
     [
      "noclip",
-     "تعدية الجدران"
+     "Walk through walls"
     ],
     [
      "notarget",
-     "الأعداء مش بيحسوا بيك"
+     "Enemies cannot sense you"
     ],
     [
      "tele x y z",
-     "انتقال لإحداثيات معينة"
+     "Teleport to coordinates"
     ],
     [
      "seta g_m1l1 1",
-     "فتح المهمة 1: Lighting the Torch"
+     "Unlocks mission 1: Lighting the Torch"
     ],
     [
      "seta g_m2l1 1",
-     "فتح المهمة 2: Scuttling the U-529"
+     "Unlocks mission 2: Scuttling the U-529"
     ],
     [
      "seta g_m3l1 1",
-     "فتح المهمة 3: Operation Overlord"
+     "Unlocks mission 3: Operation Overlord"
     ],
     [
      "seta g_m4l1 1",
-     "فتح المهمة 4: Behind Enemy Lines"
+     "Unlocks mission 4: Behind Enemy Lines"
     ],
     [
      "seta g_m5l1 1",
-     "فتح المهمة 5: The Day of the Tiger"
+     "Unlocks mission 5: The Day of the Tiger"
     ],
     [
      "seta g_m6l1 1",
-     "فتح المهمة 6: Return to Schmerzen"
+     "Unlocks mission 6: Return to Schmerzen"
     ],
     [
      "spawn weapons/colt45.tik",
-     "بينزل مسدس Colt 45"
+     "Spawns a Colt 45"
     ],
     [
      "spawn weapons/m1_garand.tik",
-     "بينزل بندقية M1 Garand"
+     "Spawns an M1 Garand"
     ],
     [
      "spawn weapons/kar98sniper.tik",
-     "بينزل قناصة KAR98"
+     "Spawns a KAR98 sniper"
     ],
     [
      "spawn weapons/thompsonsmg.tik",
-     "بينزل Thompson"
+     "Spawns a Thompson"
     ],
     [
      "spawn weapons/bar.tik",
-     "بينزل BAR"
+     "Spawns a BAR"
     ],
     [
      "spawn weapons/mp44.tik",
-     "بينزل StG 44"
+     "Spawns an StG 44"
     ],
     [
      "spawn weapons/bazooka.tik",
-     "بينزل بازوكا"
+     "Spawns a Bazooka"
     ],
     [
      "spawn weapons/panzerschreck.tik",
-     "بينزل Panzerschreck"
+     "Spawns a Panzerschreck"
     ],
     [
      "spawn weapons/shotgun.tik",
-     "بينزل شوزن"
+     "Spawns a shotgun"
     ],
     [
      "toggle cg_3rd_person",
-     "كاميرا من ورا اللاعب"
+     "Third person camera"
     ],
     [
      "kill",
-     "المهمة تفشل"
+     "Mission fails"
     ],
     [
      "restart",
-     "إعادة المهمة"
+     "Restart the mission"
     ],
     [
      "listinventory",
-     "قائمة اللي معاك"
+     "Lists what you carry"
     ]
    ]
   }
