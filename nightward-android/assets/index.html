@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>الوردية</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <!-- ============ العنوان ============ -->
+  <section class="screen show" id="sc-title">
+    <div class="title-art" id="title-art"></div>
+    <div class="title-inner">
+      <div class="kicker">مستشفى النور · الجناح القديم</div>
+      <h1 class="game-title">الوردية</h1>
+      <div class="title-rule"></div>
+      <p class="title-sub">سبع ليالٍ.<br>ممرض واحد. ومريض بيموت كل ليلة.</p>
+      <div class="title-actions">
+        <button class="btn primary" id="btn-start">ابدأ الوردية</button>
+        <button class="btn ghost" id="btn-continue" hidden>كمّل من الليلة <span id="continue-n"></span></button>
+        <button class="btn ghost" id="btn-about">عن التطبيق</button>
+      </div>
+      <div class="title-foot">من غير نت · إعداد وتصميم محمد إبراهيم</div>
+    </div>
+  </section>
+
+  <!-- ============ المقدمة ============ -->
+  <section class="screen" id="sc-intro">
+    <header class="topbar">
+      <button class="iconbtn back" data-back="title"></button>
+      <div class="topbar-title">قبل ما تدخل</div>
+      <div class="chip">مقدمة</div>
+    </header>
+    <div class="scroll" id="intro-body"></div>
+    <footer class="bottombar">
+      <button class="btn primary wide" id="btn-enter">ادخل المستشفى</button>
+    </footer>
+  </section>
+
+  <!-- ============ الممر / الليالي ============ -->
+  <section class="screen" id="sc-hub">
+    <header class="topbar">
+      <button class="iconbtn back" data-back="title"></button>
+      <div class="topbar-title">ممر الجناح القديم</div>
+      <button class="chip hints" id="hub-note">الدفتر</button>
+    </header>
+    <div class="scroll">
+      <div class="hub-head">
+        <div class="hub-title">الليالي السبع</div>
+        <p class="hub-sub" id="hub-sub">كل باب بيتفتح بعد الليلة اللي قبله. مفيش رجوع للورا.</p>
+      </div>
+      <div class="doors" id="doors"></div>
+      <div class="hub-foot" id="hub-foot"></div>
+    </div>
+  </section>
+
+  <!-- ============ المشهد ============ -->
+  <section class="screen" id="sc-stage">
+    <header class="topbar">
+      <button class="iconbtn back" data-back="hub"></button>
+      <div class="topbar-title" id="stage-title">الوردية الأولى</div>
+      <div class="chip" id="stage-chip">الاستقبال</div>
+    </header>
+    <div class="scene-wrap">
+      <div class="scene" id="scene"></div>
+      <div class="scene-fade"></div>
+      <div class="clock" id="stage-clock">١١:٠٥ م</div>
+    </div>
+    <div class="log" id="stage-log"></div>
+    <footer class="bottombar stage-bar">
+      <button class="btn ghost" id="btn-hint">تلميح</button>
+      <button class="btn primary wide" id="btn-task">المهمة</button>
+      <button class="btn ghost" id="btn-notebook">الدفتر</button>
+    </footer>
+  </section>
+
+  <!-- ============ الدفتر ============ -->
+  <section class="screen sheet" id="sc-notebook">
+    <header class="topbar">
+      <button class="iconbtn back" data-back="hub"></button>
+      <div class="topbar-title">الدفتر</div>
+      <div class="chip" id="nb-count">٠</div>
+    </header>
+    <div class="nb-tabs">
+      <button class="nb-tab on" data-tab="clues">اللي لقيته</button>
+      <button class="nb-tab" data-tab="log">سجل الورديات</button>
+    </div>
+    <div class="scroll" id="nb-body"></div>
+  </section>
+
+  <!-- ============ بين الليالي ============ -->
+  <section class="screen" id="sc-interlude">
+    <div class="inter-inner">
+      <div class="inter-kicker" id="inter-kicker"></div>
+      <div class="inter-body" id="inter-body"></div>
+      <button class="btn primary" id="btn-inter-next">كمّل</button>
+    </div>
+  </section>
+
+  <!-- ============ النهاية ============ -->
+  <section class="screen" id="sc-ending">
+    <div class="scroll" id="ending-body"></div>
+    <footer class="bottombar">
+      <button class="btn ghost" id="btn-ending-notebook">الدفتر</button>
+      <button class="btn primary wide" id="btn-ending-restart">من الأول</button>
+    </footer>
+  </section>
+
+  <!-- ============ عن التطبيق ============ -->
+  <section class="screen" id="sc-about">
+    <header class="topbar">
+      <button class="iconbtn back" data-back="title"></button>
+      <div class="topbar-title">عن التطبيق</div>
+      <div class="chip">v<span id="about-ver">1.0.0</span></div>
+    </header>
+    <div class="scroll">
+      <div class="about-card">
+        <p class="about-p">لعبة رعب نفسي عربية. سبع ليالٍ في جناح قديم بمستشفى، وممرض ليلي بيحاول يفهم إيه اللي بيحصل — واللي بيحصل هو هو نفسه.</p>
+        <p class="about-p dim">كل حاجة في اللعبة بتتخزن على جهازك لوحده. مفيش حساب، ومفيش نت مطلوب غير لما تدوس «تحقق من التحديث».</p>
+        <div class="about-actions">
+          <button class="btn ghost" id="btn-check">تحقق من التحديث</button>
+          <div class="about-state" id="update-state">إنت على آخر إصدار — v1.0.0</div>
+        </div>
+      </div>
+      <div class="credits">
+        <div class="credit-line">Designed by Mohamed Ibrahim</div>
+        <div class="credit-line">© 2027 All rights reserved</div>
+        <div class="credit-line ver">v1.0.0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ شيت المهمة / القفل ============ -->
+  <div class="sheet-bg" id="task-bg" hidden></div>
+  <div class="task-sheet" id="task-sheet" hidden>
+    <div class="task-head">
+      <div class="task-title" id="task-title">القفل</div>
+      <button class="iconbtn" id="task-close">×</button>
+    </div>
+    <div class="task-body" id="task-body"></div>
+  </div>
+
+  <!-- ============ توست ============ -->
+  <div class="toast" id="toast"></div>
+</div>
+<script src="story.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
