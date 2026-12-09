@@ -38,7 +38,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.0.1";
     static final String PREFIX = "nightward-android-v";
     static final String REPO = "pcpulse-app/pcpulse";
     static final String BG = "#0A0F0D";
@@ -260,7 +260,7 @@ public class MainActivity extends Activity {
                 }
                 try {
                     if (!getPackageManager().canRequestPackageInstalls()) {
-                        Toast.makeText(this, "اسمح بتثبيت التطبيقات من «ملف القضية» وجرّب تاني", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "اسمح بتثبيت التطبيقات من «الوردية» وجرّب تاني", Toast.LENGTH_LONG).show();
                         startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
                         return;
                     }

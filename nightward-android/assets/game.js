@@ -88,6 +88,10 @@
   function renderTitle() {
     $("#title-art").innerHTML = SCENES.title();
     $("#about-ver").textContent = APP_VERSION;
+    var cv = document.querySelector(".credit-line.ver");
+    if (cv) cv.textContent = "v" + APP_VERSION;
+    var us = $("#update-state");
+    if (us) us.innerHTML = txt("إنت على آخر إصدار — v" + APP_VERSION);
     var can = st.cleared.length > 0 || st.unlocked > 1;
     var cb = $("#btn-continue");
     cb.hidden = !can;
