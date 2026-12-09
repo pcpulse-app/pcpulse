@@ -13,33 +13,56 @@
   <section class="screen show" id="sc-title">
     <div class="title-bg"></div>
     <div class="title-inner">
-      <div class="kicker">تحقيق في جريمة واحدة</div>
+      <div class="kicker">مكتب محاماة · عشر قضايا</div>
       <h1 class="game-title">ملف <span>القضية</span></h1>
       <div class="title-rule"></div>
-      <p class="title-sub">استوديو «الضوء الأخير»<br>وسط البلد — ليلة مطيرة</p>
+      <p class="title-sub">محمد إبراهيم — محامي<br>مكتب في وسط البلد، والقضايا بتيجي لوحدها</p>
       <div class="title-actions">
-        <button class="btn primary" id="btn-start">ابدأ التحقيق</button>
-        <button class="btn ghost" id="btn-continue" hidden>استكمال التحقيق</button>
+        <button class="btn primary" id="btn-open-office">افتح المكتب</button>
+        <button class="btn ghost" id="btn-continue" hidden>استكمال الملفات</button>
         <button class="btn ghost" id="btn-about">عن التطبيق</button>
       </div>
-      <div class="title-foot">قضية واحدة · ٤ مشتبهين · من ١٥ لـ ٢٥ دقيقة</div>
+      <div class="title-foot">١٠ قضايا · تحقيق متسلسل · من غير نت</div>
     </div>
   </section>
 
-  <!-- ملف القضية -->
-  <section class="screen" id="sc-brief">
+  <!-- مقدمة القصة -->
+  <section class="screen" id="sc-intro">
     <header class="topbar">
-      <button class="iconbtn back" data-go="sc-title"></button>
-      <div class="topbar-title">ملف القضية</div>
-      <div class="chip" id="brief-chip">جديد</div>
+      <button class="iconbtn back" id="intro-back"></button>
+      <div class="topbar-title">أول يوم في المكتب</div>
+      <div class="chip">مقدمة</div>
     </header>
-    <div class="scroll" id="brief-body"></div>
+    <div class="scroll" id="intro-body"></div>
     <footer class="bottombar">
-      <button class="btn primary wide" id="btn-open-file">افتح ملف التحقيق</button>
+      <button class="btn primary wide" id="btn-shelf">ارفع رف الملفات</button>
     </footer>
   </section>
 
-  <!-- الشاشات الداخلية -->
+  <!-- رف الملفات -->
+  <section class="screen" id="sc-shelf">
+    <header class="topbar">
+      <button class="iconbtn back" id="shelf-back"></button>
+      <div class="topbar-title">رف الملفات</div>
+      <div class="chip" id="shelf-rank">متدرب</div>
+    </header>
+    <div class="scroll" id="shelf-body"></div>
+  </section>
+
+  <!-- غلاف الملف -->
+  <section class="screen" id="sc-brief">
+    <header class="topbar">
+      <button class="iconbtn back" id="brief-back"></button>
+      <div class="topbar-title" id="brief-title">ملف</div>
+      <div class="chip" id="brief-chip">ملف جديد</div>
+    </header>
+    <div class="scroll" id="brief-body"></div>
+    <footer class="bottombar">
+      <button class="btn primary wide" id="brief-open">افتح أوراق الملف</button>
+    </footer>
+  </section>
+
+  <!-- أوراق الملف -->
   <section class="screen" id="sc-hub">
     <header class="topbar">
       <button class="iconbtn back" data-go="sc-brief"></button>
@@ -50,7 +73,7 @@
     <nav class="tabbar" id="tabbar"></nav>
   </section>
 
-  <!-- تفاصيل دليل -->
+  <!-- ورقة دليل -->
   <section class="screen sheet" id="sc-item">
     <header class="topbar">
       <button class="iconbtn back" id="item-back"></button>
@@ -60,7 +83,7 @@
     <div class="scroll" id="item-body"></div>
   </section>
 
-  <!-- قول متهم -->
+  <!-- أقوال متهم -->
   <section class="screen sheet" id="sc-say">
     <header class="topbar">
       <button class="iconbtn back" id="say-back"></button>
@@ -88,9 +111,9 @@
   <!-- عن التطبيق -->
   <section class="screen sheet" id="sc-about">
     <header class="topbar">
-      <button class="iconbtn back" data-go="sc-title"></button>
+      <button class="iconbtn back" id="about-back"></button>
       <div class="topbar-title">عن التطبيق</div>
-      <div class="chip">v<span class="ver">1.0.1</span></div>
+      <div class="chip">v<span class="ver">1.1.0</span></div>
     </header>
     <div class="scroll" id="about-body"></div>
   </section>
@@ -100,6 +123,11 @@
   <div class="picker" id="picker"><div class="picker-inner" id="picker-inner"></div></div>
 </div>
 <script src="case.js"></script>
+<script src="cases2.js"></script>
+<script src="cases3.js"></script>
+<script src="cases4.js"></script>
+<script src="cases5.js"></script>
 <script src="game.js"></script>
+<script src="story.js"></script>
 </body>
 </html>
