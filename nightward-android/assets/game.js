@@ -238,6 +238,7 @@
     if (st.night === 7 && st.flags.papers_done) goal = "اختار اللي هتعمله قبل ما الفجر يطلع";
     if (st.night === 2 && st.flags.med_open) goal = "قف عند سرير 12 وشوف المونيتور";
     if (st.night === 1 && st.flags.key_taken) goal = "روح لغرفة 3103 في آخر الممر وافتحها بالمفتاح";
+    if (st.night === 4 && st.flags.box_open) goal = "شوف آخر المخزن — في حاجة على الأرض هناك";
     $("#hud-goal").innerHTML = txt(goal);
   }
 
