@@ -186,6 +186,7 @@
     return true;
   }
   function toast(msg) {
+    if (!$("#dlg").hidden) return;   // الكلام مفتوح: التوست مش هيبان فوقه
     var el = $("#toast");
     el.innerHTML = txt(msg);
     el.classList.add("on");
@@ -441,7 +442,8 @@
     // prompt
     cand = candidate();
     var pr = $("#prompt");
-    if (cand) {
+    var busy = !$("#dlg").hidden;
+    if (cand && !busy) {
       var o = cand.door ? { label: cand.door.label || "باب مقفول" } : cand.obj;
       pr.innerHTML = '<b>' + txt(o.label) + "</b><span>" + txt(verbFor(cand)) + "</span>";
       pr.hidden = false;
