@@ -89,14 +89,14 @@ window.DocFill = (function () {
     var placeLine = placeParts.slice(0, 2).join(' ');
     var repTime = (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0];
     var fields = [
-      { x: 508, y: 256, w: 52, h: 20, t: ar(46 + CASE.num), s: 11 },
-      { x: 440, y: 256, w: 38, h: 20, t: '٢٠٢٦', s: 11 },
-      { x: 380, y: 288, w: 130, h: 20, t: 'النيابة العامة', s: 11 },
-      { x: 289, y: 320, w: 194, h: 20, t: d.name, s: 11 },
-      { x: 164, y: 320, w: 57, h: 20, t: d.age, s: 11 },
-      { x: 96, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11 },
-      { x: 287, y: 365, w: 231, h: 20, t: placeLine, s: 11 },
-      { x: 98, y: 365, w: 85, h: 20, t: repTime, s: 11 }
+      { x: 502, y: 256, w: 52, h: 20, t: ar(46 + CASE.num), s: 11, bg: 1 },
+      { x: 434, y: 256, w: 38, h: 20, t: '٢٠٢٦', s: 11, bg: 1 },
+      { x: 374, y: 288, w: 130, h: 20, t: 'النيابة العامة', s: 11, bg: 1 },
+      { x: 283, y: 320, w: 194, h: 20, t: d.name, s: 11, bg: 1 },
+      { x: 158, y: 320, w: 57, h: 20, t: d.age, s: 11, bg: 1 },
+      { x: 90, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11, bg: 1 },
+      { x: 281, y: 365, w: 231, h: 20, t: placeLine, s: 11, bg: 1 },
+      { x: 92, y: 365, w: 85, h: 20, t: repTime, s: 11, bg: 1 }
     ];
     var blocks = [];
     SECTIONS.forEach(function (s, i) {
@@ -317,8 +317,9 @@ window.DocFill = (function () {
     (data.fields || []).forEach(function (f) {
       if (!f.t) return;
       var box = debug ? 'outline:1px solid rgba(200,0,0,.5);' : '';
+      var inner = f.bg ? '<span class="ink">' + f.t + '</span>' : f.t;
       h += '<div class="dfield" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
-        'px;height:' + (f.h || 20) + 'px;font-size:' + (f.s || 11) + 'px;' + box + '">' + f.t + '</div>';
+        'px;height:' + (f.h || 20) + 'px;font-size:' + (f.s || 11) + 'px;' + box + '">' + inner + '</div>';
     });
     (data.blocks || []).forEach(function (b) {
       if (!b.t) return;
