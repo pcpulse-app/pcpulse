@@ -97,12 +97,14 @@ window.DocFill = (function () {
       { x: 158, y: 320, w: 57, h: 20, t: d.age, s: 11, bg: 1 },
       { x: 90, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11, bg: 1 },
       { x: 281, y: 365, w: 231, h: 20, t: placeLine, s: 11, bg: 1 },
-      { x: 92, y: 365, w: 85, h: 20, t: repTime, s: 11, bg: 1 }
+      { x: 92, y: 365, w: 85, h: 20, t: repTime, s: 11, bg: 1 },
+      { x: 150, y: 250, w: 145, h: 20, t: '٢٠٢٦/٠٢/١١', s: 10.5, bg: 1 }
     ];
     var blocks = [];
     SECTIONS.forEach(function (s, i) {
       var t = pick(s.words, i === 4 ? fact(CASE, ['سبب الوفاة']) : (i === 2 ? fact(CASE, ['وقت الوفاة']) : ''));
       t = strip(t).replace(/^(وقت الوفاة التقديري|الوقت التقديري للوفاة|وقت الوفاة|زمن الوفاة)\s*[:：]\s*/, '');
+      if (!t) t = i === 2 ? 'من ١٢:٠٠ إلى ١:٣٠ ص — بناءً على درجة حرارة الجسم والتيبس العضلي' : (i === 4 ? 'إصابة رضية بالرأس — والسبب المحتمل مشاجرة' : '');
       blocks.push({ x0: 98, x1: 621, lines: s.lines, pitch: s.pitch || 23, t: clip(t, s.max || 170), s: s.s || 11 });
     });
     return { fields: fields, blocks: blocks };
@@ -154,9 +156,13 @@ window.DocFill = (function () {
     var p = paper(CASE) || {};
     var phone = '٠١٠' + ar(String(20000000 + ((CASE.num * 4177) % 79999999)).slice(0, 8));
     var fields = [
-      { x: 240, y: 237, w: 155, h: 20, t: '٢٠٢٦/' + ar(1000 + CASE.num * 13), s: 10, bg: 1 },
-      { x: 430, y: 284, w: 140, h: 20, t: ar(46 + CASE.num), s: 10.5, bg: 1 },
-      { x: 150, y: 312, w: 280, h: 20, t: phone, s: 10, bg: 1 }
+      { x: 322, y: 221, w: 60, h: 20, t: ar(1000 + CASE.num * 13), s: 10, bg: 1 },
+      { x: 233, y: 221, w: 46, h: 20, t: '٢٠٢٦', s: 10, bg: 1 },
+      { x: 226, y: 249, w: 140, h: 20, t: phone, s: 10, bg: 1 },
+      { x: 300, y: 296, w: 250, h: 20, t: 'النيابة العامة', s: 10, bg: 1 },
+      { x: 60, y: 296, w: 230, h: 20, t: p.name || '', s: 9.5, bg: 1 },
+      { x: 60, y: 326, w: 230, h: 20, t: p.nid || '', s: 9.5, bg: 1 },
+      { x: 60, y: 352, w: 300, h: 20, t: 'من ٢٠٢٦/٠٢/١٠ إلى ٢٠٢٦/٠٢/١١', s: 9.5, bg: 1 }
     ];
     var cells = [];
     if (ev && ev.table) {
@@ -192,7 +198,10 @@ window.DocFill = (function () {
     var place = fact(CASE, ['المكان']);
     var fields = [
       { x: 60, y: 233, w: 540, h: 20, t: place ? clip(place, 55) : '', s: 10.5 },
-      { x: 60, y: 267, w: 540, h: 20, t: 'القطاع: شرق القاهرة — قسم شرطة مصر الجديدة', s: 10.5, bg: 1 }
+      { x: 60, y: 267, w: 540, h: 20, t: 'القطاع: شرق القاهرة — قسم شرطة مصر الجديدة', s: 10.5, bg: 1 },
+      { x: 60, y: 300, w: 420, h: 20, t: 'نظام إنذار ضد السرقة — سلكي متصل بغرفة الأمن', s: 10, bg: 1 },
+      { x: 60, y: 779, w: 470, h: 20, t: 'م. أشرف نبيل — مسؤول التشغيل', s: 10, bg: 1 },
+      { x: 60, y: 806, w: 470, h: 20, t: 'أمين شرطة محمود صابر — مشرف الطوارئ', s: 10, bg: 1 }
     ];
     var cells = [];
     if (ev && ev.table) {
@@ -245,6 +254,8 @@ window.DocFill = (function () {
       { x: 205, y: 216, w: 310, h: 22, t: name, s: 12, bg: 1 },
       { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12, bg: 1 },
       { x: 213, y: 272, w: 102, h: 20, t: clip(role, 20), s: 9.5, bg: 1 },
+      { x: 465, y: 272, w: 62, h: 20, t: pc.age || '', s: 10, bg: 1 },
+      { x: 390, y: 272, w: 66, h: 20, t: 'مصري', s: 10, bg: 1 },
       { x: 205, y: 301, w: 310, h: 22, t: pc.birth, s: 11, bg: 1 },
       { x: 150, y: 322, w: 360, h: 22, t: clip(person.relation || '', 40), s: 10, bg: 1 }
     ];
@@ -276,11 +287,15 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 34, y: 134, w: 230, h: 22, t: p.name, s: fitSize(p.name, 16, 226) },
-        { x: 34, y: 174, w: 172, h: 22, t: p.nid, s: 15 },
-        { x: 32, y: 214, w: 238, h: 22, t: p.addr, s: 13 },
-        { x: 32, y: 255, w: 212, h: 22, t: p.job, s: 14 }
+        { x: 32, y: 126, w: 168, h: 44, t: p.name, s: fitSize(p.name, 15, 164), bg: 1, bgc: '#e5dfd2', fw: 900, wrap: 1 },
+        { x: 32, y: 176, w: 168, h: 24, t: p.nid, s: 13, bg: 1, bgc: '#dddfdc', fw: 900 },
+        { x: 32, y: 208, w: 168, h: 40, t: p.addr, s: 11, bg: 1, bgc: '#e0ded0', fw: 900, wrap: 1 },
+        { x: 32, y: 252, w: 168, h: 30, t: p.job, s: 12, bg: 1, bgc: '#ddddd2', fw: 900, wrap: 1 }
       ],
+      images: (function () {
+        var ph = (CASE.client && CASE.client.photo) || ((window.PORTRAIT_W || {})['w' + CASE.num + '_0']) || null;
+        return ph ? [{ src: ph, x: 352, y: 64, w: 104, h: 196 }] : [];
+      })(),
       blocks: []
     };
   }
@@ -288,9 +303,9 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 170, y: 136, w: 120, h: 22, t: p.name, s: fitSize(p.name, 12, 116) },
-        { x: 170, y: 174, w: 182, h: 22, t: p.lic.no, s: 13 },
-        { x: 200, y: 208, w: 100, h: 22, t: p.lic.exp, s: 12 },
+        { x: 130, y: 128, w: 150, h: 38, t: p.name, s: fitSize(p.name, 12, 146), bg: 1, bgc: '#e9e1da', fw: 900, wrap: 1 },
+        { x: 170, y: 174, w: 182, h: 24, t: p.lic.no, s: 13, bg: 1, bgc: '#e9e1da', fw: 900 },
+        { x: 150, y: 206, w: 130, h: 24, t: p.lic.exp, s: 11.5, bg: 1, bgc: '#e9e1da', fw: 900 },
       ],
       blocks: []
     };
@@ -299,14 +314,14 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 50, y: 201, w: 230, h: 22, t: p.name, s: fitSize(p.name, 14, 226) },
-        { x: 50, y: 242, w: 230, h: 22, t: p.party2, s: 14 },
-        { x: 50, y: 562, w: 160, h: 22, t: p.name, s: fitSize(p.name, 13, 156) },
-        { x: 50, y: 604, w: 160, h: 22, t: p.party2, s: 13 }
+        { x: 50, y: 201, w: 230, h: 24, t: p.name, s: fitSize(p.name, 14, 226), bg: 1, bgc: '#f8f4e7', fw: 900 },
+        { x: 50, y: 242, w: 230, h: 24, t: p.party2, s: fitSize(p.party2, 14, 226), bg: 1, bgc: '#f8f4e7', fw: 900 },
+        { x: 50, y: 562, w: 160, h: 24, t: p.name, s: fitSize(p.name, 13, 156), bg: 1, bgc: '#f8f4e7', fw: 900 },
+        { x: 50, y: 604, w: 160, h: 24, t: p.party2, s: fitSize(p.party2, 13, 156), bg: 1, bgc: '#f8f4e7', fw: 900 }
       ],
       blocks: [
-        { x0: 50, x1: 448, lines: [346, 378], pitch: 32, lift: 0.5, t: p.clause1, s: 11.5 },
-        { x0: 50, x1: 448, lines: [458, 490], pitch: 32, lift: 0.5, t: p.clause2, s: 11.5 }
+        { x0: 50, x1: 448, lines: [346, 378], pitch: 32, lift: 0.5, t: p.clause1, s: 11.5, bg: 1, bgc: '#f8f4e7' },
+        { x0: 50, x1: 448, lines: [458, 490], pitch: 32, lift: 0.5, t: p.clause2, s: 11.5, bg: 1, bgc: '#f8f4e7' }
       ]
     };
   }
@@ -314,13 +329,13 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 74, y: 197, w: 150, h: 22, t: p.rec.no, s: 13 },
-        { x: 74, y: 252, w: 196, h: 22, t: p.rec.from, s: 14 },
-        { x: 74, y: 306, w: 254, h: 22, t: p.rec.amount, s: 14 },
-        { x: 264, y: 530, w: 160, h: 22, t: p.rec.receiver, s: 14 }
+        { x: 74, y: 197, w: 150, h: 24, t: p.rec.no, s: 13, bg: 1, bgc: '#f1eee3', fw: 900 },
+        { x: 74, y: 252, w: 196, h: 24, t: p.rec.from, s: fitSize(p.rec.from, 14, 192), bg: 1, bgc: '#f1eee3', fw: 900 },
+        { x: 74, y: 306, w: 254, h: 24, t: p.rec.amount, s: 14, bg: 1, bgc: '#f1eee3', fw: 900 },
+        { x: 264, y: 530, w: 160, h: 24, t: p.rec.receiver, s: fitSize(p.rec.receiver, 14, 156), bg: 1, bgc: '#f1eee3', fw: 900 }
       ],
       blocks: [
-        { x0: 74, x1: 424, lines: [370, 423], pitch: 53, lift: 0.5, t: p.rec.why, s: 12 }
+        { x0: 74, x1: 424, lines: [370, 423], pitch: 53, lift: 0.5, t: p.rec.why, s: 12, bg: 1, bgc: '#f1eee3' }
       ]
     };
   }
@@ -358,7 +373,8 @@ window.DocFill = (function () {
     var fs = (f.s || 11) * 1.1;
     var len = String(f.t || '').length;
     if (!len || !f.w) return fs.toFixed(1);
-    var est = len * fs * 0.60;
+    var lines = f.wrap ? Math.max(1, Math.min(2, Math.ceil(len / Math.max(8, Math.floor(f.w / (fs * 0.55)))))) : 1;
+    var est = len * fs * 0.60 / lines;
     var lim = f.w * 0.96;
     if (est > lim) fs = Math.max(6.5, fs * lim / est);
     return fs.toFixed(1);
@@ -373,15 +389,17 @@ window.DocFill = (function () {
     (data.fields || []).forEach(function (f) {
       if (!f.t) return;
       var box = debug ? 'outline:1px solid rgba(200,0,0,.5);' : '';
+      if (f.wrap) box += 'white-space:normal;line-height:1.12;align-items:center;text-align:center;';
       var inner = f.bg ? '<span class="ink">' + f.t + '</span>' : f.t;
-      if (f.bg) h += '<div class="dmask" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + (f.h || 20) + 'px"></div>';
+      if (f.bg) h += '<div class="dmask" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + (f.h || 20) + 'px;background:' + (f.bgc || '#fafaf6') + '"></div>';
       h += '<div class="dfield" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
-        'px;height:' + (f.h || 20) + 'px;font-size:' + fsize(f) + 'px;font-weight:700;' + box + '">' + inner + '</div>';
+        'px;height:' + (f.h || 20) + 'px;font-size:' + fsize(f) + 'px;font-weight:' + (f.fw || 700) + ';' + box + '">' + inner + '</div>';
     });
     (data.blocks || []).forEach(function (b) {
       if (!b.t) return;
       var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * (b.lift === undefined ? 0.74 : b.lift);
       var box = debug ? 'outline:1px solid rgba(0,80,200,.45);' : '';
+      if (b.bg) h += '<div class="dmask" style="right:' + (TW - b.x1) + 'px;top:' + top + 'px;width:' + (b.x1 - b.x0) + 'px;height:' + (n * pitch) + 'px;background:' + (b.bgc || '#fafaf6') + '"></div>';
       h += '<div class="dblock" style="right:' + (TW - b.x1) + 'px;width:' + (b.x1 - b.x0) + 'px;top:' + top +
         'px;height:' + (n * pitch) + 'px;font-size:' + ((b.s || 11.5) * 1.06).toFixed(1) + 'px;font-weight:600;line-height:' + pitch + 'px;' + box + '">' + b.t + '</div>';
     });
