@@ -85,15 +85,18 @@ window.DocFill = (function () {
     var paras = (aut && aut.body) || [];
     var pick = picker(paras);
     var place = fact(CASE, ['المكان']);
+    var placeParts = String(place || '').split('،').map(function (x) { return x.trim(); }).filter(Boolean);
+    var placeLine = placeParts.slice(0, 2).join(' ');
+    var repTime = (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0];
     var fields = [
-      { x: 478, y: 256, w: 95, h: 20, t: ar(46 + CASE.num), s: 11 },
-      { x: 390, y: 256, w: 62, h: 20, t: '٢٠٢٦', s: 10.5 },
-      { x: 395, y: 288, w: 180, h: 20, t: 'النيابة العامة', s: 10 },
-      { x: 295, y: 320, w: 140, h: 20, t: d.name, s: 11 },
-      { x: 188, y: 320, w: 26, h: 20, t: d.age, s: 10 },
-      { x: 88, y: 320, w: 46, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 9 },
-      { x: 287, y: 352, w: 105, h: 20, t: place ? clip(place, 16) : '', s: 9 },
-      { x: 88, y: 352, w: 55, h: 20, t: (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0], s: 9.5 },
+      { x: 508, y: 256, w: 52, h: 20, t: ar(46 + CASE.num), s: 11 },
+      { x: 440, y: 256, w: 38, h: 20, t: '٢٠٢٦', s: 11 },
+      { x: 380, y: 288, w: 130, h: 20, t: 'النيابة العامة', s: 11 },
+      { x: 289, y: 320, w: 194, h: 20, t: d.name, s: 11 },
+      { x: 164, y: 320, w: 57, h: 20, t: d.age, s: 11 },
+      { x: 96, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11 },
+      { x: 287, y: 365, w: 231, h: 20, t: placeLine, s: 11 },
+      { x: 98, y: 365, w: 85, h: 20, t: repTime, s: 11 }
     ];
     var blocks = [];
     SECTIONS.forEach(function (s, i) {
@@ -319,7 +322,7 @@ window.DocFill = (function () {
     });
     (data.blocks || []).forEach(function (b) {
       if (!b.t) return;
-      var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * 0.58;
+      var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * 0.74;
       var box = debug ? 'outline:1px solid rgba(0,80,200,.45);' : '';
       h += '<div class="dblock" style="right:' + (TW - b.x1) + 'px;width:' + (b.x1 - b.x0) + 'px;top:' + top +
         'px;height:' + (n * pitch) + 'px;font-size:' + (b.s || 11.5) + 'px;line-height:' + pitch + 'px;' + box + '">' + b.t + '</div>';
