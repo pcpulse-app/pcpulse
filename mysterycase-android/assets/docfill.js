@@ -249,14 +249,12 @@ window.DocFill = (function () {
     var name = person.name || '', role = person.role || '';
     var pc = (window.Papers && Papers.personCard) ? Papers.personCard(CASE, name) : { nid: '', birth: '' };
     var fields = [
-      { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5, bg: 1 },
-      { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5, bg: 1 },
+      { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5 },
       { x: 205, y: 216, w: 310, h: 22, t: name, s: 12 },
       { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12 },
-      { x: 136, y: 270, w: 100, h: 22, t: clip(role, 18), s: 9 },
-      { x: 512, y: 270, w: 52, h: 22, t: pc.age || '', s: 10 },
-      { x: 396, y: 270, w: 44, h: 22, t: pc.sex || 'ذكر', s: 9.5 },
-      { x: 306, y: 270, w: 46, h: 22, t: 'مصري', s: 9.5 },
+      { x: 200, y: 268, w: 110, h: 22, t: clip(role, 18), s: 9.5 },
+      { x: 548, y: 268, w: 58, h: 22, t: pc.age || '', s: 10 },
+      { x: 412, y: 268, w: 92, h: 22, t: 'مصري', s: 9.5 },
       { x: 198, y: 299, w: 185, h: 22, t: clip((paper(CASE) || {}).addr || '', 26), s: 9 },
       { x: 198, y: 320, w: 185, h: 22, t: clip(person.relation || '', 24), s: 9 }
     ];
@@ -313,11 +311,11 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 176, y: 116, w: 124, h: 46, t: p.name, s: 13, fw: 900, wrap: 1 },
+        { x: 168, y: 136, w: 232, h: 48, t: p.name, s: 13, fw: 900, wrap: 1, fixed: 1 },
         { x: 170, y: 174, w: 182, h: 24, t: p.lic.no, s: 13, fw: 900 },
-        { x: 140, y: 204, w: 168, h: 26, t: p.lic.exp, s: 11.5, fw: 900 }
+        { x: 190, y: 206, w: 172, h: 24, t: p.lic.exp, s: 11.5, fw: 900 }
       ],
-      images: (function () { var ph = clientPhoto(CASE); return ph ? [{ src: ph, x: 54, y: 86, w: 120, h: 152 }] : []; })(),
+      images: (function () { var ph = clientPhoto(CASE); return ph ? [{ src: ph, x: 37, y: 118, w: 133, h: 152 }] : []; })(),
       blocks: []
     };
   }
@@ -357,7 +355,7 @@ window.DocFill = (function () {
     calls: { src: 'u_doc_calls.png', build: calls },
     alarm: { src: 'u_doc_alarm.png', build: alarm },
     client: { src: 'u_doc_client.png', build: client },
-    stmt: { src: 'u_doc_scene_clean.png', build: statement },
+    stmt: { src: 'u_doc_scene_clean2.png', build: statement },
     id: { src: 'u_id_doc1_clean.png', w: 502, h: 332, build: idCard },
     licence: { src: 'u_id_doc2_clean.png', w: 500, h: 330, build: licence },
     contract: { src: 'u_id_doc3_clean.png', w: 500, h: 704, build: contract },
@@ -382,6 +380,7 @@ window.DocFill = (function () {
 
   function fsize(f) {
     var fs = (f.s || 11) * 1.1;
+    if (f.fixed) return fs.toFixed(1);
     var len = String(f.t || '').length;
     if (!len || !f.w) return fs.toFixed(1);
     var lines = f.wrap ? Math.max(1, Math.min(2, Math.ceil(len / Math.max(8, Math.floor(f.w / (fs * 0.55)))))) : 1;
@@ -400,7 +399,7 @@ window.DocFill = (function () {
     (data.fields || []).forEach(function (f) {
       if (!f.t) return;
       var box = debug ? 'outline:1px solid rgba(200,0,0,.5);' : '';
-      if (f.wrap) box += 'white-space:normal;line-height:1.12;align-items:center;text-align:center;';
+      if (f.wrap) box += 'white-space:normal;line-height:1.12;align-items:center;text-align:right;';
       var inner = f.bg ? '<span class="ink">' + f.t + '</span>' : f.t;
       if (f.bg) h += '<div class="dmask" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + (f.h || 20) + 'px;background:' + (f.bgc || '#fafaf6') + '"></div>';
       h += '<div class="dfield" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
