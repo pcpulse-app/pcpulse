@@ -293,7 +293,9 @@ window.Engine = (function () {
         docs.push({
           mk: id + '_' + i, key: 'stmt',
           arg: {
-            name: (bits[0] || '').trim(), role: (bits[1] || '').trim(), relation: (bits[1] || '').trim(), text: p.text,
+            name: (bits[0] || '').trim(), role: (bits[1] || '').trim(),
+            relation: /بواب|عامل|سائق|ممرض|محاسب|مهندس|طالب|مدرّس|مدرس|شيال/.test(bits[1] || '') ? 'جار من سكان العمارة' : (bits[1] || '').trim(),
+            text: p.text,
             photo: (window.PORTRAIT_W || {})['w' + CASE.num + '_' + i] || null
           }
         });

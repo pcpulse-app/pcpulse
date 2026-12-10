@@ -253,12 +253,12 @@ window.DocFill = (function () {
       { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5, bg: 1 },
       { x: 205, y: 216, w: 310, h: 22, t: name, s: 12 },
       { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12 },
-      { x: 148, y: 270, w: 88, h: 22, t: clip(role, 16), s: 9, bg: 1 },
-      { x: 512, y: 270, w: 52, h: 22, t: pc.age || '', s: 10, bg: 1 },
-      { x: 396, y: 270, w: 44, h: 22, t: pc.sex || 'ذكر', s: 9.5, bg: 1 },
-      { x: 306, y: 270, w: 46, h: 22, t: 'مصري', s: 9.5, bg: 1 },
-      { x: 198, y: 299, w: 185, h: 22, t: clip((paper(CASE) || {}).addr || '', 26), s: 9, bg: 1 },
-      { x: 198, y: 320, w: 185, h: 22, t: clip(person.relation || '', 24), s: 9, bg: 1 }
+      { x: 136, y: 270, w: 100, h: 22, t: clip(role, 18), s: 9 },
+      { x: 512, y: 270, w: 52, h: 22, t: pc.age || '', s: 10 },
+      { x: 396, y: 270, w: 44, h: 22, t: pc.sex || 'ذكر', s: 9.5 },
+      { x: 306, y: 270, w: 46, h: 22, t: 'مصري', s: 9.5 },
+      { x: 198, y: 299, w: 185, h: 22, t: clip((paper(CASE) || {}).addr || '', 26), s: 9 },
+      { x: 198, y: 320, w: 185, h: 22, t: clip(person.relation || '', 24), s: 9 }
     ];
     var lines = [];
     for (var i = 0; i < 13; i++) lines.push(447 + i * 27);
