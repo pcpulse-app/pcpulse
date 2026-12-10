@@ -41,9 +41,9 @@
   }
   function rankName() {
     var n = store.solved.length;
-    if (n >= 8) return 'شريك في المكتب';
-    if (n >= 5) return 'محامي أول';
-    if (n >= 2) return 'محامي';
+    if (n >= 25) return 'شريك في المكتب';
+    if (n >= 17) return 'محامي أول';
+    if (n >= 9) return 'محامي';
     return 'متدرب في المكتب';
   }
   function fileCode(c) { return 'ملف ٢٠٢٦ · ' + ar(46 + c.num); }
@@ -74,16 +74,15 @@
       var locked = !solved && !cur;
       var st = solved ? 'solved' : (cur ? 'current' : 'locked');
       h += '<button class="filecard ' + st + '" data-file="' + c.num + '">' +
-        '<div class="fc-thumb"></div>' +
         '<div class="fc-tab">' + fileCode(c) + '</div>' +
         '<div class="fc-main">' +
           '<div class="fc-name">' + (locked ? 'ملف مقفول' : c.title) + '</div>' +
           '<div class="fc-sub">' + (locked ? 'اقفل الملف اللي قبله الأول' : (c.client.name + ' · ' + c.when)) + '</div>' +
         '</div>' +
-        '<div class="fc-state">' + (solved ? '<span class="stamp-img"></span>' : (cur ? '<span class="fc-now">مفتوح</span>' : '<span class="fc-lock"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>')) + '</div>' +
+        '<div class="fc-state">' + (solved ? '<span class="stamp mini">تم الحل</span>' : (cur ? '<span class="fc-now">مفتوح</span>' : '<span class="fc-lock"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>')) + '</div>' +
         '</button>';
     });
-    h += '<div class="shelf-art"></div><div class="shelf-foot">مكتب محمد إبراهيم للمحاماة</div>';
+    h += '<div class="shelf-foot">مكتب محمد إبراهيم للمحاماة</div>';
     $('#shelf-body').innerHTML = h;
     Engine.numFix($('#shelf-body'));
     $$('#shelf-body .filecard').forEach(function (b) {

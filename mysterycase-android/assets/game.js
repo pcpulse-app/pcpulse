@@ -19,7 +19,7 @@ window.Engine = (function () {
 
   function fresh() {
     return {
-      opened: {}, pinned: {}, marks: {}, notes: (CASE && CASE.notes) || 3, notesMax: (CASE && CASE.notesMax) || 6,
+      opened: {}, pinned: {}, notes: (CASE && CASE.notes) || 3, notesMax: (CASE && CASE.notesMax) || 6,
       hintsUsed: [], tab: 'ev', solved: false, tries: 0, reported: false
     };
   }
@@ -107,25 +107,16 @@ window.Engine = (function () {
   function fileCode() { return 'ملف ٢٠٢٦ · ' + ar(46 + CASE.num); }
   function renderBrief() {
     var b = CASE.brief, h = '';
-    h += '<div class="art-banner" style="background-image:url(u_folder_scene_' + CASE.num + '.png)"></div>';
-    var cards = ['id', 'licence', 'contract', 'receipt'];
-    h += '<div class="papers-strip">' + cards.map(function (k) {
-      var sz = window.DocFill ? DocFill.size(k) : { w: 502, h: 332 };
-      return '<button class="strip-card" data-doc="' + k + '" style="--k:' + (58 / sz.h).toFixed(4) +
-        ';--tw:' + sz.w + 'px;--th:' + sz.h + 'px"><span class="strip-in">' +
-        DocFill.render(k, CASE, CASE) + '</span></button>';
-    }).join('') + '</div>';
     h += '<div class="file-cover">' +
       '<div class="fc-tab">' + fileCode() + '</div>' +
       '<div class="fc-body">' +
         '<div class="fc-kicker">موكل الملف</div>' +
-        (pphoto(CASE.client ? CASE.client.id : '', CASE.client ? CASE.client.name : '') ? '<img class="fc-face" src="' + pphoto(CASE.client.id, CASE.client.name) + '" alt="">' : '') +
         '<div class="fc-client">' + (CASE.client ? CASE.client.name : '') + '</div>' +
         '<div class="fc-role">' + (CASE.client ? CASE.client.role : '') + '</div>' +
         '<div class="fc-rule"></div>' +
         '<div class="fc-meta"><span>' + CASE.title + '</span><span>' + CASE.when + '</span></div>' +
         '<div class="fc-meta dim">' + CASE.place + '</div>' +
-        (state.solved ? '<div class="stamp-img"></div>' : '') +
+        (state.solved ? '<div class="stamp small">تم الحل</div>' : '') +
       '</div></div>';
     h += '<div class="paper"><div class="paper-head">كلام الموكل</div><p class="body">' + CASE.story.intake + '</p></div>';
     h += '<div class="paper"><div class="paper-head">الملف</div><p class="body">' + b.lead + '</p></div>';
@@ -135,7 +126,7 @@ window.Engine = (function () {
     });
     h += '<h2 class="sec">المشتبه فيهم</h2>';
     CASE.suspects.forEach(function (s) {
-      h += '<div class="sus">' + avatar(s) + '<div><div class="sus-name">' + s.name +
+      h += '<div class="sus"><div class="avatar ' + s.tone + '">' + s.initial + '</div><div><div class="sus-name">' + s.name +
         '</div><div class="sus-role">' + ar(s.age) + ' سنة — ' + s.role + '</div></div></div>';
     });
     h += '<h2 class="sec">إزاي تلعب</h2>';
@@ -159,8 +150,7 @@ window.Engine = (function () {
     $('#hub-hints').textContent = 'دفتر المحقق · ' + ar(state.notes);
     $('#tabbar').innerHTML = TABS.map(function (t) {
       return '<button class="tab ' + (t.id === tab ? 'on' : '') + '" data-tab="' + t.id + '">' +
-        (t.img ? '<img src="' + t.img + '" alt="">' : '<svg viewBox="0 0 24 24">' + t.icon + '</svg>') +
-        '<span>' + t.label + '</span></button>';
+        '<svg viewBox="0 0 24 24">' + t.icon + '</svg><span>' + t.label + '</span></button>';
     }).join('');
     if (tab === 'ev') renderEvidenceList();
     else if (tab === 'say') renderStatements();
@@ -170,44 +160,12 @@ window.Engine = (function () {
     reveal($('#sc-hub'));
   }
 
-  function pphoto(id, name) {
-    var m = window.PORTRAITS || {};
-    var r = m['c' + CASE.num + '_' + id];
-    if (r) return r;
-    var b = window.PORTRAIT_BY_NAME || {};
-    return name ? (b[String(name).trim()] || null) : null;
-  }
-  function avatar(s) {
-    var src = pphoto(s.id);
-    if (src) return '<div class="avatar ph"><img src="' + src + '" alt=""></div>';
-    return '<div class="avatar ' + s.tone + '">' + s.initial + '</div>';
-  }
-
-  function docArt(e) {
-    var t = (e.title || '') + ' ' + (e.tag || '');
-    if (e.thumb || e.photo || e.chat || e.phone) return null;
-    if (/الطب الشرعي|تشريح|طبي/.test(t)) return 'u_doc_forensic.png';
-    if (/مكالمات|اتصالات|تليفون/.test(t)) return 'u_doc_calls.png';
-    if (/بيانات|موكل|شخصية/.test(t)) return 'u_doc_client.png';
-    if (/سجل|إنذار|انذار|حريق|قفل|باب/.test(t)) return 'u_doc_alarm.png';
-    if (/معاينة|النيابة|محضر|تقرير/.test(t)) return 'u_doc_scene.png';
-    if (/أدلة مادية/.test(t)) return 'u_envelope.png';
-    if (e.kind === 'doc' || e.table) return 'u_paper_a4.png';
-    return null;
-  }
-
   function renderEvidenceList() {
-    var h = '<div class="tools-strip">' +
-      '<img src="u_icon1.png" alt=""><span>افتح الورقة</span>' +
-      '<img src="u_icon3.png" alt=""><span>علّم الكذبة</span>' +
-      '<img src="u_icon2.png" alt=""><span>اربط الدليل</span></div>';
-    h += '<p class="small" style="margin:2px 2px 14px">' + ar(Object.keys(state.opened).length) + ' من ' + ar(CASE.evidence.length) + ' ورقة اتفتحت. الصور فيها تفاصيل مستخبية.</p>';
+    var h = '<p class="small" style="margin:2px 2px 14px">' + ar(Object.keys(state.opened).length) + ' من ' + ar(CASE.evidence.length) + ' ورقة اتفتحت. الصور فيها تفاصيل مستخبية.</p>';
     CASE.evidence.forEach(function (e) {
-      var art = e.thumb || docArt(e);
-      var isDoc = !!(art && art !== e.thumb);
-      var thumb = art ? 'style="background-image:url(' + art + ')"' : '';
+      var thumb = e.thumb ? 'style="background-image:url(' + e.thumb + ')"' : '';
       h += '<button class="ev ' + (state.opened[e.id] ? 'open' : '') + '" data-ev="' + e.id + '">' +
-        '<div class="ev-thumb' + (art ? ' has-art' : '') + (isDoc ? ' doc' : '') + '" ' + thumb + '>' + (art ? '' : (e.icon || '📄')) + '</div>' +
+        '<div class="ev-thumb" ' + thumb + '>' + (e.thumb ? '' : (e.icon || '📄')) + '</div>' +
         '<div class="ev-main"><div class="ev-name">' + e.title + '</div><div class="ev-sub">' + e.tag + '</div></div>' +
         '<div class="ev-dot"></div></button>';
     });
@@ -218,7 +176,7 @@ window.Engine = (function () {
     var h = '<p class="small" style="margin:2px 2px 14px">دوس على المتهم تقرأ أقواله في المحضر. الجملة اللي فيها كذب علّمها، وبعدها اختار الورقة اللي بتكذبها.</p>';
     CASE.suspects.forEach(function (s) {
       var n = s.lines.filter(function (l) { return state.pinned[l.id]; }).length;
-      h += '<button class="sus" data-say="' + s.id + '">' + avatar(s) +
+      h += '<button class="sus" data-say="' + s.id + '"><div class="avatar ' + s.tone + '">' + s.initial + '</div>' +
         '<div><div class="sus-name">' + s.name + '</div><div class="sus-role">' + ar(s.age) + ' سنة — ' + s.role + '</div></div>' +
         (n ? '<div class="pin-badge">' + ar(n) + ' مربوطة</div>' : '') + '</button>';
     });
@@ -245,7 +203,7 @@ window.Engine = (function () {
         var link = CASE.links[l.id];
         h += '<div class="sayline ' + (p ? 'pinned' : '') + '"><div class="txt">«' + l.text + '»</div>';
         if (p) {
-          h += '<div class="pinned-note"><img class="pin-ico" src="u_icon2.png" alt=""><span>' + link.note + '</span></div>';
+          h += '<div class="pinned-note"><svg class="pin-ico" viewBox="0 0 24 24" fill="none" stroke="#E0A93B" stroke-width="2"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg><span>' + link.note + '</span></div>';
         } else if (link) {
           h += '<div class="actions"><button class="flagbtn" data-jump="' + s.id + '">الجملة دي لسه مفتوحة</button></div>';
         }
@@ -271,53 +229,10 @@ window.Engine = (function () {
   function openItem(id) {
     var e = CASE.evidence.filter(function (x) { return x.id === id; })[0];
     if (!e) return;
-    var isFirst = !state.opened[id];
     state.opened[id] = true; save();
     $('#item-title').textContent = e.title;
     $('#item-tag').textContent = e.tag;
     var h = '';
-    if (e.phone) {
-      h += '<div class="phonewrap"><img class="phoneshot" src="' + e.phone.src + '" alt=""></div>';
-      if (e.phone.zoom) h += '<div class="letterzoom"><img src="' + e.phone.zoom + '" alt="">' +
-        '<span class="docart-cap">الرسالة زي ما وصلت — مكبّرة</span></div>';
-      if (e.caption) h += '<div class="caption">' + e.caption + '</div>';
-    }
-    var docs = [];
-    if (window.DocFill && !e.photo && !e.chat && !e.phone && (e.kind === 'doc' || e.table)) {
-      var dk = DocFill.keyFor(e);
-      if (dk) docs.push({ mk: id, key: dk, arg: null });
-    }
-    if (!docs.length && e.people && e.people.length && window.DocFill) {
-      e.people.forEach(function (p, i) {
-        var bits = String(p.who || '').split('—');
-        docs.push({
-          mk: id + '_' + i, key: 'stmt',
-          arg: {
-            name: (bits[0] || '').trim(), role: (bits[1] || '').trim(),
-            relation: /بواب|عامل|سائق|ممرض|محاسب|مهندس|طالب|مدرّس|مدرس|شيال/.test(bits[1] || '') ? 'جار من سكان العمارة' : (bits[1] || '').trim(),
-            text: p.text,
-            photo: (window.PORTRAIT_W || {})['w' + CASE.num + '_' + i] || null
-          }
-        });
-      });
-    }
-    var filled = docs.length > 0;
-    docs.forEach(function (d) {
-      h += '<div class="docwrap' + (isFirst ? ' first-open' : '') + '"><div class="docstage">' + DocFill.render(d.key, CASE, d.arg) +
-        '<canvas class="marklayer" width="1440" height="1920" data-mk="' + d.mk + '"></canvas></div></div>' +
-        '<div class="markbar" data-for="' + d.mk + '">' +
-        '<button class="mb on" data-tool="pen"><i class="mk mk-pen"></i>قلم تحديد</button>' +
-        '<button class="mb" data-tool="circ"><i class="mk mk-circ"></i>دايرة</button>' +
-        '<button class="mb" data-tool="off"><i class="mk mk-off"></i>قفل القلم</button>' +
-        '<button class="mb" data-tool="zoom">تكبير</button>' +
-        '<button class="mb" data-tool="undo">تراجع</button>' +
-        '<button class="mb" data-tool="clear">مسح الكل</button></div>';
-    });
-    if (!filled && !e.photo && !e.chat && !e.phone && (e.kind === 'doc' || e.table)) {
-      var da = docArt(e);
-      if (da) h += '<div class="docart"><img src="' + da + '" alt="">' +
-        '<span class="docart-cap">الورقة في الملف</span></div>';
-    }
     if (e.photo) {
       h += '<div class="photo"><img src="' + e.photo.src + '" alt="">';
       (e.photo.spots || []).forEach(function (s, i) {
@@ -332,7 +247,7 @@ window.Engine = (function () {
       }
     }
     if (e.plan) h += planSvg();
-    if (e.table && !filled) {
+    if (e.table) {
       h += '<div class="tblwrap"><table class="tbl"><thead><tr>' + e.table.head.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
       e.table.rows.forEach(function (r, i) {
         var cls = (e.table.key || []).indexOf(i) >= 0 ? 'key' : '';
@@ -357,7 +272,7 @@ window.Engine = (function () {
         h += '<div class="card"><div class="card-title amber-sm">' + p.who + '</div><div class="card-meta body-dim">«' + p.text + '»</div></div>';
       });
     }
-    if (e.body && !filled) e.body.forEach(function (p) { h += '<p class="body">' + p + '</p>'; });
+    if (e.body) e.body.forEach(function (p) { h += '<p class="body">' + p + '</p>'; });
     $('#item-body').innerHTML = h;
     var card = $('#spot-card');
     function showSpot(i) {
@@ -374,55 +289,7 @@ window.Engine = (function () {
     $$('.hotspot, .chip2', $('#item-body')).forEach(function (b) {
       b.addEventListener('click', function () { showSpot(+b.dataset.spot); });
     });
-    if (filled) mountMarks();
     go('sc-item');
-  }
-
-  /* ---------- طبقة التعليم على الورق ---------- */
-  var markHandles = [];
-  function mountMarks() {
-    markHandles = [];
-    if (!window.Mark) return;
-    if (!state.marks) state.marks = {};
-    $$('.docwrap').forEach(function (wrap) {
-      var stage = wrap.querySelector('.docstage');
-      var cv = wrap.querySelector('.marklayer');
-      if (!stage || !cv) return;
-      var mk = cv.dataset.mk || 'doc';
-      var bar = document.querySelector('.markbar[data-for="' + mk + '"]');
-      var zoomed = false;
-      function fit() {
-        var w = wrap.clientWidth || 360;
-        var base = Math.max(0.28, Math.min(1, w / 720));
-        var z = zoomed ? base * 2.1 : base;
-        stage.style.zoom = z;
-        wrap.style.height = Math.ceil(960 * z + 2) + 'px';
-        wrap.classList.toggle('zoomed', zoomed);
-      }
-      fit();
-      var mh = Mark.make(cv, state, mk, save);
-      markHandles.push(mh);
-      mh.setTool('pen');
-      if (!bar) return;
-      $$('.mb', bar).forEach(function (b) {
-        b.addEventListener('click', function () {
-          var t = b.dataset.tool;
-          if (t === 'undo') return mh.undo();
-          if (t === 'clear') return mh.clear();
-          if (t === 'zoom') {
-            zoomed = !zoomed; fit();
-            b.classList.toggle('on', zoomed);
-            if (zoomed) wrap.scrollLeft = wrap.scrollWidth;
-            return;
-          }
-          $$('.mb', bar).forEach(function (x) {
-            if (['pen', 'circ', 'off'].indexOf(x.dataset.tool) >= 0) x.classList.remove('on');
-          });
-          b.classList.add('on');
-          mh.setTool(t === 'off' ? null : t);
-        });
-      });
-    });
   }
 
   function planSvg() {
@@ -463,22 +330,9 @@ window.Engine = (function () {
     $('#say-title').textContent = s.name;
     var n = s.lines.filter(function (l) { return state.pinned[l.id]; }).length;
     $('#say-chip').textContent = n ? ar(n) + ' مربوطة' : ar(s.age) + ' سنة';
-    var h = '<div class="sus flat">' + avatar(s) +
-      '<div><div class="sus-name">' + s.name + '</div><div class="sus-role">' + ar(s.age) + ' سنة — ' + s.role + '</div></div></div>';
-    h += '<p class="small" style="margin:0 2px 10px">أقوال المتهم في محضر التحقيق.</p>';
-    var sp = pphoto(s.id);
-    if (sp) {
-      h += '<div class="docwrap"><div class="docstage">' +
-        DocFill.render('stmt', CASE, { name: s.name, age: s.age, role: s.role, relation: s.role, text: s.lines.map(function (l) { return l.text; }).join(' '), photo: sp }) +
-        '<canvas class="marklayer" width="1440" height="1920" data-mk="say_' + s.id + '"></canvas></div></div>' +
-        '<div class="markbar" data-for="say_' + s.id + '">' +
-        '<button class="mb on" data-tool="pen"><i class="mk mk-pen"></i>قلم تحديد</button>' +
-        '<button class="mb" data-tool="circ"><i class="mk mk-circ"></i>دايرة</button>' +
-        '<button class="mb" data-tool="off"><i class="mk mk-off"></i>قفل القلم</button>' +
-        '<button class="mb" data-tool="zoom">تكبير</button>' +
-        '<button class="mb" data-tool="undo">تراجع</button>' +
-        '<button class="mb" data-tool="clear">مسح الكل</button></div>';
-    }
+    var h = '<div class="sus flat"><div class="avatar ' + s.tone + '">' + s.initial +
+      '</div><div><div class="sus-name">' + s.name + '</div><div class="sus-role">' + ar(s.age) + ' سنة — ' + s.role + '</div></div></div>';
+    h += '<p class="small" style="margin:0 2px 14px">أقوال المتهم في محضر التحقيق.</p>';
     s.lines.forEach(function (l) {
       var p = state.pinned[l.id];
       h += '<div class="sayline ' + (p ? 'pinned' : '') + '" id="line-' + l.id + '"><div class="txt">«' + l.text + '»</div>';
@@ -642,7 +496,7 @@ window.Engine = (function () {
         ? 'المحكمة قبلت الدليل. اللي عملها هو ' + culpritName + '.'
         : (CASE.wrong[acc.suspect] || 'الاتهام ده مش هيمشي قدام المحكمة.')) + '</div></div>';
     h += '<div class="scroll" style="padding:0 16px 26px">';
-    if (right) h += '<div class="paper stamp-paper"><div class="stamp-img big"></div><div class="paper-head">' + fileCode() + '</div><p class="body">' + CASE.story.closing + '</p></div>';
+    if (right) h += '<div class="paper stamp-paper"><div class="stamp">تم الحل</div><div class="paper-head">' + fileCode() + '</div><p class="body">' + CASE.story.closing + '</p></div>';
     h += '<h2 class="sec">الحل الكامل — خطوة بخطوة</h2>';
     sol.steps.forEach(function (t, i) {
       h += '<div class="step"><div class="step-n">' + ar(i + 1) + '</div><div class="step-b">' + t + '</div></div>';
@@ -697,24 +551,6 @@ window.Engine = (function () {
     document.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('#btn-start-accuse') : null;
       if (b) startAccuse();
-    });
-    document.addEventListener('click', function (ev) {
-      var t = ev.target;
-      var card = t.closest ? t.closest('.strip-card') : null;
-      if (card && window.DocFill) {
-        var ck = card.getAttribute('data-doc');
-        var sz = DocFill.size(ck);
-        var fit = Math.min(1, (window.innerWidth - 28) / sz.w);
-        $('#dm-body').innerHTML = '<div class="dm-card" style="width:' + sz.w + 'px;height:' + sz.h +
-          'px;--fit:' + fit.toFixed(3) + '">' +
-          DocFill.render(ck, CASE, CASE) + '</div>';
-        $('#docmodal').classList.remove('hidden');
-        $('#docmodal').classList.remove('zoom1');
-        return;
-      }
-      if (t.id === 'dm-close') { $('#docmodal').classList.add('hidden'); }
-      if (t.id === 'dm-zoom') { $('#docmodal').classList.toggle('zoom1'); }
-      if (t.id === 'docmodal') { t.classList.add('hidden'); }
     });
   }
   return {
