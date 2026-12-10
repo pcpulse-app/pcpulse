@@ -3,6 +3,10 @@ window.DocFill = (function () {
   'use strict';
   var W = 720, H = 960;
 
+  /* بيانات رأس الورقة الموحّدة لكل الأوراق */
+  var CASE_YEAR = '٢٠٢٦';
+  var CASE_DATE = '٢٠٢٦/١١/٢٢';
+  var CASE_DATE_DMY = '٢٢/١١/٢٠٢٦';
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
   function norm(s) { return String(s || '').replace(/\u0640/g, ''); }
   function strip(s) { return String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); }
@@ -90,15 +94,15 @@ window.DocFill = (function () {
     var placeLine = placeParts.slice(0, 2).join(' ');
     var repTime = (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0];
     var fields = [
-      { x: 502, y: 256, w: 52, h: 20, t: ar(46 + CASE.num), s: 11, bg: 1 },
-      { x: 434, y: 256, w: 38, h: 20, t: '٢٠٢٦', s: 11, bg: 1 },
+      { x: 506, y: 256, w: 52, h: 20, t: ar(46 + CASE.num), s: 11, bg: 1, bgc: '#f6f5ef' },
+      { x: 438, y: 256, w: 35, h: 20, t: CASE_YEAR, s: 11, bg: 1, bgc: '#f6f5ef' },
       { x: 374, y: 288, w: 130, h: 20, t: 'النيابة العامة', s: 11, bg: 1 },
       { x: 283, y: 320, w: 194, h: 20, t: d.name, s: 11, bg: 1 },
       { x: 158, y: 320, w: 57, h: 20, t: d.age, s: 11, bg: 1 },
       { x: 90, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11, bg: 1 },
       { x: 281, y: 365, w: 231, h: 20, t: placeLine, s: 11, bg: 1 },
       { x: 92, y: 365, w: 85, h: 20, t: repTime, s: 11, bg: 1 },
-      { x: 150, y: 250, w: 145, h: 20, t: '٢٠٢٦/٠٢/١١', s: 10.5, bg: 1 }
+      { x: 86, y: 256, w: 90, h: 20, t: CASE_DATE, s: 11, bg: 1, bgc: '#f6f5ef' }
     ];
     var blocks = [];
     SECTIONS.forEach(function (s, i) {
@@ -124,7 +128,7 @@ window.DocFill = (function () {
     var how = ['تصوير فوتوغرافي ورفع بمسحوق البصمات', 'رفع بالملقط في كيس بلاستيك مُرقّم', 'تصوير مقرّب ورفع بمسحة قطنية'];
     var fields = [
       { x: 84, y: 230, w: 36, h: 20, t: tm, s: 10.5, bg: 1 },
-      { x: 196, y: 230, w: 110, h: 20, t: '٢٠٢٦/٠٢/١١', s: 10.5, bg: 1 },
+      { x: 196, y: 230, w: 110, h: 20, t: CASE_DATE, s: 10.5, bg: 1 },
       { x: 538, y: 230, w: 44, h: 20, t: ar(46 + CASE.num), s: 10.5, bg: 1 },
       { x: 456, y: 230, w: 40, h: 20, t: '٢٠٢٦', s: 10.5, bg: 1 },
       { x: 430, y: 260, w: 128, h: 20, t: 'النيابة العامة', s: 10.5, bg: 1 },
@@ -155,14 +159,18 @@ window.DocFill = (function () {
     var ev = evByTag(CASE, /مكالمات/);
     var p = paper(CASE) || {};
     var phone = '٠١٠' + ar(String(20000000 + ((CASE.num * 4177) % 79999999)).slice(0, 8));
+    var PC = '#f7f6f0';
     var fields = [
-      { x: 322, y: 221, w: 60, h: 20, t: ar(1000 + CASE.num * 13), s: 10, bg: 1 },
-      { x: 233, y: 221, w: 46, h: 20, t: '٢٠٢٦', s: 10, bg: 1 },
-      { x: 226, y: 249, w: 140, h: 20, t: phone, s: 10, bg: 1 },
-      { x: 300, y: 296, w: 250, h: 20, t: 'النيابة العامة', s: 10, bg: 1 },
-      { x: 60, y: 296, w: 230, h: 20, t: p.name || '', s: 9.5, bg: 1 },
-      { x: 60, y: 326, w: 230, h: 20, t: p.nid || '', s: 9.5, bg: 1 },
-      { x: 60, y: 352, w: 300, h: 20, t: 'من ٢٠٢٦/٠٢/١٠ إلى ٢٠٢٦/٠٢/١١', s: 9.5, bg: 1 }
+      { x: 320, y: 218, w: 70, h: 20, t: ar(1000 + CASE.num * 13), s: 10, bg: 1, bgc: PC },
+      { x: 197, y: 218, w: 81, h: 20, t: CASE_YEAR, s: 10, bg: 1, bgc: PC },
+      { x: 229, y: 246, w: 127, h: 20, t: phone, s: 10, bg: 1, bgc: PC },
+      { x: 529, y: 296, w: 47, h: 20, t: ar(46 + CASE.num), s: 10, bg: 1, bgc: PC },
+      { x: 448, y: 296, w: 35, h: 20, t: CASE_YEAR, s: 9.5, bg: 1, bgc: PC },
+      { x: 72, y: 296, w: 184, h: 20, t: 'النيابة العامة', s: 10, bg: 1, bgc: PC },
+      { x: 291, y: 330, w: 230, h: 20, t: p.name || '', s: 9.5, bg: 1, bgc: PC },
+      { x: 72, y: 330, w: 118, h: 20, t: p.nid || '', s: 9.5, bg: 1, bgc: PC },
+      { x: 493, y: 359, w: 100, h: 19, t: '٢٠٢٦/١١/٢١', s: 10, bg: 1, bgc: PC },
+      { x: 340, y: 359, w: 99, h: 19, t: '٢٠٢٦/١١/٢٢', s: 10, bg: 1, bgc: PC }
     ];
     var cells = [];
     if (ev && ev.table) {
@@ -244,12 +252,19 @@ window.DocFill = (function () {
   }
 
   /* ================= ٦) محضر سماع أقوال شاهد ================= */
+  function stmtTime(CASE) {
+    var t = (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0];
+    return t || '١٠:٣٠ م';
+  }
   function statement(CASE, person) {
     person = person || {};
     var name = person.name || '', role = person.role || '';
     var pc = (window.Papers && Papers.personCard) ? Papers.personCard(CASE, name) : { nid: '', birth: '' };
     var fields = [
-      { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5 },
+      { x: 104, y: 84, w: 50, h: 20, t: ar(46 + CASE.num), s: 10.5 },
+      { x: 47, y: 84, w: 40, h: 20, t: CASE_YEAR, s: 10.5 },
+      { x: 81, y: 106, w: 86, h: 20, t: CASE_DATE_DMY, s: 10.5 },
+      { x: 104, y: 129, w: 56, h: 20, t: stmtTime(CASE), s: 10.5 },
       { x: 205, y: 216, w: 310, h: 22, t: name, s: 12 },
       { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12 },
       { x: 200, y: 268, w: 110, h: 22, t: clip(role, 18), s: 9.5 },
@@ -312,8 +327,8 @@ window.DocFill = (function () {
     return {
       fields: [
         { x: 168, y: 136, w: 232, h: 48, t: p.name, s: 13, fw: 900, wrap: 1, fixed: 1 },
-        { x: 170, y: 174, w: 182, h: 24, t: p.lic.no, s: 13, fw: 900 },
-        { x: 190, y: 206, w: 172, h: 24, t: p.lic.exp, s: 11.5, fw: 900 }
+        { x: 162, y: 174, w: 174, h: 24, t: p.lic.no, s: 13.5, fw: 900 },
+        { x: 174, y: 206, w: 162, h: 24, t: p.lic.exp, s: 12, fw: 900 }
       ],
       images: (function () { var ph = clientPhoto(CASE); return ph ? [{ src: ph, x: 37, y: 118, w: 133, h: 152 }] : []; })(),
       blocks: []
@@ -355,7 +370,7 @@ window.DocFill = (function () {
     calls: { src: 'u_doc_calls.png', build: calls },
     alarm: { src: 'u_doc_alarm.png', build: alarm },
     client: { src: 'u_doc_client.png', build: client },
-    stmt: { src: 'u_doc_scene_clean2.png', build: statement },
+    stmt: { src: 'u_doc_scene_clean3.png', build: statement },
     id: { src: 'u_id_doc1_clean.png', w: 502, h: 332, build: idCard },
     licence: { src: 'u_id_doc2_clean.png', w: 500, h: 330, build: licence },
     contract: { src: 'u_id_doc3_clean.png', w: 500, h: 704, build: contract },
