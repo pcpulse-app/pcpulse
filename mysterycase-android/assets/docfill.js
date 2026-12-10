@@ -102,7 +102,8 @@ window.DocFill = (function () {
       { x: 90, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11, bg: 1 },
       { x: 281, y: 365, w: 231, h: 20, t: placeLine, s: 11, bg: 1 },
       { x: 92, y: 365, w: 85, h: 20, t: repTime, s: 11, bg: 1 },
-      { x: 62, y: 792, w: 108, h: 21, t: CASE_DATE, s: 10, bg: 1, bgc: '#f6f5ef' },
+      { x: 56, y: 792, w: 99, h: 21, t: CASE_DATE, s: 10, bg: 1, bgc: '#f6f5ef' },
+      { x: 355, y: 792, w: 116, h: 21, t: 'د. أشرف كمال الدين محمود سيد أحمد', s: 9, bg: 1, bgc: '#f6f5ef' },
       { x: 86, y: 256, w: 90, h: 20, t: CASE_DATE, s: 11, bg: 1, bgc: '#f6f5ef' }
     ];
     var blocks = [];
@@ -161,6 +162,7 @@ window.DocFill = (function () {
     var p = paper(CASE) || {};
     var phone = '٠١٠' + ar(String(20000000 + ((CASE.num * 4177) % 79999999)).slice(0, 8));
     var PC = '#f7f6f0';
+    var TC = '#f7f6f1';
     var fields = [
       { x: 320, y: 218, w: 70, h: 20, t: ar(1000 + CASE.num * 13), s: 10, bg: 1, bgc: PC },
       { x: 197, y: 218, w: 81, h: 20, t: CASE_YEAR, s: 10, bg: 1, bgc: PC },
@@ -185,17 +187,24 @@ window.DocFill = (function () {
       (ev.table.rows || []).forEach(function (r, ri) {
         if (ri >= 12) return;
         var y = 442 + ri * 25;
+        var typeTxt = map[3] >= 0 ? String(r[map[3]] || '') : '';
+        var cid = ar(4120 + ((CASE.num * 37 + ri * 13) % 880)) + '-' + ar(1000 + ((CASE.num * 91 + ri * 417) % 8999));
+        var durTxt = map[4] >= 0 ? String(r[map[4]] || '') : '';
+        var note = /بدون|لم يرد|مغلق/.test(typeTxt + ' ' + durTxt) ? 'لم يرد'
+          : (/واردة/.test(typeTxt) ? 'تم الرد' : (ri % 2 ? 'متابعة' : 'تم التأكيد'));
         map.forEach(function (srcIdx, k) {
           if (srcIdx < 0) return;
           var col = CALL_COLS[colTarget[k]];
           if (!col) return;
-          cells.push({ x: col.x, y: y, w: col.w - 4, h: 22, t: clip(r[srcIdx], 12), s: 8.5 });
+          cells.push({ x: col.x, y: y, w: col.w - 4, h: 22, t: clip(r[srcIdx], 12), s: 8.5, bg: 1, bgc: TC });
         });
         if (map[0] < 0) {
           var dcol = CALL_COLS[1];
-          cells.push({ x: dcol.x, y: y, w: dcol.w - 4, h: 22, t: CASE_DATE_DMY, s: 8.5 });
+          cells.push({ x: dcol.x, y: y, w: dcol.w - 4, h: 22, t: CASE_DATE_DMY, s: 8.5, bg: 1, bgc: TC });
         }
-        cells.push({ x: CALL_COLS[0].x, y: y, w: CALL_COLS[0].w - 4, h: 22, t: ar(ri + 1), s: 8.5 });
+        cells.push({ x: CALL_COLS[6].x, y: y, w: CALL_COLS[6].w - 4, h: 22, t: cid, s: 8.5, bg: 1, bgc: TC });
+        cells.push({ x: CALL_COLS[7].x, y: y, w: CALL_COLS[7].w - 4, h: 22, t: note, s: 8.5, bg: 1, bgc: TC });
+        cells.push({ x: CALL_COLS[0].x, y: y, w: CALL_COLS[0].w - 4, h: 22, t: ar(ri + 1), s: 8.5, bg: 1, bgc: TC });
       });
     }
     var blocks = [{ x0: 78, x1: 512, lines: [792, 817], t: 'تم تفريغ المكالمات من شريحة الخط المضبوط، ومطابقة أرقام الطرف الآخر ببيانات المشتركين، ولا توجد مكالمات محذوفة.', s: 10.5 }];
@@ -204,40 +213,45 @@ window.DocFill = (function () {
 
   /* ================= ٤) سجل الإنذار ================= */
   var ALARM_COLS = [
-    { x: 655, w: 28 }, { x: 600, w: 55 }, { x: 540, w: 60 }, { x: 470, w: 70 },
-    { x: 400, w: 70 }, { x: 340, w: 60 }, { x: 280, w: 60 }, { x: 185, w: 95 }, { x: 55, w: 130 }
+    { x: 656, w: 27 }, { x: 590, w: 66 }, { x: 513, w: 77 }, { x: 426, w: 87 },
+    { x: 333, w: 93 }, { x: 230, w: 103 }, { x: 143, w: 87 }, { x: 35, w: 108 }
   ];
   function alarm(CASE) {
     var ev = evByTag(CASE, /إنذار|انذار|ألارم|الارم|قفل|باب/);
     var place = fact(CASE, ['المكان']);
     var fields = [
-      { x: 60, y: 233, w: 540, h: 20, t: place ? clip(place, 55) : '', s: 10.5 },
-      { x: 60, y: 267, w: 540, h: 20, t: 'القطاع: شرق القاهرة — قسم شرطة مصر الجديدة', s: 10.5, bg: 1 },
-      { x: 60, y: 300, w: 420, h: 20, t: 'نظام إنذار ضد السرقة — سلكي متصل بغرفة الأمن', s: 10, bg: 1 },
-      { x: 60, y: 779, w: 470, h: 20, t: 'م. أشرف نبيل — مسؤول التشغيل', s: 10, bg: 1 },
-      { x: 60, y: 806, w: 470, h: 20, t: 'أمين شرطة محمود صابر — مشرف الطوارئ', s: 10, bg: 1 }
+      { x: 36, y: 231, w: 547, h: 21, t: place ? clip(place, 46) : '', s: 10.5, bg: 1, bgc: '#ffffff' },
+      { x: 36, y: 265, w: 547, h: 21, t: 'شرق القاهرة — قسم شرطة مصر الجديدة', s: 10.5, bg: 1, bgc: '#ffffff' },
+      { x: 36, y: 296, w: 104, h: 20, t: 'كود ٤٧', s: 9, bg: 1, bgc: '#ffffff' },
+      { x: 62, y: 102, w: 58, h: 20, t: '٤٧', s: 9.5, bg: 1, bgc: '#ffffff' },
+      { x: 36, y: 777, w: 470, h: 21, t: 'م. أشرف نبيل — مسؤول التشغيل', s: 10, bg: 1, bgc: '#ffffff' },
+      { x: 36, y: 804, w: 470, h: 21, t: 'أمين شرطة محمود صابر — مشرف الطوارئ', s: 10, bg: 1, bgc: '#ffffff' }
     ];
     var cells = [];
-    if (ev && ev.table) {
+    if (ev && ev.table && ev.table.rows) {
       var head = ev.table.head || [];
       var map = tableMap(head, [
-        { words: ['تاريخ', 'التاريخ'] }, { words: ['الوقت', 'وقت', 'الساعة'] },
-        { words: ['منطقة', 'المنطقة'] }, { words: ['نوع'] },
-        { words: ['الحركة', 'الإشارة', 'اشارة'] }, { words: ['الطريقة', 'الإجراء', 'اجراء'] }
+        { words: ['الوقت', 'وقت', 'الساعة'] }, { words: ['الحركة', 'الإشارة', 'اشارة'] }, { words: ['الكود', 'ملاحظة'] }
       ]);
-      var colTarget = [1, 2, 3, 5, 6, 7];
+      var zones = ['باب الموظفين', 'قاعة العرض', 'باب الخدمة', 'الخزانة الرئيسية', 'البهو'];
       ev.table.rows.forEach(function (r, ri) {
-        if (ri >= 11) return;
-        var y = 364 + ri * 28;
-        map.forEach(function (srcIdx, k) {
-          if (srcIdx < 0) return;
-          var col = ALARM_COLS[colTarget[k]];
-          if (!col) return;
-          cells.push({ x: col.x, y: y, w: col.w - 4, h: 24, t: clip(r[srcIdx], 14), s: 8.5 });
+        if (ri >= 5) return;
+        var y = 370 + ri * 28.2;
+        var tm = map[0] >= 0 ? r[map[0]] : '';
+        var mv = map[1] >= 0 ? r[map[1]] : '';
+        var cd = map[2] >= 0 ? r[map[2]] : '';
+        var zone = (mv.split('—')[1] || '').trim() || zones[ri % zones.length];
+        var kind = /صيانة/.test(mv) ? 'عطل' : 'إنذار';
+        var who = ['محمود صابر', 'رجب عبد الحميد', 'أشرف نبيل'][ri % 3];
+        if (!cd) cd = ['سليم', 'لا تلفيات', 'تم الرد', 'تم التأكد من الباب', 'إبلاغ المشرف'][ri % 5];
+        var row = [ar(ri + 1), CASE_DATE_DMY, tm, clip(zone, 12), kind, clip(mv, 17), who, clip(cd, 15)];
+        row.forEach(function (t, ci) {
+          var col = ALARM_COLS[ci];
+          cells.push({ x: col.x + 2, y: y, w: col.w - 6, h: 25, t: t, s: 8.2, bg: 1, bgc: '#ffffff' });
         });
       });
     }
-    var blocks = [{ x0: 45, x1: 510, lines: [745, 770], t: 'الإنذار اشتغل بسبب فتح الباب الرئيسي من غير كود، والكاميرا سجلت شخص واحد داخل، ويوصى بمراجعة حساس الباب وتغيير الكود.', s: 10.5 }];
+    var blocks = [{ x0: 45, x1: 510, lines: [745, 770], bg: 1, bgc: '#ffffff', t: 'الإنذار اشتغل بسبب فتح الباب الرئيسي من غير كود، والكاميرا سجلت شخص واحد داخل، ويوصى بمراجعة حساس الباب وتغيير الكود.', s: 10.5 }];
     return { fields: fields.concat(cells), blocks: blocks };
   }
 
@@ -246,11 +260,11 @@ window.DocFill = (function () {
     var c = CASE.client || {};
     var p = paper(CASE) || {};
     var fields = [
-      { x: 120, y: 356, w: 420, h: 22, t: c.name || '', s: 13, bg: 1 },
-      { x: 120, y: 411, w: 290, h: 22, t: p.nid || '', s: 12, bg: 1 },
-      { x: 343, y: 468, w: 145, h: 22, t: p.birth || '', s: 12, bg: 1 },
-      { x: 120, y: 525, w: 400, h: 22, t: clip(p.job || c.role || '', 26), s: 11, bg: 1 },
-      { x: 120, y: 580, w: 405, h: 22, t: p.addr || '', s: 11, bg: 1 }
+      { x: 114, y: 356, w: 426, h: 22, t: c.name || '', s: 13, bg: 1, bgc: '#f5f5f2' },
+      { x: 114, y: 411, w: 296, h: 22, t: p.nid || '', s: 12, bg: 1, bgc: '#f5f5f2' },
+      { x: 337, y: 468, w: 151, h: 22, t: p.birth || '', s: 12, bg: 1, bgc: '#f5f5f2' },
+      { x: 114, y: 525, w: 406, h: 22, t: clip(p.job || c.role || '', 26), s: 11, bg: 1, bgc: '#f5f5f2' },
+      { x: 114, y: 580, w: 411, h: 22, t: p.addr || '', s: 11, bg: 1, bgc: '#f5f5f2' }
     ];
     var images = [];
     if (c.photo) images.push({ src: c.photo, x: 468, y: 118, w: 128, h: 178 });
