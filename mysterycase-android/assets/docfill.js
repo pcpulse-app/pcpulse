@@ -313,11 +313,11 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 108, y: 122, w: 196, h: 40, t: p.name, s: 13, fw: 900, wrap: 1 },
+        { x: 176, y: 116, w: 124, h: 46, t: p.name, s: 13, fw: 900, wrap: 1 },
         { x: 170, y: 174, w: 182, h: 24, t: p.lic.no, s: 13, fw: 900 },
         { x: 140, y: 204, w: 168, h: 26, t: p.lic.exp, s: 11.5, fw: 900 }
       ],
-      images: (function () { var ph = clientPhoto(CASE); return ph ? [{ src: ph, x: 58, y: 92, w: 116, h: 140 }] : []; })(),
+      images: (function () { var ph = clientPhoto(CASE); return ph ? [{ src: ph, x: 54, y: 86, w: 120, h: 152 }] : []; })(),
       blocks: []
     };
   }
