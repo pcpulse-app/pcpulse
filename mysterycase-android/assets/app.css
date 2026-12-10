@@ -313,3 +313,51 @@ p.body b{color:var(--cream);font-weight:700;}
 .sus.flat:active{transform:none;background:transparent;}
 .tblwrap{overflow-x:auto;margin-bottom:12px;}
 .tblwrap .tbl{margin-bottom:0;}
+
+
+/* ================= 2026-12 asset update: art supplied by the user ================= */
+/* shelf: his kraft folders */
+.filecard{padding:10px 11px;gap:10px;background:linear-gradient(180deg,#1b2334,#141b29);}
+.filecard:active{background:#1f2839;}
+.fc-thumb{width:58px;height:58px;flex:0 0 auto;background:url(u_folder_closed_label.png) center/contain no-repeat;
+  filter:drop-shadow(0 3px 7px rgba(0,0,0,.5));}
+.filecard.locked .fc-thumb{background-image:url(u_folder_closed_blank.png);opacity:.5;}
+.filecard.solved .fc-thumb{background-image:url(u_folder_open_papers.png);}
+.stamp-img{display:block;width:46px;height:46px;background:url(u_stamp.png) center/contain no-repeat;
+  transform:rotate(-9deg);opacity:.96;}
+.stamp-img.big{width:82px;height:82px;margin:0 0 10px;transform:rotate(-8deg);}
+.shelf-art{height:92px;margin:8px 0 0;background:url(u_paper_stack.png) center/contain no-repeat;opacity:.8;}
+
+/* brief: his folder + the client's papers */
+.art-banner{height:104px;border-radius:16px;margin:0 0 12px;border:1px solid var(--line-soft);
+  background:url(u_folder_open_two_sheets.png) center/cover no-repeat;}
+.papers-strip{display:flex;gap:8px;margin:0 0 14px;padding:9px;border-radius:14px;
+  border:1px solid var(--line-soft);background:rgba(243,237,226,.04);}
+.papers-strip img{flex:1;min-width:0;height:62px;object-fit:contain;background:#f6f2e8;border-radius:6px;padding:3px;}
+
+/* evidence: the paper itself */
+.docart{margin:0 0 14px;border-radius:12px;overflow:hidden;border:1px solid rgba(224,169,59,.3);
+  background:#0b1220;box-shadow:0 10px 26px rgba(0,0,0,.35);}
+.docart img{display:block;width:100%;height:auto;}
+.docart-cap{display:block;font-size:10.5px;color:var(--cream-faint);padding:7px 10px;
+  border-top:1px solid var(--line-soft);background:rgba(10,15,26,.6);}
+
+/* the threat letter, inside his phone */
+.phonewrap{display:flex;justify-content:center;margin:2px 0 14px;}
+.phoneshot{width:74%;max-width:320px;display:block;border-radius:26px;
+  box-shadow:0 20px 44px rgba(0,0,0,.55),0 0 0 1px rgba(224,169,59,.18);}
+.letterzoom{margin:0 0 14px;border-radius:12px;overflow:hidden;border:1px solid rgba(224,169,59,.3);background:#0b1220;}
+.letterzoom img{display:block;width:100%;height:auto;}
+
+/* his icons in the tab bar */
+.tab img{width:23px;height:23px;object-fit:contain;padding:2px;border-radius:7px;background:rgba(243,237,226,.07);filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));}
+.ev-thumb.has-art{background-size:cover;}
+.ev-thumb.has-art.doc{background-size:contain;background-color:#f1ece0;}
+
+/* his three icons, used as the evidence legend */
+.tools-strip{display:flex;align-items:center;gap:5px;padding:8px 10px;margin:0 0 12px;border-radius:12px;
+  border:1px solid var(--line-soft);background:rgba(243,237,226,.045);}
+.tools-strip img{width:26px;height:26px;object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));}
+.tools-strip span{font-size:10.5px;color:var(--cream-dim);margin-left:2px;}
+.tools-strip span+img{margin-left:6px;}
+.pinned-note .pin-ico{width:17px;height:17px;object-fit:contain;flex:0 0 auto;}

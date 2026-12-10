@@ -43,3 +43,14 @@ Manual pipeline (no Gradle): aapt2 compile/link -> javac -> d8 -> zip dex -> zip
 - Numeric JS fields (`age`, `versionCode`) must use Western digits; Arabic-Indic digits are display-only.
 - `supportsRtl="true"`, Arabic UI is `dir="rtl"`; all screens are `.screen` sections toggled by `go()` with a canonical back stack.
 - File codes use `ملف ٢٠٢٦ · ٤٧` (middle dot) on purpose: a slash reverses inside RTL text.
+
+## v1.2.0 — art update
+
+- كل الأصول البصرية اللي المستخدم بعتها بقت جوه اللعبة: مجلدات القضايا على الرف، غلاف الملف،
+  أوراق رسمية (تقرير طب شرعي، محضر معاينة، سجل مكالمات، سجل حريق، بيانات موكل، ورق فاضي)،
+  ظرف أدلة، ختم «تم الحل»، أيقونات (عدسة، دبوس، قلم)، وورقة دفتر مسطر.
+- رسالة التهديد بقت صورة على واتساب جوه موبايل الموكل (قضية ١) — الورقة مكتوبة بخط اليد
+  ومنزّلة جوه المحادثة كصورة، وتحت الصورة نسخة مكبّرة تفضل مقروءة على الموبايل.
+- الصور الأصلية كانت WebP وحوّلناها PNG جوه assets (u_*.png) وبعضها مقصوص من صفوف
+  (أربع ورقات هوية + تلات أيقونات).
+- نسخة 1.2.0، versionCode 4، نفس الحزمة ونفس مفتاح التوقيع — بتتثبت فوق 1.1.0.
