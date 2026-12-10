@@ -299,6 +299,11 @@ window.DocFill = (function () {
     return null;
   }
 
+  function pageSize(key) {
+    var T = TEMPLATES[key];
+    return { w: T.w || W, h: T.h || H };
+  }
+
   function paint(key, data, debug) {
     var T = TEMPLATES[key];
     var TW = T.w || W, TH = T.h || H;
@@ -328,5 +333,6 @@ window.DocFill = (function () {
     return paint(key, TEMPLATES[key].build(CASE, arg, debug), debug);
   }
 
-  return { render: render, keyFor: keyFor, templates: TEMPLATES };
+  return {
+    size: pageSize, render: render, keyFor: keyFor, templates: TEMPLATES };
 })();

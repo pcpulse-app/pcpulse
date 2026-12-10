@@ -108,8 +108,13 @@ window.Engine = (function () {
   function renderBrief() {
     var b = CASE.brief, h = '';
     h += '<div class="art-banner" style="background-image:url(u_folder_scene_' + CASE.num + '.png)"></div>';
-    h += '<div class="papers-strip"><img src="u_id_doc1.png" alt=""><img src="u_id_doc2.png" alt="">' +
-      '<img src="u_id_doc3.png" alt=""><img src="u_id_doc4.png" alt=""></div>';
+    var cards = ['id', 'licence', 'contract', 'receipt'];
+    h += '<div class="papers-strip">' + cards.map(function (k) {
+      var sz = window.DocFill ? DocFill.size(k) : { w: 502, h: 332 };
+      return '<button class="strip-card" data-doc="' + k + '" style="--k:' + (58 / sz.h).toFixed(4) +
+        ';--tw:' + sz.w + 'px;--th:' + sz.h + 'px"><span class="strip-in">' +
+        DocFill.render(k, CASE, CASE) + '</span></button>';
+    }).join('') + '</div>';
     h += '<div class="file-cover">' +
       '<div class="fc-tab">' + fileCode() + '</div>' +
       '<div class="fc-body">' +
@@ -266,6 +271,7 @@ window.Engine = (function () {
   function openItem(id) {
     var e = CASE.evidence.filter(function (x) { return x.id === id; })[0];
     if (!e) return;
+    var isFirst = !state.opened[id];
     state.opened[id] = true; save();
     $('#item-title').textContent = e.title;
     $('#item-tag').textContent = e.tag;
@@ -295,7 +301,7 @@ window.Engine = (function () {
     }
     var filled = docs.length > 0;
     docs.forEach(function (d) {
-      h += '<div class="docwrap"><div class="docstage">' + DocFill.render(d.key, CASE, d.arg) +
+      h += '<div class="docwrap' + (isFirst ? ' first-open' : '') + '"><div class="docstage">' + DocFill.render(d.key, CASE, d.arg) +
         '<canvas class="marklayer" width="1440" height="1920" data-mk="' + d.mk + '"></canvas></div></div>' +
         '<div class="markbar" data-for="' + d.mk + '">' +
         '<button class="mb on" data-tool="pen"><i class="mk mk-pen"></i>قلم تحديد</button>' +
@@ -689,6 +695,24 @@ window.Engine = (function () {
     document.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('#btn-start-accuse') : null;
       if (b) startAccuse();
+    });
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var card = t.closest ? t.closest('.strip-card') : null;
+      if (card && window.DocFill) {
+        var ck = card.getAttribute('data-doc');
+        var sz = DocFill.size(ck);
+        var fit = Math.min(1, (window.innerWidth - 28) / sz.w);
+        $('#dm-body').innerHTML = '<div class="dm-card" style="width:' + sz.w + 'px;height:' + sz.h +
+          'px;--fit:' + fit.toFixed(3) + '">' +
+          DocFill.render(ck, CASE, CASE) + '</div>';
+        $('#docmodal').classList.remove('hidden');
+        $('#docmodal').classList.remove('zoom1');
+        return;
+      }
+      if (t.id === 'dm-close') { $('#docmodal').classList.add('hidden'); }
+      if (t.id === 'dm-zoom') { $('#docmodal').classList.toggle('zoom1'); }
+      if (t.id === 'docmodal') { t.classList.add('hidden'); }
     });
   }
   return {

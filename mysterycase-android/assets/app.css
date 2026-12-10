@@ -334,6 +334,20 @@ p.body b{color:var(--cream);font-weight:700;}
 .papers-strip{display:flex;gap:8px;margin:0 0 14px;padding:9px;border-radius:14px;
   border:1px solid var(--line-soft);background:rgba(243,237,226,.04);}
 .papers-strip img{flex:1;min-width:0;height:62px;object-fit:contain;background:#f6f2e8;border-radius:6px;padding:3px;}
+.strip-card{position:relative;flex:1;min-width:0;height:62px;overflow:hidden;border-radius:6px;padding:0;
+  border:1px solid rgba(0,0,0,.12);background:#f6f2e8;cursor:pointer}
+.strip-card .strip-in{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(var(--k));
+  transform-origin:top center;width:var(--tw);height:var(--th)}
+#docmodal{position:fixed;inset:0;z-index:70;background:rgba(8,6,4,.96);overflow:auto;padding:64px 8px 24px}
+#docmodal.hidden{display:none}
+#docmodal .dm-body{display:block;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 6px 10px}
+#docmodal .dm-card{position:relative;margin:0 auto;transform:scale(var(--fit,1));transform-origin:top center}
+#docmodal .docpage{box-shadow:0 12px 30px rgba(0,0,0,.5);background-color:#f6f2e8}
+#docmodal.zoom1 .dm-card{transform:scale(calc(var(--fit,1) * 1.9));transform-origin:top center}
+#docmodal .dm-close{position:fixed;top:10px;left:10px;z-index:72;width:38px;height:38px;border-radius:50%;
+  border:0;background:rgba(243,237,226,.14);color:#f3ede2;font-size:17px}
+#docmodal .dm-zoom{position:fixed;top:10px;right:10px;z-index:72;height:38px;padding:0 14px;border-radius:19px;
+  border:0;background:rgba(224,169,59,.9);color:#1b1305;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:700}
 
 /* evidence: the paper itself */
 .docart{margin:0 0 14px;border-radius:12px;overflow:hidden;border:1px solid rgba(224,169,59,.3);
@@ -387,3 +401,33 @@ p.body b{color:var(--cream);font-weight:700;}
 .avatar.ph{padding:0;overflow:hidden;border:1px solid rgba(224,169,59,.45)}
 .avatar.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .fc-face{position:absolute;top:14px;left:14px;width:64px;height:80px;object-fit:cover;border-radius:6px;border:1px solid rgba(224,169,59,.5);z-index:3}
+
+
+/* ---------- motion: the folder opens, the paper comes out ---------- */
+@keyframes folderOpen{
+  0%{transform:perspective(1000px) rotateY(-28deg) scale(.9);opacity:0}
+  55%{opacity:1}
+  100%{transform:perspective(1000px) rotateY(0) scale(1);opacity:1}}
+@keyframes paperUp{
+  0%{transform:translateY(26px) scale(.965);opacity:0}
+  100%{transform:none;opacity:1}}
+@keyframes cardIn{
+  0%{transform:translateY(20px) scale(.94);opacity:0}
+  100%{transform:none;opacity:1}}
+@keyframes paperOut{
+  0%{transform:translateY(-150px) scale(.4) rotate(-6deg);opacity:0}
+  45%{opacity:1}
+  100%{transform:none;opacity:1}}
+@keyframes hubBack{
+  0%{opacity:.5;transform:translateY(-16px) scale(.985)}
+  100%{opacity:1;transform:none}}
+#sc-brief.show .art-banner{animation:folderOpen .68s cubic-bezier(.18,.8,.24,1) both;transform-origin:right center}
+#sc-brief.show .papers-strip .strip-card{animation:cardIn .52s cubic-bezier(.18,.8,.24,1) both}
+#sc-brief.show .papers-strip .strip-card:nth-child(1){animation-delay:.20s}
+#sc-brief.show .papers-strip .strip-card:nth-child(2){animation-delay:.27s}
+#sc-brief.show .papers-strip .strip-card:nth-child(3){animation-delay:.34s}
+#sc-brief.show .papers-strip .strip-card:nth-child(4){animation-delay:.41s}
+#sc-brief.show .file-cover{animation:paperUp .58s cubic-bezier(.18,.8,.24,1) .14s both}
+#sc-hub.show{animation:hubBack .32s ease both}
+#sc-hub.show .docwrap.first-open{animation:paperOut .66s cubic-bezier(.16,.86,.28,1) both;transform-origin:top center}
+#sc-hub.show .markbar{animation:paperUp .5s ease .2s both}
