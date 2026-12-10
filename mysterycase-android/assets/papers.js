@@ -71,8 +71,8 @@ window.Papers = (function () {
     var y = 1962 + (seed % 34);
     var mm = String(1 + (seed % 12)).padStart(2, '0');
     var dd = String(1 + (seed % 27)).padStart(2, '0');
-    var t = { dob: y + '-' + mm + '-' + dd, f: t0.f, gov: t0.gov };
-    return { nid: ar(nid(t, seed % 97)), birth: ar(dd + '/' + mm + '/' + y), job: t0.job, age: ar(String(2026 - y)) };
+    var t = { dob: y + '-' + mm + '-' + dd, f: 0, gov: t0.gov };
+    return { nid: ar(nid(t, seed % 97)), birth: ar(dd + '/' + mm + '/' + y), job: t0.job, age: ar(String(2026 - y)), sex: 'ذكر' };
   }
   return { of: of, ar: ar, personCard: personCard };
 })();

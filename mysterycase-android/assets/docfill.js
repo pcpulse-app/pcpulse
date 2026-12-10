@@ -251,13 +251,14 @@ window.DocFill = (function () {
     var fields = [
       { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5, bg: 1 },
       { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5, bg: 1 },
-      { x: 205, y: 216, w: 310, h: 22, t: name, s: 12, bg: 1 },
-      { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12, bg: 1 },
-      { x: 213, y: 272, w: 102, h: 20, t: clip(role, 20), s: 9.5, bg: 1 },
-      { x: 465, y: 272, w: 62, h: 20, t: pc.age || '', s: 10, bg: 1 },
-      { x: 390, y: 272, w: 66, h: 20, t: 'مصري', s: 10, bg: 1 },
-      { x: 205, y: 301, w: 310, h: 22, t: pc.birth, s: 11, bg: 1 },
-      { x: 150, y: 322, w: 360, h: 22, t: clip(person.relation || '', 40), s: 10, bg: 1 }
+      { x: 205, y: 216, w: 310, h: 22, t: name, s: 12 },
+      { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12 },
+      { x: 148, y: 270, w: 88, h: 22, t: clip(role, 16), s: 9, bg: 1 },
+      { x: 512, y: 270, w: 52, h: 22, t: pc.age || '', s: 10, bg: 1 },
+      { x: 396, y: 270, w: 44, h: 22, t: pc.sex || 'ذكر', s: 9.5, bg: 1 },
+      { x: 306, y: 270, w: 46, h: 22, t: 'مصري', s: 9.5, bg: 1 },
+      { x: 198, y: 299, w: 185, h: 22, t: clip((paper(CASE) || {}).addr || '', 26), s: 9, bg: 1 },
+      { x: 198, y: 320, w: 185, h: 22, t: clip(person.relation || '', 24), s: 9, bg: 1 }
     ];
     var lines = [];
     for (var i = 0; i < 13; i++) lines.push(447 + i * 27);
@@ -282,19 +283,28 @@ window.DocFill = (function () {
     return { client: c.name || '', role: c.role || '', dead: d.name || '' };
   }
   function paper(CASE) { return window.Papers ? Papers.of(CASE) : null; }
+  function clientPhoto(CASE) {
+    var c = (CASE && CASE.client) || {};
+    var m = window.PORTRAITS || {};
+    if (c.id && m['c' + CASE.num + '_' + c.id]) return m['c' + CASE.num + '_' + c.id];
+    var b = window.PORTRAIT_BY_NAME || {};
+    var nm = String(c.name || '').trim();
+    var sh = nm.split(/\s+/).slice(0, 2).join(' ');
+    return b[nm] || b[sh] || null;
+  }
 
   function idCard(CASE) {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 32, y: 126, w: 168, h: 44, t: p.name, s: fitSize(p.name, 15, 164), bg: 1, bgc: '#e5dfd2', fw: 900, wrap: 1 },
-        { x: 32, y: 176, w: 168, h: 24, t: p.nid, s: 13, bg: 1, bgc: '#dddfdc', fw: 900 },
-        { x: 32, y: 208, w: 168, h: 40, t: p.addr, s: 11, bg: 1, bgc: '#e0ded0', fw: 900, wrap: 1 },
-        { x: 32, y: 252, w: 168, h: 30, t: p.job, s: 12, bg: 1, bgc: '#ddddd2', fw: 900, wrap: 1 }
+        { x: 32, y: 126, w: 168, h: 44, t: p.name, s: 15, fw: 900, wrap: 1 },
+        { x: 32, y: 176, w: 168, h: 24, t: p.nid, s: 13, fw: 900 },
+        { x: 32, y: 208, w: 168, h: 40, t: p.addr, s: 11, fw: 900, wrap: 1 },
+        { x: 32, y: 252, w: 168, h: 30, t: p.job, s: 12, fw: 900, wrap: 1 }
       ],
       images: (function () {
-        var ph = (CASE.client && CASE.client.photo) || ((window.PORTRAIT_W || {})['w' + CASE.num + '_0']) || null;
-        return ph ? [{ src: ph, x: 352, y: 64, w: 104, h: 196 }] : [];
+        var ph = clientPhoto(CASE);
+        return ph ? [{ src: ph, x: 350, y: 62, w: 108, h: 200 }] : [];
       })(),
       blocks: []
     };
@@ -303,10 +313,11 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 130, y: 128, w: 150, h: 38, t: p.name, s: fitSize(p.name, 12, 146), bg: 1, bgc: '#e9e1da', fw: 900, wrap: 1 },
-        { x: 170, y: 174, w: 182, h: 24, t: p.lic.no, s: 13, bg: 1, bgc: '#e9e1da', fw: 900 },
-        { x: 150, y: 206, w: 130, h: 24, t: p.lic.exp, s: 11.5, bg: 1, bgc: '#e9e1da', fw: 900 },
+        { x: 108, y: 122, w: 196, h: 40, t: p.name, s: 13, fw: 900, wrap: 1 },
+        { x: 170, y: 174, w: 182, h: 24, t: p.lic.no, s: 13, fw: 900 },
+        { x: 140, y: 204, w: 168, h: 26, t: p.lic.exp, s: 11.5, fw: 900 }
       ],
+      images: (function () { var ph = clientPhoto(CASE); return ph ? [{ src: ph, x: 58, y: 92, w: 116, h: 140 }] : []; })(),
       blocks: []
     };
   }
@@ -314,14 +325,14 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 50, y: 201, w: 230, h: 24, t: p.name, s: fitSize(p.name, 14, 226), bg: 1, bgc: '#f8f4e7', fw: 900 },
-        { x: 50, y: 242, w: 230, h: 24, t: p.party2, s: fitSize(p.party2, 14, 226), bg: 1, bgc: '#f8f4e7', fw: 900 },
-        { x: 50, y: 562, w: 160, h: 24, t: p.name, s: fitSize(p.name, 13, 156), bg: 1, bgc: '#f8f4e7', fw: 900 },
-        { x: 50, y: 604, w: 160, h: 24, t: p.party2, s: fitSize(p.party2, 13, 156), bg: 1, bgc: '#f8f4e7', fw: 900 }
+        { x: 50, y: 201, w: 230, h: 24, t: p.name, s: fitSize(p.name, 14, 226), fw: 900 },
+        { x: 50, y: 242, w: 230, h: 24, t: p.party2, s: fitSize(p.party2, 14, 226), fw: 900 },
+        { x: 50, y: 562, w: 160, h: 24, t: p.name, s: fitSize(p.name, 13, 156), fw: 900 },
+        { x: 50, y: 604, w: 160, h: 24, t: p.party2, s: fitSize(p.party2, 13, 156), fw: 900 }
       ],
       blocks: [
-        { x0: 50, x1: 448, lines: [346, 378], pitch: 32, lift: 0.5, t: p.clause1, s: 11.5, bg: 1, bgc: '#f8f4e7' },
-        { x0: 50, x1: 448, lines: [458, 490], pitch: 32, lift: 0.5, t: p.clause2, s: 11.5, bg: 1, bgc: '#f8f4e7' }
+        { x0: 50, x1: 448, lines: [346, 378], pitch: 32, lift: 0.5, t: p.clause1, s: 11.5 },
+        { x0: 50, x1: 448, lines: [458, 490], pitch: 32, lift: 0.5, t: p.clause2, s: 11.5 }
       ]
     };
   }
@@ -329,13 +340,13 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 74, y: 197, w: 150, h: 24, t: p.rec.no, s: 13, bg: 1, bgc: '#f1eee3', fw: 900 },
-        { x: 74, y: 252, w: 196, h: 24, t: p.rec.from, s: fitSize(p.rec.from, 14, 192), bg: 1, bgc: '#f1eee3', fw: 900 },
-        { x: 74, y: 306, w: 254, h: 24, t: p.rec.amount, s: 14, bg: 1, bgc: '#f1eee3', fw: 900 },
-        { x: 264, y: 530, w: 160, h: 24, t: p.rec.receiver, s: fitSize(p.rec.receiver, 14, 156), bg: 1, bgc: '#f1eee3', fw: 900 }
+        { x: 74, y: 197, w: 150, h: 24, t: p.rec.no, s: 13, fw: 900 },
+        { x: 74, y: 252, w: 196, h: 24, t: p.rec.from, s: fitSize(p.rec.from, 14, 192), fw: 900 },
+        { x: 74, y: 306, w: 254, h: 24, t: p.rec.amount, s: 14, fw: 900 },
+        { x: 264, y: 530, w: 160, h: 24, t: p.rec.receiver, s: fitSize(p.rec.receiver, 14, 156), fw: 900 }
       ],
       blocks: [
-        { x0: 74, x1: 424, lines: [370, 423], pitch: 53, lift: 0.5, t: p.rec.why, s: 12, bg: 1, bgc: '#f1eee3' }
+        { x0: 74, x1: 424, lines: [370, 423], pitch: 53, lift: 0.5, t: p.rec.why, s: 12 }
       ]
     };
   }
@@ -346,11 +357,11 @@ window.DocFill = (function () {
     calls: { src: 'u_doc_calls.png', build: calls },
     alarm: { src: 'u_doc_alarm.png', build: alarm },
     client: { src: 'u_doc_client.png', build: client },
-    stmt: { src: 'u_doc_scene.png', build: statement },
-    id: { src: 'u_id_doc1.png', w: 502, h: 332, build: idCard },
-    licence: { src: 'u_id_doc2.png', w: 500, h: 330, build: licence },
-    contract: { src: 'u_id_doc3.png', w: 500, h: 704, build: contract },
-    receipt: { src: 'u_id_doc4.png', w: 498, h: 668, build: receipt }
+    stmt: { src: 'u_doc_scene_clean.png', build: statement },
+    id: { src: 'u_id_doc1_clean.png', w: 502, h: 332, build: idCard },
+    licence: { src: 'u_id_doc2_clean.png', w: 500, h: 330, build: licence },
+    contract: { src: 'u_id_doc3_clean.png', w: 500, h: 704, build: contract },
+    receipt: { src: 'u_id_doc4_clean.png', w: 498, h: 668, build: receipt }
   };
 
   function keyFor(e) {
