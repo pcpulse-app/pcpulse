@@ -329,8 +329,8 @@ p.body b{color:var(--cream);font-weight:700;}
 .shelf-art{height:92px;margin:8px 0 0;background:url(u_paper_stack.png) center/contain no-repeat;opacity:.8;}
 
 /* brief: his folder + the client's papers */
-.art-banner{height:104px;border-radius:16px;margin:0 0 12px;border:1px solid var(--line-soft);
-  background:url(u_folder_open_two_sheets.png) center/cover no-repeat;}
+.art-banner{height:196px;border-radius:16px;margin:0 0 12px;border:1px solid var(--line-soft);
+  background:url(u_folder_open_two_sheets.png) center/contain no-repeat;background-color:rgba(10,15,26,.35);}
 .papers-strip{display:flex;gap:8px;margin:0 0 14px;padding:9px;border-radius:14px;
   border:1px solid var(--line-soft);background:rgba(243,237,226,.04);}
 .papers-strip img{flex:1;min-width:0;height:62px;object-fit:contain;background:#f6f2e8;border-radius:6px;padding:3px;}
@@ -361,3 +361,29 @@ p.body b{color:var(--cream);font-weight:700;}
 .tools-strip span{font-size:10.5px;color:var(--cream-dim);margin-left:2px;}
 .tools-strip span+img{margin-left:6px;}
 .pinned-note .pin-ico{width:17px;height:17px;object-fit:contain;flex:0 0 auto;}
+
+/* 2026-12 — الأوراق المعبّأة + طبقة التعليم */
+.docwrap{position:relative;width:100%;overflow:hidden;border-radius:10px;background:#0a0f16;margin:0 0 10px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.docwrap.zoomed{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.docstage{position:relative;width:720px;height:960px;transform-origin:top left;background:#f7f2e7}
+.docpage{position:absolute;inset:0;width:720px;height:960px;background-repeat:no-repeat;background-size:720px 960px;background-position:0 0}
+.dfield{position:absolute;display:flex;align-items:center;justify-content:flex-end;direction:rtl;text-align:right;
+  color:#161210;font-family:'Cairo',sans-serif;font-weight:500;line-height:1.05;white-space:nowrap;overflow:hidden;letter-spacing:0}
+.dblock{position:absolute;right:78px;left:78px;color:#161210;font-family:'Cairo',sans-serif;font-weight:400;
+  font-size:12.5px;line-height:22px;direction:rtl;text-align:justify;overflow:hidden}
+.dblock p{margin:0}
+.marklayer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none;z-index:4}
+.marklayer.on{pointer-events:auto}
+.markbar{display:flex;gap:6px;overflow-x:auto;padding:0 0 12px;-webkit-overflow-scrolling:touch}
+.markbar .mb{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:8px 11px;border-radius:10px;
+  background:rgba(243,237,226,.06);border:1px solid rgba(243,237,226,.14);color:rgba(243,237,226,.78);
+  font-size:12.5px;font-weight:600;white-space:nowrap}
+.markbar .mb.on{background:rgba(224,169,59,.18);border-color:rgba(224,169,59,.55);color:#F0C15C}
+.markbar .mk{width:12px;height:12px;border-radius:3px;display:inline-block}
+.mk-pen{background:rgba(224,169,59,.75)}
+.mk-circ{border:2px solid #c4342c;border-radius:50%}
+.mk-off{background:transparent;border:1px solid rgba(243,237,226,.4)}
+.dimage{position:absolute;object-fit:cover;z-index:2}
+.avatar.ph{padding:0;overflow:hidden;border:1px solid rgba(224,169,59,.45)}
+.avatar.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.fc-face{position:absolute;top:14px;left:14px;width:64px;height:80px;object-fit:cover;border-radius:6px;border:1px solid rgba(224,169,59,.5);z-index:3}

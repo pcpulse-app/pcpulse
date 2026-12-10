@@ -38,7 +38,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.2.0";
+    static final String VERSION = "1.2.1";
     static final String PREFIX = "mysterycase-android-v";
     static final String REPO = "pcpulse-app/pcpulse";
     static final String BG = "#0E1420";
