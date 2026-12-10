@@ -242,11 +242,11 @@ window.DocFill = (function () {
     var fields = [
       { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5, bg: 1 },
       { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5, bg: 1 },
-      { x: 205, y: 194, w: 310, h: 22, t: name, s: 12, bg: 1 },
-      { x: 205, y: 232, w: 310, h: 22, t: person.nid || pc.nid, s: 12, bg: 1 },
-      { x: 65, y: 259, w: 125, h: 20, t: clip(role, 20), s: 9.5, bg: 1 },
-      { x: 205, y: 285, w: 310, h: 22, t: pc.birth, s: 11, bg: 1 },
-      { x: 150, y: 311, w: 360, h: 22, t: clip(person.relation || '', 40), s: 10 }
+      { x: 205, y: 216, w: 310, h: 22, t: name, s: 12, bg: 1 },
+      { x: 205, y: 241, w: 310, h: 22, t: person.nid || pc.nid, s: 12, bg: 1 },
+      { x: 213, y: 272, w: 102, h: 20, t: clip(role, 20), s: 9.5, bg: 1 },
+      { x: 205, y: 301, w: 310, h: 22, t: pc.birth, s: 11, bg: 1 },
+      { x: 150, y: 322, w: 360, h: 22, t: clip(person.relation || '', 40), s: 10, bg: 1 }
     ];
     var lines = [];
     for (var i = 0; i < 13; i++) lines.push(447 + i * 27);
@@ -258,6 +258,13 @@ window.DocFill = (function () {
 
 
   /* ================= ٧) الأربع ورقات الصغيرة ================= */
+  function fitSize(t, base, w) {
+    var len = String(t || '').length;
+    if (!len) return base;
+    var est = len * base * 0.62;
+    var lim = w * 0.94;
+    return est > lim ? Math.max(8, Math.floor(base * lim / est * 10) / 10) : base;
+  }
   function who(CASE) {
     var c = CASE.client || {};
     var d = dead(CASE);
@@ -269,7 +276,7 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 34, y: 134, w: 230, h: 22, t: p.name, s: 16 },
+        { x: 34, y: 134, w: 230, h: 22, t: p.name, s: fitSize(p.name, 16, 226) },
         { x: 34, y: 174, w: 172, h: 22, t: p.nid, s: 15 },
         { x: 32, y: 214, w: 238, h: 22, t: p.addr, s: 13 },
         { x: 32, y: 255, w: 212, h: 22, t: p.job, s: 14 }
@@ -281,10 +288,9 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 170, y: 136, w: 120, h: 22, t: p.name, s: 12 },
+        { x: 170, y: 136, w: 120, h: 22, t: p.name, s: fitSize(p.name, 12, 116) },
         { x: 170, y: 174, w: 182, h: 22, t: p.lic.no, s: 13 },
-        { x: 300, y: 209, w: 170, h: 22, t: p.lic.exp, s: 13 },
-        { x: 300, y: 247, w: 150, h: 22, t: p.lic.veh, s: 13 }
+        { x: 200, y: 208, w: 100, h: 22, t: p.lic.exp, s: 12 },
       ],
       blocks: []
     };
@@ -293,9 +299,9 @@ window.DocFill = (function () {
     var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 50, y: 201, w: 230, h: 22, t: p.name, s: 14 },
+        { x: 50, y: 201, w: 230, h: 22, t: p.name, s: fitSize(p.name, 14, 226) },
         { x: 50, y: 242, w: 230, h: 22, t: p.party2, s: 14 },
-        { x: 50, y: 562, w: 160, h: 22, t: p.name, s: 13 },
+        { x: 50, y: 562, w: 160, h: 22, t: p.name, s: fitSize(p.name, 13, 156) },
         { x: 50, y: 604, w: 160, h: 22, t: p.party2, s: 13 }
       ],
       blocks: [
@@ -348,6 +354,15 @@ window.DocFill = (function () {
     return { w: T.w || W, h: T.h || H };
   }
 
+  function fsize(f) {
+    var fs = (f.s || 11) * 1.1;
+    var len = String(f.t || '').length;
+    if (!len || !f.w) return fs.toFixed(1);
+    var est = len * fs * 0.60;
+    var lim = f.w * 0.96;
+    if (est > lim) fs = Math.max(6.5, fs * lim / est);
+    return fs.toFixed(1);
+  }
   function paint(key, data, debug) {
     var T = TEMPLATES[key];
     var TW = T.w || W, TH = T.h || H;
@@ -361,7 +376,7 @@ window.DocFill = (function () {
       var inner = f.bg ? '<span class="ink">' + f.t + '</span>' : f.t;
       if (f.bg) h += '<div class="dmask" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + (f.h || 20) + 'px"></div>';
       h += '<div class="dfield" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
-        'px;height:' + (f.h || 20) + 'px;font-size:' + ((f.s || 11) * 1.1).toFixed(1) + 'px;font-weight:700;' + box + '">' + inner + '</div>';
+        'px;height:' + (f.h || 20) + 'px;font-size:' + fsize(f) + 'px;font-weight:700;' + box + '">' + inner + '</div>';
     });
     (data.blocks || []).forEach(function (b) {
       if (!b.t) return;
