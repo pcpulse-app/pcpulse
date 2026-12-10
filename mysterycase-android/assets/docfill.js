@@ -102,6 +102,7 @@ window.DocFill = (function () {
       { x: 90, y: 320, w: 30, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 11, bg: 1 },
       { x: 281, y: 365, w: 231, h: 20, t: placeLine, s: 11, bg: 1 },
       { x: 92, y: 365, w: 85, h: 20, t: repTime, s: 11, bg: 1 },
+      { x: 62, y: 792, w: 108, h: 21, t: CASE_DATE, s: 10, bg: 1, bgc: '#f6f5ef' },
       { x: 86, y: 256, w: 90, h: 20, t: CASE_DATE, s: 11, bg: 1, bgc: '#f6f5ef' }
     ];
     var blocks = [];
@@ -190,6 +191,11 @@ window.DocFill = (function () {
           if (!col) return;
           cells.push({ x: col.x, y: y, w: col.w - 4, h: 22, t: clip(r[srcIdx], 12), s: 8.5 });
         });
+        if (map[0] < 0) {
+          var dcol = CALL_COLS[1];
+          cells.push({ x: dcol.x, y: y, w: dcol.w - 4, h: 22, t: CASE_DATE_DMY, s: 8.5 });
+        }
+        cells.push({ x: CALL_COLS[0].x, y: y, w: CALL_COLS[0].w - 4, h: 22, t: ar(ri + 1), s: 8.5 });
       });
     }
     var blocks = [{ x0: 78, x1: 512, lines: [792, 817], t: 'تم تفريغ المكالمات من شريحة الخط المضبوط، ومطابقة أرقام الطرف الآخر ببيانات المشتركين، ولا توجد مكالمات محذوفة.', s: 10.5 }];
