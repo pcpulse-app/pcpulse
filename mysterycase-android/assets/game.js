@@ -286,7 +286,10 @@ window.Engine = (function () {
         var bits = String(p.who || '').split('—');
         docs.push({
           mk: id + '_' + i, key: 'stmt',
-          arg: { name: (bits[0] || '').trim(), role: (bits[1] || '').trim(), relation: (bits[1] || '').trim(), text: p.text }
+          arg: {
+            name: (bits[0] || '').trim(), role: (bits[1] || '').trim(), relation: (bits[1] || '').trim(), text: p.text,
+            photo: (window.PORTRAIT_W || {})['w' + CASE.num + '_' + i] || null
+          }
         });
       });
     }

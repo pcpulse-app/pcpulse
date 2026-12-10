@@ -367,9 +367,9 @@ p.body b{color:var(--cream);font-weight:700;}
 .docwrap.zoomed{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .docstage{position:relative;width:720px;height:960px;transform-origin:top left;background:#f7f2e7}
 .docpage{position:absolute;inset:0;width:720px;height:960px;background-repeat:no-repeat;background-size:720px 960px;background-position:0 0}
-.dfield{position:absolute;display:flex;align-items:center;justify-content:flex-end;direction:rtl;text-align:right;
+.dfield{position:absolute;display:flex;align-items:center;justify-content:flex-start;direction:rtl;text-align:right;
   color:#161210;font-family:'Cairo',sans-serif;font-weight:500;line-height:1.05;white-space:nowrap;overflow:hidden;letter-spacing:0}
-.dblock{position:absolute;right:78px;left:78px;color:#161210;font-family:'Cairo',sans-serif;font-weight:400;
+.dblock{position:absolute;color:#161210;font-family:'Cairo',sans-serif;font-weight:400;
   font-size:12.5px;line-height:22px;direction:rtl;text-align:justify;overflow:hidden}
 .dblock p{margin:0}
 .marklayer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none;z-index:4}

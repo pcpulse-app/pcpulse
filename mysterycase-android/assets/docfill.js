@@ -72,11 +72,11 @@ window.DocFill = (function () {
 
   /* ================= ١) تقرير الطب الشرعي ================= */
   var SECTIONS = [
-    { y: 426, words: ['موضع الجثمان', 'على وشه', 'واقف', 'الجثة كانت', 'وضع', 'جنب', 'أرض', 'السلم', 'الكرسي'] },
-    { y: 500, words: ['إصاب', 'كدمة', 'مقاومة', 'جرح', 'دفاعية'] },
-    { y: 575, words: ['وقت', 'الساعة', 'بين'] },
-    { y: 641, words: ['أظافر', 'في الدم', 'عينة', 'مادة', 'نسبة', 'سائل', 'مخدر', 'كحول', 'ألياف', 'خيوط', 'زيت', 'حبر', 'جبس', 'معدة', 'رئته'] },
-    { y: 714, words: ['الوفاة بسبب', 'نتيجة', 'سبب الوفاة', 'الوفاة من', 'الوفاة بين'] }
+    { lines: [449, 473], words: ['موضع الجثمان', 'على وشه', 'واقف', 'الجثة كانت', 'وضع', 'جنب', 'أرض', 'السلم', 'الكرسي'] },
+    { lines: [529, 553], words: ['إصاب', 'كدمة', 'مقاومة', 'جرح', 'دفاعية'] },
+    { lines: [609, 633], words: ['وقت', 'الساعة', 'بين'] },
+    { lines: [665, 689], words: ['أظافر', 'في الدم', 'عينة', 'مادة', 'نسبة', 'سائل', 'مخدر', 'كحول', 'ألياف', 'خيوط', 'زيت', 'حبر', 'جبس', 'معدة', 'رئته'] },
+    { lines: [745, 769], words: ['الوفاة بسبب', 'نتيجة', 'سبب الوفاة', 'الوفاة من', 'الوفاة بين'] }
   ];
 
   function forensic(CASE) {
@@ -86,16 +86,20 @@ window.DocFill = (function () {
     var pick = picker(paras);
     var place = fact(CASE, ['المكان']);
     var fields = [
-      { x: 478, y: 256, w: 95, h: 20, t: ar(CASE.num), s: 11 },
+      { x: 478, y: 256, w: 95, h: 20, t: ar(46 + CASE.num), s: 11 },
+      { x: 390, y: 256, w: 62, h: 20, t: '٢٠٢٦', s: 10.5 },
+      { x: 395, y: 288, w: 180, h: 20, t: 'النيابة العامة', s: 10 },
       { x: 295, y: 320, w: 140, h: 20, t: d.name, s: 11 },
+      { x: 188, y: 320, w: 26, h: 20, t: d.age, s: 10 },
+      { x: 88, y: 320, w: 46, h: 20, t: d.name ? (d.female ? 'أنثى' : 'ذكر') : '', s: 9 },
       { x: 287, y: 352, w: 105, h: 20, t: place ? clip(place, 16) : '', s: 9 },
-      { x: 88, y: 352, w: 55, h: 20, t: (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0], s: 9.5 }
+      { x: 88, y: 352, w: 55, h: 20, t: (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0], s: 9.5 },
     ];
     var blocks = [];
     SECTIONS.forEach(function (s, i) {
       var t = pick(s.words, i === 4 ? fact(CASE, ['سبب الوفاة']) : (i === 2 ? fact(CASE, ['وقت الوفاة']) : ''));
       t = strip(t).replace(/^(وقت الوفاة التقديري|الوقت التقديري للوفاة|وقت الوفاة|زمن الوفاة)\s*[:：]\s*/, '');
-      blocks.push({ x0: 95, x1: 628, lines: [s.y + 24, s.y + 47], pitch: 23, t: clip(t, 170), s: 11 });
+      blocks.push({ x0: 98, x1: 621, lines: s.lines, pitch: s.pitch || 23, t: clip(t, s.max || 170), s: s.s || 11 });
     });
     return { fields: fields, blocks: blocks };
   }
@@ -211,6 +215,8 @@ window.DocFill = (function () {
     person = person || {};
     var name = person.name || '', role = person.role || '';
     var fields = [
+      { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5 },
+      { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5 },
       { x: 205, y: 194, w: 310, h: 22, t: name, s: 12 },
       { x: 205, y: 232, w: 310, h: 22, t: person.nid || '', s: 12 },
       { x: 65, y: 259, w: 125, h: 20, t: clip(role, 20), s: 9.5 },
@@ -225,13 +231,61 @@ window.DocFill = (function () {
     return { fields: fields, blocks: blocks, images: images };
   }
 
+
+  /* ================= ٧) الأربع ورقات الصغيرة ================= */
+  function who(CASE) {
+    var c = CASE.client || {};
+    var d = dead(CASE);
+    return { client: c.name || '', role: c.role || '', dead: d.name || '' };
+  }
+  function idCard(CASE) {
+    var w = who(CASE);
+    return {
+      fields: [
+        { x: 34, y: 134, w: 210, h: 22, t: w.client, s: 13 }
+      ],
+      blocks: []
+    };
+  }
+  function licence(CASE) {
+    var w = who(CASE);
+    return {
+      fields: [
+        { x: 170, y: 136, w: 104, h: 22, t: w.client, s: 13 }
+      ],
+      blocks: []
+    };
+  }
+  function contract(CASE) {
+    var w = who(CASE);
+    return {
+      fields: [
+        { x: 50, y: 201, w: 212, h: 22, t: w.client, s: 13 }
+      ],
+      blocks: []
+    };
+  }
+  function receipt(CASE) {
+    var w = who(CASE);
+    return {
+      fields: [
+        { x: 74, y: 252, w: 176, h: 22, t: w.client, s: 13 }
+      ],
+      blocks: []
+    };
+  }
+
   var TEMPLATES = {
     forensic: { src: 'u_doc_forensic.png', build: forensic },
     scene: { src: 'u_doc_forensic_alt.png', build: sceneReport },
     calls: { src: 'u_doc_calls.png', build: calls },
     alarm: { src: 'u_doc_alarm.png', build: alarm },
     client: { src: 'u_doc_client.png', build: client },
-    stmt: { src: 'u_doc_scene.png', build: statement }
+    stmt: { src: 'u_doc_scene.png', build: statement },
+    id: { src: 'u_id_doc1.png', w: 502, h: 332, build: idCard },
+    licence: { src: 'u_id_doc2.png', w: 500, h: 330, build: licence },
+    contract: { src: 'u_id_doc3.png', w: 500, h: 704, build: contract },
+    receipt: { src: 'u_id_doc4.png', w: 498, h: 668, build: receipt }
   };
 
   function keyFor(e) {
@@ -247,21 +301,22 @@ window.DocFill = (function () {
 
   function paint(key, data, debug) {
     var T = TEMPLATES[key];
-    var h = '<div class="docpage" style="background-image:url(' + T.src + ')">';
+    var TW = T.w || W, TH = T.h || H;
+    var h = '<div class="docpage" style="width:' + TW + 'px;height:' + TH + 'px;background-size:' + TW + 'px ' + TH + 'px;background-image:url(' + T.src + ')">';
     (data.images || []).forEach(function (im) {
       h += '<img class="dimage" src="' + im.src + '" style="left:' + im.x + 'px;top:' + im.y + 'px;width:' + im.w + 'px;height:' + im.h + 'px">';
     });
     (data.fields || []).forEach(function (f) {
       if (!f.t) return;
       var box = debug ? 'outline:1px solid rgba(200,0,0,.5);' : '';
-      h += '<div class="dfield" style="right:' + (W - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
+      h += '<div class="dfield" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
         'px;height:' + (f.h || 20) + 'px;font-size:' + (f.s || 11) + 'px;' + box + '">' + f.t + '</div>';
     });
     (data.blocks || []).forEach(function (b) {
       if (!b.t) return;
-      var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * 0.64;
+      var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * 0.58;
       var box = debug ? 'outline:1px solid rgba(0,80,200,.45);' : '';
-      h += '<div class="dblock" style="right:' + (W - b.x1) + 'px;width:' + (b.x1 - b.x0) + 'px;top:' + top +
+      h += '<div class="dblock" style="right:' + (TW - b.x1) + 'px;width:' + (b.x1 - b.x0) + 'px;top:' + top +
         'px;height:' + (n * pitch) + 'px;font-size:' + (b.s || 11.5) + 'px;line-height:' + pitch + 'px;' + box + '">' + b.t + '</div>';
     });
     h += '</div>';
