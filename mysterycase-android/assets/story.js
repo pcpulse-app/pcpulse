@@ -135,7 +135,7 @@
 
   /* ---------- عن التطبيق ---------- */
   function renderAbout() {
-    var h = '<div class="paper"><div class="paper-head">ملف القضية</div><p class="body">عشر قضايا متسلسلة، من غير نت ومن غير حساب. كل الأدلة جوه اللعبة — مفيش معلومة من برة محتاجة عشان تقفل أي ملف.</p></div>';
+    var h = '<div class="paper"><div class="paper-head">ملف القضية</div><p class="body">تلاتين قضية متسلسلة، من غير نت ومن غير حساب. كل الأدلة جوه اللعبة — مفيش معلومة من برة محتاجة عشان تقفل أي ملف.</p></div>';
     h += '<h2 class="sec">المكتب</h2><div class="paper"><div class="paper-head">' + rankName() + '</div><p class="body">' + ar(store.solved.length) + ' من ' + ar(CASES.length) + ' ملفات مقفولة.</p></div>';
     h += '<h2 class="sec">الحفظ</h2><p class="small">اللعبة بتحفظ كل ملف لوحده: الأوراق اللي فتحتها، الخيوط اللي ربطتها، وملاحظاتك. لو قفلت التطبيق ورجعت، هتكمل من نفس المكان.</p>';
     h += '<h2 class="sec">التحديث</h2><div class="update-row">' +
