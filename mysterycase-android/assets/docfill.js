@@ -59,6 +59,7 @@ window.DocFill = (function () {
   }
 
   function tableMap(head, targets) {
+    head = head || [];
     // targets: [{key, words:[...]}] -> returns array of column indexes aligned to targets
     var map = targets.map(function (t) {
       for (var i = 0; i < head.length; i++) {
@@ -110,33 +111,52 @@ window.DocFill = (function () {
   /* ================= ٢) تقرير معاينة مسرح الجريمة ================= */
   function sceneReport(CASE) {
     var place = fact(CASE, ['المكان']);
-    var hour = fact(CASE, ['وقت البلاغ', 'البلاغ']);
     var rep = evByTag(CASE, /تقرير المعاينة|معاينة/);
-    var paras = (rep && rep.body) || [];
-    var desc = paras.map(strip).join(' ');
+    var paras = ((rep && rep.body) || []).map(strip);
+    var desc = paras.join(' ');
+    var parts = String(place || '').split('،').map(function (x) { return x.trim(); }).filter(Boolean);
+    var placeLine = parts.join('، ');
+    var tm = (fact(CASE, ['وقت البلاغ', 'البلاغ']).match(/[٠-٩0-9]{1,2}:[٠-٩0-9]{2}/) || [''])[0];
+    var sc = (CASE.evidence || []).filter(function (e) { return e.photo && e.photo.spots; })[0];
+    var spots = (sc && sc.photo.spots) || [];
+    var how = ['تصوير فوتوغرافي ورفع بمسحوق البصمات', 'رفع بالملقط في كيس بلاستيك مُرقّم', 'تصوير مقرّب ورفع بمسحة قطنية'];
     var fields = [
-      { x: 382, y: 222, w: 70, h: 20, t: ar(CASE.num), s: 10 },
-      { x: 478, y: 256, w: 64, h: 20, t: '', s: 9 },
-      { x: 70, y: 280, w: 470, h: 20, t: place ? clip(place, 60) : '', s: 10 },
-      { x: 138, y: 433, w: 365, h: 20, t: '', s: 10 }
+      { x: 84, y: 230, w: 36, h: 20, t: tm, s: 10.5, bg: 1 },
+      { x: 196, y: 230, w: 110, h: 20, t: '٢٠٢٦/٠٢/١١', s: 10.5, bg: 1 },
+      { x: 538, y: 230, w: 44, h: 20, t: ar(46 + CASE.num), s: 10.5, bg: 1 },
+      { x: 456, y: 230, w: 40, h: 20, t: '٢٠٢٦', s: 10.5, bg: 1 },
+      { x: 430, y: 260, w: 128, h: 20, t: 'النيابة العامة', s: 10.5, bg: 1 },
+      { x: 84, y: 292, w: 466, h: 22, t: placeLine, s: 10, bg: 1 },
+      { x: 430, y: 361, w: 83, h: 20, t: 'النقيب أحمد سليم', s: 8.5, bg: 1 },
+      { x: 119, y: 361, w: 66, h: 20, t: 'نقيب', s: 9.5, bg: 1 },
+      { x: 84, y: 390, w: 508, h: 20, t: 'أمين شرطة محمود صابر، وأمين شرطة رضا فتحي', s: 9.5, bg: 1 },
+      { x: 135, y: 434, w: 384, h: 20, t: 'قتل عمد', s: 10.5, bg: 1 }
     ];
+    spots.slice(0, 3).forEach(function (sp, i) {
+      var yy = 736 + i * 28.5;
+      fields.push({ x: 623, y: yy, w: 32, h: 20, t: ar(i + 1), s: 10, bg: 1 });
+      fields.push({ x: 420, y: yy, w: 199, h: 20, t: sp.label + ' — ' + clip(sp.note, 16), s: 8.5, bg: 1 });
+      fields.push({ x: 243, y: yy, w: 173, h: 20, t: 'مسرح الجريمة، ' + clip(parts[parts.length - 1] || '', 18), s: 8.5, bg: 1 });
+      fields.push({ x: 64, y: yy, w: 175, h: 20, t: how[i % 3], s: 8.5, bg: 1 });
+    });
     var blocks = [
-      { x0: 65, x1: 655, lines: [520, 547, 574, 601, 628, 655], t: clip(desc, 430), s: 10.5 }
+      { x0: 72, x1: 648, lines: [518, 546, 572, 598, 624, 650], pitch: 26.4, t: clip(desc, 470), s: 12 }
     ];
     return { fields: fields, blocks: blocks };
   }
 
-  /* ================= ٣) سجل المكالمات ================= */
   var CALL_COLS = [
-    { x: 628, w: 28 }, { x: 545, w: 55 }, { x: 470, w: 72 }, { x: 400, w: 66 },
-    { x: 330, w: 66 }, { x: 250, w: 76 }, { x: 150, w: 96 }, { x: 65, w: 82 }
+    { x: 632, w: 26 }, { x: 554, w: 78 }, { x: 484, w: 70 }, { x: 403, w: 81 },
+    { x: 333, w: 70 }, { x: 267, w: 66 }, { x: 148, w: 119 }, { x: 61, w: 87 }
   ];
   function calls(CASE) {
     var ev = evByTag(CASE, /مكالمات/);
+    var p = paper(CASE) || {};
+    var phone = '٠١٠' + ar(String(20000000 + ((CASE.num * 4177) % 79999999)).slice(0, 8));
     var fields = [
-      { x: 240, y: 237, w: 155, h: 20, t: '', s: 10 },
-      { x: 430, y: 284, w: 140, h: 20, t: ar(CASE.num), s: 10.5 },
-      { x: 150, y: 312, w: 280, h: 20, t: '', s: 10 }
+      { x: 240, y: 237, w: 155, h: 20, t: '٢٠٢٦/' + ar(1000 + CASE.num * 13), s: 10, bg: 1 },
+      { x: 430, y: 284, w: 140, h: 20, t: ar(46 + CASE.num), s: 10.5, bg: 1 },
+      { x: 150, y: 312, w: 280, h: 20, t: phone, s: 10, bg: 1 }
     ];
     var cells = [];
     if (ev && ev.table) {
@@ -147,7 +167,7 @@ window.DocFill = (function () {
         { words: ['المدة', 'مدة'] }
       ]);
       var colTarget = [1, 2, 3, 4, 5];
-      ev.table.rows.forEach(function (r, ri) {
+      (ev.table.rows || []).forEach(function (r, ri) {
         if (ri >= 12) return;
         var y = 442 + ri * 25;
         map.forEach(function (srcIdx, k) {
@@ -158,7 +178,7 @@ window.DocFill = (function () {
         });
       });
     }
-    var blocks = [{ x0: 78, x1: 512, lines: [792, 817], t: '', s: 11 }];
+    var blocks = [{ x0: 78, x1: 512, lines: [792, 817], t: 'تم تفريغ المكالمات من شريحة الخط المضبوط، ومطابقة أرقام الطرف الآخر ببيانات المشتركين، ولا توجد مكالمات محذوفة.', s: 10.5 }];
     return { fields: fields.concat(cells), blocks: blocks };
   }
 
@@ -172,7 +192,7 @@ window.DocFill = (function () {
     var place = fact(CASE, ['المكان']);
     var fields = [
       { x: 60, y: 233, w: 540, h: 20, t: place ? clip(place, 55) : '', s: 10.5 },
-      { x: 60, y: 267, w: 540, h: 20, t: '', s: 10.5 }
+      { x: 60, y: 267, w: 540, h: 20, t: 'القطاع: شرق القاهرة — قسم شرطة مصر الجديدة', s: 10.5, bg: 1 }
     ];
     var cells = [];
     if (ev && ev.table) {
@@ -194,19 +214,20 @@ window.DocFill = (function () {
         });
       });
     }
-    var blocks = [{ x0: 45, x1: 510, lines: [745, 770], t: '', s: 11 }];
+    var blocks = [{ x0: 45, x1: 510, lines: [745, 770], t: 'الإنذار اشتغل بسبب فتح الباب الرئيسي من غير كود، والكاميرا سجلت شخص واحد داخل، ويوصى بمراجعة حساس الباب وتغيير الكود.', s: 10.5 }];
     return { fields: fields.concat(cells), blocks: blocks };
   }
 
   /* ================= ٥) بيانات الموكل ================= */
   function client(CASE) {
     var c = CASE.client || {};
+    var p = paper(CASE) || {};
     var fields = [
-      { x: 120, y: 356, w: 420, h: 22, t: c.name || '', s: 13 },
-      { x: 120, y: 411, w: 290, h: 22, t: '', s: 13 },
-      { x: 343, y: 468, w: 145, h: 22, t: '', s: 12 },
-      { x: 120, y: 525, w: 400, h: 22, t: c.role ? clip(c.role, 26) : '', s: 11 },
-      { x: 120, y: 580, w: 405, h: 22, t: '', s: 12 }
+      { x: 120, y: 356, w: 420, h: 22, t: c.name || '', s: 13, bg: 1 },
+      { x: 120, y: 411, w: 290, h: 22, t: p.nid || '', s: 12, bg: 1 },
+      { x: 343, y: 468, w: 145, h: 22, t: p.birth || '', s: 12, bg: 1 },
+      { x: 120, y: 525, w: 400, h: 22, t: clip(p.job || c.role || '', 26), s: 11, bg: 1 },
+      { x: 120, y: 580, w: 405, h: 22, t: p.addr || '', s: 11, bg: 1 }
     ];
     var images = [];
     if (c.photo) images.push({ src: c.photo, x: 468, y: 118, w: 128, h: 178 });
@@ -217,13 +238,14 @@ window.DocFill = (function () {
   function statement(CASE, person) {
     person = person || {};
     var name = person.name || '', role = person.role || '';
+    var pc = (window.Papers && Papers.personCard) ? Papers.personCard(CASE, name) : { nid: '', birth: '' };
     var fields = [
-      { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5 },
-      { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5 },
-      { x: 205, y: 194, w: 310, h: 22, t: name, s: 12 },
-      { x: 205, y: 232, w: 310, h: 22, t: person.nid || '', s: 12 },
-      { x: 65, y: 259, w: 125, h: 20, t: clip(role, 20), s: 9.5 },
-      { x: 205, y: 285, w: 310, h: 22, t: '', s: 11 },
+      { x: 430, y: 82, w: 90, h: 20, t: ar(46 + CASE.num), s: 9.5, bg: 1 },
+      { x: 470, y: 108, w: 130, h: 20, t: 'النيابة العامة', s: 9.5, bg: 1 },
+      { x: 205, y: 194, w: 310, h: 22, t: name, s: 12, bg: 1 },
+      { x: 205, y: 232, w: 310, h: 22, t: person.nid || pc.nid, s: 12, bg: 1 },
+      { x: 65, y: 259, w: 125, h: 20, t: clip(role, 20), s: 9.5, bg: 1 },
+      { x: 205, y: 285, w: 310, h: 22, t: pc.birth, s: 11, bg: 1 },
       { x: 150, y: 311, w: 360, h: 22, t: clip(person.relation || '', 40), s: 10 }
     ];
     var lines = [];
@@ -241,40 +263,59 @@ window.DocFill = (function () {
     var d = dead(CASE);
     return { client: c.name || '', role: c.role || '', dead: d.name || '' };
   }
+  function paper(CASE) { return window.Papers ? Papers.of(CASE) : null; }
+
   function idCard(CASE) {
-    var w = who(CASE);
+    var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 34, y: 134, w: 210, h: 22, t: w.client, s: 13 }
+        { x: 34, y: 134, w: 230, h: 22, t: p.name, s: 16 },
+        { x: 34, y: 174, w: 172, h: 22, t: p.nid, s: 15 },
+        { x: 32, y: 214, w: 238, h: 22, t: p.addr, s: 13 },
+        { x: 32, y: 255, w: 212, h: 22, t: p.job, s: 14 }
       ],
       blocks: []
     };
   }
   function licence(CASE) {
-    var w = who(CASE);
+    var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 170, y: 136, w: 104, h: 22, t: w.client, s: 13 }
+        { x: 170, y: 136, w: 120, h: 22, t: p.name, s: 12 },
+        { x: 170, y: 174, w: 182, h: 22, t: p.lic.no, s: 13 },
+        { x: 300, y: 209, w: 170, h: 22, t: p.lic.exp, s: 13 },
+        { x: 300, y: 247, w: 150, h: 22, t: p.lic.veh, s: 13 }
       ],
       blocks: []
     };
   }
   function contract(CASE) {
-    var w = who(CASE);
+    var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 50, y: 201, w: 212, h: 22, t: w.client, s: 13 }
+        { x: 50, y: 201, w: 230, h: 22, t: p.name, s: 14 },
+        { x: 50, y: 242, w: 230, h: 22, t: p.party2, s: 14 },
+        { x: 50, y: 562, w: 160, h: 22, t: p.name, s: 13 },
+        { x: 50, y: 604, w: 160, h: 22, t: p.party2, s: 13 }
       ],
-      blocks: []
+      blocks: [
+        { x0: 50, x1: 448, lines: [346, 378], pitch: 32, lift: 0.5, t: p.clause1, s: 11.5 },
+        { x0: 50, x1: 448, lines: [458, 490], pitch: 32, lift: 0.5, t: p.clause2, s: 11.5 }
+      ]
     };
   }
   function receipt(CASE) {
-    var w = who(CASE);
+    var p = paper(CASE); if (!p) return { fields: [], blocks: [] };
     return {
       fields: [
-        { x: 74, y: 252, w: 176, h: 22, t: w.client, s: 13 }
+        { x: 74, y: 197, w: 150, h: 22, t: p.rec.no, s: 13 },
+        { x: 74, y: 252, w: 196, h: 22, t: p.rec.from, s: 14 },
+        { x: 74, y: 306, w: 254, h: 22, t: p.rec.amount, s: 14 },
+        { x: 264, y: 530, w: 160, h: 22, t: p.rec.receiver, s: 14 }
       ],
-      blocks: []
+      blocks: [
+        { x0: 74, x1: 424, lines: [370, 423], pitch: 53, lift: 0.5, t: p.rec.why, s: 12 }
+      ]
     };
   }
 
@@ -318,15 +359,16 @@ window.DocFill = (function () {
       if (!f.t) return;
       var box = debug ? 'outline:1px solid rgba(200,0,0,.5);' : '';
       var inner = f.bg ? '<span class="ink">' + f.t + '</span>' : f.t;
+      if (f.bg) h += '<div class="dmask" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + (f.h || 20) + 'px"></div>';
       h += '<div class="dfield" style="right:' + (TW - f.x - f.w) + 'px;top:' + f.y + 'px;width:' + f.w +
-        'px;height:' + (f.h || 20) + 'px;font-size:' + (f.s || 11) + 'px;' + box + '">' + inner + '</div>';
+        'px;height:' + (f.h || 20) + 'px;font-size:' + ((f.s || 11) * 1.1).toFixed(1) + 'px;font-weight:700;' + box + '">' + inner + '</div>';
     });
     (data.blocks || []).forEach(function (b) {
       if (!b.t) return;
-      var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * 0.74;
+      var pitch = b.pitch || 27, n = b.lines.length, top = b.lines[0] - pitch * (b.lift === undefined ? 0.74 : b.lift);
       var box = debug ? 'outline:1px solid rgba(0,80,200,.45);' : '';
       h += '<div class="dblock" style="right:' + (TW - b.x1) + 'px;width:' + (b.x1 - b.x0) + 'px;top:' + top +
-        'px;height:' + (n * pitch) + 'px;font-size:' + (b.s || 11.5) + 'px;line-height:' + pitch + 'px;' + box + '">' + b.t + '</div>';
+        'px;height:' + (n * pitch) + 'px;font-size:' + ((b.s || 11.5) * 1.06).toFixed(1) + 'px;font-weight:600;line-height:' + pitch + 'px;' + box + '">' + b.t + '</div>';
     });
     h += '</div>';
     return h;

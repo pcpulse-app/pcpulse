@@ -383,7 +383,8 @@ p.body b{color:var(--cream);font-weight:700;}
 .docpage{position:absolute;inset:0;width:720px;height:960px;background-repeat:no-repeat;background-size:720px 960px;background-position:0 0}
 .dfield{position:absolute;display:flex;align-items:center;justify-content:flex-start;direction:rtl;text-align:right;
   color:#161210;font-family:'Cairo',sans-serif;font-weight:500;line-height:1.05;white-space:nowrap;overflow:hidden;letter-spacing:0}
-.dfield .ink{background:#f6f5ef;padding:0 3px;border-radius:2px}
+.dfield .ink{background:#fafaf6;padding:0 3px;border-radius:2px}
+.dmask{position:absolute;background:#fafaf6;pointer-events:none}
 .dblock{position:absolute;color:#161210;font-family:'Cairo',sans-serif;font-weight:400;
   font-size:12.5px;line-height:22px;direction:rtl;text-align:justify;overflow:hidden}
 .dblock p{margin:0}
