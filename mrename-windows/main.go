@@ -21,7 +21,7 @@ import (
 const (
 	appName    = "M Rename"
 	appTag     = "BATCH FILE RENAMER"
-	appVersion = "1.0.0"
+	appVersion = "1.0.1"
 
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mrename-windows-v"
@@ -55,18 +55,19 @@ type App struct {
 	sepIdx int
 	pad    bool
 	autoTo bool
+	mode   int
 
 	planKey string
 	plan    []PlanItem
 
 	dialogOpen bool
-	busy      bool
-	frac      float32
-	fracShown float32
-	step      string
-	cancel    bool
-	errText   string
-	note      string
+	busy       bool
+	frac       float32
+	fracShown  float32
+	step       string
+	cancel     bool
+	errText    string
+	note       string
 
 	result   *RenameResult
 	resultAt time.Time
@@ -86,6 +87,7 @@ type App struct {
 	clkUpd    widget.Clickable
 	clkZone   widget.Clickable
 	clkSep    [4]widget.Clickable
+	clkMode   [2]widget.Clickable
 	clkPad    widget.Clickable
 
 	rowClk map[string]*widget.Clickable
@@ -103,6 +105,7 @@ func newApp() *App {
 		list:      layout.List{Axis: layout.Vertical},
 		pad:       true,
 		autoTo:    true,
+		mode:      modeText,
 		animUntil: time.Now().Add(300 * time.Millisecond),
 	}
 	a.edName.SingleLine = true
@@ -137,12 +140,20 @@ func (a *App) later(f func()) {
 	a.pending = append(a.pending, f)
 }
 
-// settings reads the fields and says whether the rename can go.
+// settings reads the mode and the fields, and says whether the rename can go.
+// In text mode the numbers are not typed: they run from 1 to the number of
+// files, so the name alone is enough. In numbers mode the two fields are the
+// whole story and there is no name.
 func (a *App) settings() Settings {
-	s := Settings{
-		Base: strings.TrimSpace(a.edName.Text()),
-		Sep:  sepList[a.sepIdx],
-		Pad:  a.pad,
+	s := Settings{Mode: a.mode, Sep: sepList[a.sepIdx], Pad: a.pad}
+	if !s.numbersOnly() {
+		s.Base = strings.TrimSpace(a.edName.Text())
+		s.From = 1
+		s.To = len(a.files)
+		if s.To < 1 {
+			s.To = 1
+		}
+		return s
 	}
 	fromT := strings.TrimSpace(a.edFrom.Text())
 	toT := strings.TrimSpace(a.edTo.Text())
@@ -166,7 +177,7 @@ func (a *App) settings() Settings {
 // something that changes a name changed.
 func (a *App) planItems() []PlanItem {
 	s := a.settings()
-	key := fmt.Sprintf("%s|%s|%d|%d|%v|%d|%d", s.Base, s.Sep, s.From, s.To, s.Pad, len(a.files), a.filesGen)
+	key := fmt.Sprintf("%d|%s|%s|%d|%d|%v|%d|%d", s.Mode, s.Base, s.Sep, s.From, s.To, s.Pad, len(a.files), a.filesGen)
 	if key != a.planKey || a.plan == nil {
 		a.plan = plan(a.files, s)
 		a.planKey = key
@@ -295,7 +306,7 @@ func (a *App) startRename() {
 		a.invalidate()
 		return
 	}
-	if s.Base == "" {
+	if !s.numbersOnly() && s.Base == "" {
 		a.errText = "type the name you want first"
 		a.mu.Unlock()
 		a.invalidate()

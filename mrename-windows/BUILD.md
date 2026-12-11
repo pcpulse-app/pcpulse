@@ -1,7 +1,14 @@
 # M Rename (Batch File Renamer) - build notes
 
 Windows 64-bit desktop app, Go + Gio (gioui.org v0.10.3), no cgo on Windows.
-Source of release `mrename-windows-v1.0.0`.
+Source of release `mrename-windows-v1.0.1`.
+
+1.0.1 added the mode switch at the top of the settings panel: `Text and
+numbers` (a name, with the numbers filled in from 1 to the file count) and
+`Numbers only` (the files become numbers). Only the fields of the chosen mode
+are drawn. `Settings.Mode` carries the choice into `plan`/`nameFor`; in text
+mode `App.settings()` derives From=1 and To=len(files) instead of reading the
+two number fields.
 
 ## Windows exe (cross-compiled from Linux, no cgo)
 
@@ -24,8 +31,8 @@ Same sysroot recipe as `mrepairflash-windows/BUILD.md` (jammy dev debs into
 
 `preview.go` (build tag `preview`) loads files from a folder, fills the fields
 and can force a display scale, so every screen can be captured:
-MRN_DEMO_DIR, MRN_NAME, MRN_FROM, MRN_TO, MRN_SEP, MRN_NOPAD, MRN_SIZE,
-MRN_SCALE, MRN_NO_UPDATE.
+MRN_DEMO_DIR, MRN_NAME, MRN_MODE (text|numbers), MRN_FROM, MRN_TO, MRN_SEP,
+MRN_NOPAD, MRN_SIZE, MRN_SCALE, MRN_NO_UPDATE.
 
 ## Layout
 

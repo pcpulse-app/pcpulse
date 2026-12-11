@@ -225,38 +225,21 @@ func (a *App) field(gtx layout.Context, ed *widget.Editor, hint string, w int, s
 }
 
 func (a *App) settingsPanel(gtx layout.Context) layout.Dimensions {
-	h := gtx.Dp(unit.Dp(96))
+	h := gtx.Dp(unit.Dp(126))
 	w := gtx.Constraints.Max.X
 	gtx.Constraints = layout.Exact(image.Pt(w, h))
 	macro := op.Record(gtx.Ops)
 	layout.Stack{Alignment: layout.W}.Layout(gtx,
 		layout.Stacked(func(gtx layout.Context) layout.Dimensions {
 			gtx.Constraints = layout.Constraints{Max: image.Pt(w, h)}
-			return layout.Inset{Top: unit.Dp(16), Bottom: unit.Dp(16), Left: unit.Dp(18), Right: unit.Dp(18)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-						nw := gtx.Constraints.Max.X
-						return a.col(gtx, "NAME", 0, func(gtx layout.Context) layout.Dimensions {
-							return a.field(gtx, &a.edName, "Holiday photos", nw, 14)
-						})
-					}),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
+			return layout.Inset{Top: unit.Dp(12), Bottom: unit.Dp(12), Left: unit.Dp(18), Right: unit.Dp(18)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.col(gtx, "FROM NUMBER", 104, func(gtx layout.Context) layout.Dimensions {
-							return a.field(gtx, &a.edFrom, "1", 104, 14)
-						})
+						return a.modeRow(gtx)
 					}),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
+					layout.Rigid(layout.Spacer{Height: unit.Dp(10)}.Layout),
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.col(gtx, "TO NUMBER", 104, func(gtx layout.Context) layout.Dimensions {
-							return a.field(gtx, &a.edTo, "12", 104, 14)
-						})
-					}),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.col(gtx, "BETWEEN NAME AND NUMBER", 0, func(gtx layout.Context) layout.Dimensions {
-							return a.sepSeg(gtx)
-						})
+						return a.fieldRow(gtx)
 					}),
 				)
 			})
@@ -266,6 +249,111 @@ func (a *App) settingsPanel(gtx layout.Context) layout.Dimensions {
 	panelBG(gtx, w, h)
 	call.Add(gtx.Ops)
 	return layout.Dimensions{Size: image.Pt(w, h)}
+}
+
+// modeRow is the switch at the top that picks what the files are renamed with.
+// The clicks are read before the chips are laid out, because laying a clickable
+// out drains its click.
+func (a *App) modeRow(gtx layout.Context) layout.Dimensions {
+	picked := -1
+	for i := range a.clkMode {
+		if a.clkMode[i].Clicked(gtx) {
+			picked = i
+		}
+	}
+	if picked >= 0 && picked != a.mode {
+		a.mode = picked
+		a.errText = ""
+		a.invalidate()
+	}
+	hint := "The name you type, with the numbers filled in beside it"
+	if a.mode == modeNumbers {
+		hint = "Numbers only, with no name in front of them"
+	}
+	return fixedRow(gtx, gtx.Dp(unit.Dp(32)), func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.modeChip(gtx, modeText, "Text and numbers", 176)
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.modeChip(gtx, modeNumbers, "Numbers only", 146)
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				return a.lbl(gtx, hint, 10, colDim, font.Normal)
+			}),
+		)
+	})
+}
+
+func (a *App) modeChip(gtx layout.Context, i int, label string, wDp float32) layout.Dimensions {
+	h := gtx.Dp(unit.Dp(32))
+	w := gtx.Dp(unit.Dp(wDp))
+	on := a.mode == i
+	return a.clkMode[i].Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		gtx.Constraints = layout.Exact(image.Pt(w, h))
+		r := image.Rect(0, 0, w, h)
+		rad := gtx.Dp(unit.Dp(6))
+		if on {
+			fillRR(gtx, r, rad, colRed)
+		} else {
+			fillRR(gtx, r, rad, colPanel2)
+			strokeRR(gtx, r, rad, float32(gtx.Dp(unit.Dp(1))), colLine)
+			if a.clkMode[i].Hovered() {
+				fillRR(gtx, r, rad, color.NRGBA{0xFF, 0xFF, 0xFF, 0x10})
+			}
+		}
+		c := gtx
+		c.Constraints = layout.Exact(image.Pt(w, h))
+		fg := colMuted
+		if on {
+			fg = colWhite
+		}
+		layout.Center.Layout(c, func(gtx layout.Context) layout.Dimensions {
+			return a.lbl(gtx, label, 12, fg, font.Medium)
+		})
+		return layout.Dimensions{Size: image.Pt(w, h)}
+	})
+}
+
+// fieldRow holds only the fields the chosen mode uses: the name in text mode,
+// the two numbers in numbers mode. The fields a mode does not use are not drawn
+// at all.
+func (a *App) fieldRow(gtx layout.Context) layout.Dimensions {
+	if a.mode == modeNumbers {
+		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.col(gtx, "FROM NUMBER", 104, func(gtx layout.Context) layout.Dimensions {
+					return a.field(gtx, &a.edFrom, "1", 104, 14)
+				})
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(12)}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.col(gtx, "TO NUMBER", 104, func(gtx layout.Context) layout.Dimensions {
+					return a.field(gtx, &a.edTo, "12", 104, 14)
+				})
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				return a.lbl(gtx, "Each file gets just its number, and keeps its own extension", 10, colDim, font.Normal)
+			}),
+		)
+	}
+	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+			nw := gtx.Constraints.Max.X
+			return a.col(gtx, "NAME", 0, func(gtx layout.Context) layout.Dimensions {
+				return a.field(gtx, &a.edName, "Holiday photos", nw, 14)
+			})
+		}),
+		layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return a.col(gtx, "BETWEEN NAME AND NUMBER", 0, func(gtx layout.Context) layout.Dimensions {
+				return a.sepSeg(gtx)
+			})
+		}),
+	)
 }
 
 func (a *App) sepSeg(gtx layout.Context) layout.Dimensions {
@@ -368,10 +456,10 @@ func (a *App) toolbarNote() (string, color.NRGBA) {
 		return "Drop files on the window, or press Add files", colDim
 	}
 	switch {
-	case s.Base == "":
-		return "Type the name you want in NAME", colAmber
 	case s.Bad != "":
 		return "Check the two numbers", colAmber
+	case !s.numbersOnly() && s.Base == "":
+		return "Type the name you want in NAME", colAmber
 	}
 	count := n
 	if s.To-s.From+1 < count {
@@ -384,6 +472,14 @@ func (a *App) toolbarNote() (string, color.NRGBA) {
 		return fmt.Sprintf("%s for numbers %d to %d, so %d are not used", plural(n, "file"), s.From, s.To, s.To-s.From+1-n), colAmber
 	}
 	return "Example   " + s.nameFor(s.From, a.files[0].Ext), colDim
+}
+
+// rangeText says which numbers are used, and reads well when there is one.
+func rangeText(from, to int) string {
+	if from == to {
+		return fmt.Sprintf("number %d", from)
+	}
+	return fmt.Sprintf("numbers %d to %d", from, to)
 }
 
 // ---------------------------------------------------------------- list
@@ -684,7 +780,7 @@ func (a *App) bottomBar(gtx layout.Context) layout.Dimensions {
 			}
 		}
 		if ready > 0 {
-			msg = fmt.Sprintf("%s will be renamed, numbers %d to %d", plural(ready, "file"), s.From, s.From+ready-1)
+			msg = fmt.Sprintf("%s will be renamed, %s", plural(ready, "file"), rangeText(s.From, s.From+ready-1))
 		} else {
 			msg = "Nothing to rename yet"
 			c = colMuted

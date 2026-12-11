@@ -17,7 +17,7 @@
       "0409": {
         "identity": {
           "name": "MRename",
-          "version": "1.0.0.0"
+          "version": "1.0.1.0"
         },
         "description": "M Rename - Batch File Renamer",
         "execution-level": "asInvoker",
@@ -31,18 +31,18 @@
     "#1": {
       "0000": {
         "fixed": {
-          "file_version": "1.0.0.0",
-          "product_version": "1.0.0.0"
+          "file_version": "1.0.1.0",
+          "product_version": "1.0.1.0"
         },
         "info": {
           "0409": {
             "CompanyName": "Mohamed Ibrahim",
             "FileDescription": "M Rename - Batch File Renamer",
-            "FileVersion": "1.0.0",
+            "FileVersion": "1.0.1",
             "InternalName": "MRename",
             "OriginalFilename": "MRename.exe",
             "ProductName": "M Rename",
-            "ProductVersion": "1.0.0",
+            "ProductVersion": "1.0.1",
             "LegalCopyright": "(c) 2027 All rights reserved. Designed by Mohamed Ibrahim"
           }
         }

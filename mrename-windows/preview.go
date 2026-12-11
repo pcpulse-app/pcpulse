@@ -33,6 +33,9 @@ func init() {
 		}
 	}
 	setupDemo = func(a *App) {
+		if os.Getenv("MRN_MODE") == "numbers" {
+			a.mode = modeNumbers
+		}
 		if n := os.Getenv("MRN_NAME"); n != "" {
 			a.edName.SetText(n)
 		}

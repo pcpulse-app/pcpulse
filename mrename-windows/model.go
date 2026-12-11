@@ -15,6 +15,13 @@ var sepList = []string{" ", "_", "-", ""}
 
 var sepNames = []string{"Space", "Underscore", "Dash", "None"}
 
+// The two things a file can be renamed with: a name the user types, with the
+// numbers filled in beside it, or the numbers alone.
+const (
+	modeText = iota
+	modeNumbers
+)
+
 type FileItem struct {
 	Path string
 	Dir  string
@@ -47,14 +54,15 @@ type PlanItem struct {
 	Skip string // why this file is left alone, empty when it will be renamed
 }
 
-// Settings is what the three fields and the two switches say right now.
+// Settings is what the mode, the fields and the two switches say right now.
 type Settings struct {
-	Base   string
-	Sep    string
-	From   int
-	To     int
-	Pad    bool
-	Bad    string // what stops the rename, empty when it can go
+	Mode int
+	Base string
+	Sep  string
+	From int
+	To   int
+	Pad  bool
+	Bad  string // what stops the rename, empty when it can go
 }
 
 func (s Settings) width() int {
@@ -68,12 +76,18 @@ func (s Settings) width() int {
 	return w
 }
 
+func (s Settings) numbersOnly() bool { return s.Mode == modeNumbers }
+
 // nameFor builds the name one file gets: the name, the separator, the number
-// (padded when asked) and the extension it already had.
+// (padded when asked) and the extension it already had. In numbers mode there
+// is no name and no separator, only the number.
 func (s Settings) nameFor(num int, ext string) string {
 	n := strconv.Itoa(num)
 	if w := s.width(); w > len(n) {
 		n = strings.Repeat("0", w-len(n)) + n
+	}
+	if s.numbersOnly() {
+		return n + ext
 	}
 	return s.Base + s.Sep + n + ext
 }
@@ -88,7 +102,7 @@ func plan(files []FileItem, s Settings) []PlanItem {
 		switch {
 		case s.Bad != "":
 			it.Skip = s.Bad
-		case s.Base == "":
+		case !s.numbersOnly() && s.Base == "":
 			it.Skip = "no name"
 		case num > s.To:
 			it.Skip = "past the last number"

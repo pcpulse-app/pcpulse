@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -159,5 +160,81 @@ func TestCaseOnlyRename(t *testing.T) {
 	res, _ := runRename(files, items, nil, nil)
 	if res.Done != 1 {
 		t.Fatalf("case-only rename: done=%d skipped=%+v", res.Done, res.Skipped)
+	}
+}
+
+func TestNameForNumbersOnly(t *testing.T) {
+	cases := []struct {
+		s    Settings
+		num  int
+		ext  string
+		want string
+	}{
+		{Settings{Mode: modeNumbers, From: 1, To: 22, Pad: true}, 3, ".jpg", "03.jpg"},
+		{Settings{Mode: modeNumbers, From: 1, To: 140, Pad: true}, 100, ".png", "100.png"},
+		{Settings{Mode: modeNumbers, From: 1, To: 9, Pad: false}, 7, ".mp3", "7.mp3"},
+		{Settings{Mode: modeNumbers, From: 5, To: 5, Pad: true}, 5, "", "5"},
+	}
+	for _, c := range cases {
+		if got := c.s.nameFor(c.num, c.ext); got != c.want {
+			t.Errorf("numbers-only nameFor(%d, %q) = %q, want %q", c.num, c.ext, got, c.want)
+		}
+	}
+}
+
+func TestPlanNumbersModeNeedsNoName(t *testing.T) {
+	dir := mkdir(t, "a.jpg", "b.jpg", "c.jpg")
+	items := plan(itemsIn(dir), Settings{Mode: modeNumbers, From: 1, To: 3, Pad: true})
+	for i, it := range items {
+		if it.Skip != "" {
+			t.Fatalf("item %d skipped: %q", i, it.Skip)
+		}
+		want := []string{"1.jpg", "2.jpg", "3.jpg"}[i]
+		if it.New != want {
+			t.Fatalf("item %d = %q, want %q", i, it.New, want)
+		}
+	}
+}
+
+func TestPlanTextModeStillNeedsAName(t *testing.T) {
+	dir := mkdir(t, "a.jpg")
+	items := plan(itemsIn(dir), Settings{Mode: modeText, From: 1, To: 1, Pad: true})
+	if items[0].Skip != "no name" {
+		t.Fatalf("skip = %q, want no name", items[0].Skip)
+	}
+}
+
+func TestTextModeNumberingFollowsTheFileCount(t *testing.T) {
+	dir := mkdir(t, "a.jpg", "b.jpg", "c.jpg", "d.jpg")
+	files := itemsIn(dir)
+	s := Settings{Mode: modeText, Base: "Holiday", Sep: " ", From: 1, To: len(files), Pad: true}
+	items := plan(files, s)
+	want := []string{"Holiday 1.jpg", "Holiday 2.jpg", "Holiday 3.jpg", "Holiday 4.jpg"}
+	for i := range want {
+		if items[i].New != want[i] {
+			t.Fatalf("item %d = %q, want %q", i, items[i].New, want[i])
+		}
+	}
+	// And it actually renames and comes back.
+	res, stopped := runRename(files, items, nil, nil)
+	if stopped || res.Done != 4 {
+		t.Fatalf("rename done=%d stopped=%v", res.Done, stopped)
+	}
+	if n, _ := runUndo(res.Ops); n != 4 {
+		t.Fatalf("undo put back %d", n)
+	}
+}
+
+func TestTextModePadsToTheFileCount(t *testing.T) {
+	var names []string
+	for i := 0; i < 22; i++ {
+		names = append(names, "f"+strconv.Itoa(i)+".jpg")
+	}
+	dir := mkdir(t, names...)
+	files := itemsIn(dir)
+	s := Settings{Mode: modeText, Base: "Holiday", Sep: " ", From: 1, To: len(files), Pad: true}
+	items := plan(files, s)
+	if items[0].New != "Holiday 01.jpg" || items[21].New != "Holiday 22.jpg" {
+		t.Fatalf("first %q last %q", items[0].New, items[21].New)
 	}
 }
