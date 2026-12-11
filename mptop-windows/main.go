@@ -21,7 +21,7 @@ import (
 const (
 	appName    = "M P to P"
 	appTag     = "PHOTOS TO PDF"
-	appVersion = "1.0.0"
+	appVersion = "1.0.1"
 
 	UpdateRepo = "pcpulse-app/pcpulse"
 	TagPrefix  = "mptop-windows-v"
@@ -30,6 +30,14 @@ const (
 // setupDemo is set by the preview build so every screen can be captured; it is
 // nil in the Windows build.
 var setupDemo func(*App)
+
+// skipUpdateCheck is set by the preview build so a screenshot can be taken
+// without the update status line.
+var skipUpdateCheck bool
+
+// demoScale forces a display scale in the preview build so the layout can be
+// checked at the Windows display scalings the sandbox cannot reproduce.
+var demoScale float32
 
 type App struct {
 	th  *material.Theme
@@ -411,7 +419,9 @@ func main() {
 	}
 	go a.dropLoop()
 	startDropHook(a.dropCh)
-	checkUpdateAsync()
+	if !skipUpdateCheck {
+		checkUpdateAsync()
+	}
 	go func() {
 		w := new(app.Window)
 		a.win = w
@@ -432,6 +442,9 @@ func main() {
 				os.Exit(0)
 			case app.FrameEvent:
 				gtx := app.NewContext(&ops, e)
+				if demoScale > 0 {
+					gtx.Metric = unit.Metric{PxPerDp: demoScale, PxPerSp: demoScale}
+				}
 				a.frame(gtx)
 				e.Frame(gtx.Ops)
 			}

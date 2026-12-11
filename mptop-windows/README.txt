@@ -1,4 +1,4 @@
-M P to P  -  PHOTOS TO PDF      version 1.0.0
+M P to P  -  PHOTOS TO PDF      version 1.0.1
 =================================================
 
 Turns a folder of pictures into one PDF, in the order of the numbers in
@@ -33,6 +33,14 @@ WHAT IT READS
 WHAT IT LEAVES BEHIND
   The PDF you ask for, and a small log in
   %LOCALAPPDATA%\M P to P\log.txt
+
+NEW IN 1.0.1
+  - The program icon is the M P to P mark on red, and the same mark sits in
+    the top bar of the window.
+  - The top bar is one straight row: logo, name, update status, picture
+    count and the button all on one line at every display scaling.
+  - Every row of the list is one line, with a long name cut off with "..."
+    so the columns stay level.
 
 Designed by Mohamed Ibrahim
 (c) 2027 All rights reserved

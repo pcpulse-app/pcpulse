@@ -47,68 +47,88 @@ func (a *App) header(gtx layout.Context) layout.Dimensions {
 	w := gtx.Constraints.Max.X
 	gtx.Constraints = layout.Exact(image.Pt(w, h))
 	fillRect(gtx, image.Rect(0, h-1, w, h), colLine)
-	return layout.Inset{Left: unit.Dp(26), Right: unit.Dp(26)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				sz := gtx.Dp(unit.Dp(44))
-				gtx.Constraints = layout.Exact(image.Pt(sz, sz))
-				return widgetImage(a.ico).Layout(gtx)
-			}),
-			layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, appName, 22, colWhite, font.Bold)
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, appTag, 9, colDim, font.Medium)
-					}),
-				)
-			}),
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Dimensions{Size: image.Pt(gtx.Constraints.Min.X, 0)}
-			}),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				n := len(a.files)
-				if n == 0 {
-					return layout.Dimensions{}
-				}
-				return a.chip(gtx, strings.ToUpper(plural(n, "picture")), colRed)
-			}),
-			layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				latest, has := updateAvailable()
-				if a.clkUpd.Clicked(gtx) {
-					a.later(func() {
-						if has {
-							applyUpdateAsync()
-						} else {
-							checkUpdateAsync()
-						}
-						a.invalidate()
-					})
-				}
-				label := "Check for update"
-				kind := bGhost
-				if has {
-					label = "Update to " + latest
-					kind = bPrimary
-				}
-				if st := updateStatusText(); st != "" {
-					return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+
+	latest, has := updateAvailable()
+	if a.clkUpd.Clicked(gtx) {
+		a.later(func() {
+			if has {
+				applyUpdateAsync()
+			} else {
+				checkUpdateAsync()
+			}
+			a.invalidate()
+		})
+	}
+	label := "Check for update"
+	kind := bGhost
+	if has {
+		label = "Update to " + latest
+		kind = bPrimary
+	}
+	status := updateStatusText()
+	n := len(a.files)
+
+	pad := gtx.Dp(unit.Dp(26))
+	avail := w - 2*pad
+	// One row, centred in the header. Stack clears the minimum constraint, so
+	// every label keeps its own height; nothing is stretched to the header box
+	// and painted against its top edge.
+	layout.Stack{Alignment: layout.W}.Layout(gtx,
+		layout.Stacked(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Constraints{Max: image.Pt(avail, h)}
+			op.Offset(image.Pt(pad, 0)).Add(gtx.Ops)
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					sz := gtx.Dp(unit.Dp(44))
+					gtx.Constraints = layout.Exact(image.Pt(sz, sz))
+					return widgetImage(a.ico).Layout(gtx)
+				}),
+				layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return a.lbl(gtx, st, 10, colDim, font.Normal)
+							return a.lbl(gtx, appName, 22, colWhite, font.Bold)
 						}),
-						layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
 						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-							return a.btn(gtx, &a.clkUpd, label, 160, 34, kind, true)
+							return a.lbl(gtx, appTag, 9, colDim, font.Medium)
 						}),
 					)
-				}
-				return a.btn(gtx, &a.clkUpd, label, 160, 34, kind, true)
-			}),
-		)
-	})
+				}),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return layout.Dimensions{Size: image.Pt(gtx.Constraints.Min.X, 0)}
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					if status == "" {
+						return layout.Dimensions{}
+					}
+					gtx.Constraints.Max.X = min(gtx.Constraints.Max.X, gtx.Dp(unit.Dp(230)))
+					return a.lbl(gtx, status, 10, colDim, font.Normal)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					if status == "" {
+						return layout.Dimensions{}
+					}
+					return layout.Spacer{Width: unit.Dp(14)}.Layout(gtx)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					if n == 0 {
+						return layout.Dimensions{}
+					}
+					return a.chip(gtx, strings.ToUpper(plural(n, "picture")), colRed)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					if n == 0 {
+						return layout.Dimensions{}
+					}
+					return layout.Spacer{Width: unit.Dp(14)}.Layout(gtx)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return a.btn(gtx, &a.clkUpd, label, 160, 34, kind, true)
+				}),
+			)
+		}),
+	)
+	return layout.Dimensions{Size: image.Pt(w, h)}
 }
 
 func (a *App) body(gtx layout.Context) layout.Dimensions {
@@ -247,8 +267,6 @@ func (a *App) toolbar(gtx layout.Context) layout.Dimensions {
 	n := len(a.files)
 	note := a.note
 	h := gtx.Dp(unit.Dp(38))
-	gtx.Constraints.Min.Y = h
-	gtx.Constraints.Max.Y = h
 	if a.clkAdd.Clicked(gtx) {
 		a.later(func() { a.chooseFiles() })
 	}
@@ -266,32 +284,34 @@ func (a *App) toolbar(gtx layout.Context) layout.Dimensions {
 	}
 	mode := a.mode
 
-	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.btn(gtx, &a.clkAdd, "Add images", 138, 36, bPrimary, true)
-		}),
-		layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.btn(gtx, &a.clkClear, "Clear", 84, 36, bGhost, n > 0)
-		}),
-		layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			msg := "Sorted by the number in the file name"
-			c := colDim
-			if note != "" {
-				msg = note
-				c = colAmber
-			}
-			return a.lbl(gtx, msg, 10, c, font.Normal)
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.lbl(gtx, "PAGE SIZE", 9, colDim, font.Bold)
-		}),
-		layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.modeSeg(gtx, mode)
-		}),
-	)
+	return fixedRow(gtx, h, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.btn(gtx, &a.clkAdd, "Add images", 138, 36, bPrimary, true)
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.btn(gtx, &a.clkClear, "Clear", 84, 36, bGhost, n > 0)
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(14)}.Layout),
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				msg := "Sorted by the number in the file name"
+				c := colDim
+				if note != "" {
+					msg = note
+					c = colAmber
+				}
+				return a.lbl(gtx, msg, 10, c, font.Normal)
+			}),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.lbl(gtx, "PAGE SIZE", 9, colDim, font.Bold)
+			}),
+			layout.Rigid(layout.Spacer{Width: unit.Dp(10)}.Layout),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.modeSeg(gtx, mode)
+			}),
+		)
+	})
 }
 
 func (a *App) modeSeg(gtx layout.Context, sel int) layout.Dimensions {
@@ -342,7 +362,7 @@ func (a *App) listPanel(gtx layout.Context) layout.Dimensions {
 	dims := layout.Flex{Axis: layout.Vertical}.Layout(gtx,
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			return layout.Inset{Top: unit.Dp(10), Bottom: unit.Dp(8), Left: unit.Dp(14), Right: unit.Dp(14)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,
 					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 						if len(files) == 0 {
 							return a.lbl(gtx, "PICTURES", 10, colDim, font.Bold)
@@ -401,6 +421,21 @@ func (a *App) row(gtx layout.Context, i int, f ImgFile) layout.Dimensions {
 		p := f.Path
 		a.later(func() { a.removePath(p) })
 	}
+	padL := gtx.Dp(unit.Dp(14))
+	padR := gtx.Dp(unit.Dp(10))
+	xw := gtx.Dp(unit.Dp(24))
+	textW := w - padL - padR - xw - gtx.Dp(unit.Dp(8))
+	if textW < gtx.Dp(unit.Dp(120)) {
+		textW = gtx.Dp(unit.Dp(120))
+	}
+	// The columns share one baseline, so a row reads as a single line whatever
+	// the name is made of and whatever the display scale is.
+	col := func(gtx layout.Context, wdp float32, s string, size unit.Sp, c color.NRGBA, weight font.Weight, align text.Alignment) layout.Dimensions {
+		px := gtx.Dp(unit.Dp(wdp))
+		gtx.Constraints.Min.X = px
+		gtx.Constraints.Max.X = px
+		return a.lblAt(gtx, s, size, c, weight, align)
+	}
 	return layout.Stack{Alignment: layout.W}.Layout(gtx,
 		layout.Stacked(func(gtx layout.Context) layout.Dimensions {
 			if i%2 == 1 {
@@ -409,35 +444,27 @@ func (a *App) row(gtx layout.Context, i int, f ImgFile) layout.Dimensions {
 			return layout.Dimensions{Size: image.Pt(w, h)}
 		}),
 		layout.Stacked(func(gtx layout.Context) layout.Dimensions {
-			gtx.Constraints = layout.Exact(image.Pt(w, h))
-			return layout.Inset{Left: unit.Dp(14), Right: unit.Dp(10)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						gtx.Constraints.Min.X = gtx.Dp(unit.Dp(30))
-						gtx.Constraints.Max.X = gtx.Dp(unit.Dp(30))
-						return a.lbl(gtx, fmt.Sprint(i+1), 11, colDim, font.Medium)
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, f.Name, 12, colText, font.Normal)
-					}),
-					layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-						return layout.Dimensions{Size: image.Pt(gtx.Constraints.Min.X, 0)}
-					}),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, fmt.Sprintf("%d × %d", f.W, f.H), 10, colDim, font.Normal)
-					}),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						gtx.Constraints.Min.X = gtx.Dp(unit.Dp(74))
-						gtx.Constraints.Max.X = gtx.Dp(unit.Dp(74))
-						return a.lblAt(gtx, sizeText(f.Size), 10, colDim, font.Normal, text.End)
-					}),
-					layout.Rigid(layout.Spacer{Width: unit.Dp(6)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.xButton(gtx, x)
-					}),
-				)
-			})
+			gtx.Constraints = layout.Constraints{Max: image.Pt(textW, h)}
+			op.Offset(image.Pt(padL, 0)).Add(gtx.Ops)
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Baseline}.Layout(gtx,
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return col(gtx, 30, fmt.Sprint(i+1), 11, colDim, font.Medium, text.Start)
+				}),
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return a.lbl(gtx, f.Name, 12, colText, font.Normal)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return col(gtx, 96, fmt.Sprintf("%d × %d", f.W, f.H), 10, colDim, font.Normal, text.End)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return col(gtx, 74, sizeText(f.Size), 10, colDim, font.Normal, text.End)
+				}),
+			)
+		}),
+		layout.Stacked(func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints = layout.Constraints{Max: image.Pt(w, h)}
+			op.Offset(image.Pt(w-padR-xw, 0)).Add(gtx.Ops)
+			return a.xButton(gtx, x)
 		}),
 	)
 }
@@ -476,31 +503,31 @@ func (a *App) bottomBar(gtx layout.Context) layout.Dimensions {
 	note := a.note
 
 	h := gtx.Dp(unit.Dp(52))
-	gtx.Constraints.Min.Y = h
-	gtx.Constraints.Max.Y = h
 
 	if busy {
 		if a.clkCancel.Clicked(gtx) {
 			a.cancel = true
 		}
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, step, 11, colText, font.Medium)
-					}),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(6)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						bw := gtx.Constraints.Max.X
-						return a.bar(gtx, frac, bw, gtx.Dp(unit.Dp(8)))
-					}),
-				)
-			}),
-			layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return a.btn(gtx, &a.clkCancel, "Stop", 96, 38, bGhost, true)
-			}),
-		)
+		return fixedRow(gtx, h, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return a.lbl(gtx, step, 11, colText, font.Medium)
+						}),
+						layout.Rigid(layout.Spacer{Height: unit.Dp(6)}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							bw := gtx.Constraints.Max.X
+							return a.bar(gtx, frac, bw, gtx.Dp(unit.Dp(8)))
+						}),
+					)
+				}),
+				layout.Rigid(layout.Spacer{Width: unit.Dp(16)}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return a.btn(gtx, &a.clkCancel, "Stop", 96, 38, bGhost, true)
+				}),
+			)
+		})
 	}
 
 	if res != nil {
@@ -512,26 +539,28 @@ func (a *App) bottomBar(gtx layout.Context) layout.Dimensions {
 			r := *res
 			a.later(func() { revealPath(r.Path) })
 		}
-		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, fmt.Sprintf("Saved · %d pages · %s", res.Pages, sizeText(res.Bytes)), 12, colGreen, font.Bold)
-					}),
-					layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
-					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-						return a.lbl(gtx, res.Path, 10, colDim, font.Normal)
-					}),
-				)
-			}),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return a.btn(gtx, &a.clkOpen, "Open PDF", 120, 38, bPrimary, true)
-			}),
-			layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return a.btn(gtx, &a.clkFolder, "Show in folder", 150, 38, bGhost, true)
-			}),
-		)
+		return fixedRow(gtx, h, func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+				layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+					return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return a.lbl(gtx, fmt.Sprintf("Saved · %d pages · %s", res.Pages, sizeText(res.Bytes)), 12, colGreen, font.Bold)
+						}),
+						layout.Rigid(layout.Spacer{Height: unit.Dp(2)}.Layout),
+						layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+							return a.lbl(gtx, res.Path, 10, colDim, font.Normal)
+						}),
+					)
+				}),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return a.btn(gtx, &a.clkOpen, "Open PDF", 120, 38, bPrimary, true)
+				}),
+				layout.Rigid(layout.Spacer{Width: unit.Dp(8)}.Layout),
+				layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+					return a.btn(gtx, &a.clkFolder, "Show in folder", 150, 38, bGhost, true)
+				}),
+			)
+		})
 	}
 
 	if a.clkGo.Clicked(gtx) && n > 0 {
@@ -549,14 +578,16 @@ func (a *App) bottomBar(gtx layout.Context) layout.Dimensions {
 		msg = note
 		c = colAmber
 	}
-	return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
-		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
-			return a.lbl(gtx, msg, 11, c, font.Medium)
-		}),
-		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			return a.btn(gtx, &a.clkGo, "Create PDF", 176, 42, bPrimary, n > 0)
-		}),
-	)
+	return fixedRow(gtx, h, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle}.Layout(gtx,
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				return a.lbl(gtx, msg, 11, c, font.Medium)
+			}),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return a.btn(gtx, &a.clkGo, "Create PDF", 176, 42, bPrimary, n > 0)
+			}),
+		)
+	})
 }
 
 func (a *App) footer(gtx layout.Context) layout.Dimensions {

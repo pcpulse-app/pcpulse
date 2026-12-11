@@ -26,6 +26,12 @@ func init() {
 			}
 		}
 	}
+	skipUpdateCheck = os.Getenv("MPTP_NO_UPDATE") != ""
+	if v := os.Getenv("MPTP_SCALE"); v != "" {
+		if f, err := strconv.ParseFloat(v, 32); err == nil && f >= 0.5 && f <= 4 {
+			demoScale = float32(f)
+		}
+	}
 	setupDemo = func(a *App) {
 		dir := os.Getenv("MPTP_DEMO_DIR")
 		if dir != "" {

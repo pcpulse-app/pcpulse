@@ -54,6 +54,16 @@ func fillRect(gtx layout.Context, r image.Rectangle, c color.NRGBA) {
 	paint.Fill(gtx.Ops, c)
 }
 
+// fixedRow lays out one row of a fixed height with its content centred
+// vertically. Stack clears the minimum constraint, so a single-line label keeps
+// its own height instead of being stretched to the row height and painted
+// against the top edge of the row.
+func fixedRow(gtx layout.Context, h int, w layout.Widget) layout.Dimensions {
+	gtx.Constraints = layout.Exact(image.Pt(gtx.Constraints.Max.X, h))
+	layout.Stack{Alignment: layout.W}.Layout(gtx, layout.Stacked(w))
+	return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, h)}
+}
+
 // lbl draws one line of text, cut with an ellipsis if it does not fit.
 func (a *App) lbl(gtx layout.Context, s string, size unit.Sp, c color.NRGBA, w font.Weight) layout.Dimensions {
 	l := material.Label(a.th, size, s)
