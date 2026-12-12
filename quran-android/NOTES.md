@@ -1,4 +1,11 @@
-# القرآن الكريم - Android, v1.0.2
+# القرآن الكريم - Android, v1.0.3
+# v1.0.3: touch and scroll behave like a normal Android list. The finger velocity is read over the last
+#         90 ms (was: one raw move divided by a 1 ms floor, which reported 3x the real speed), capped at
+#         2200 units/s and coasted with a 0.30 s decay, so a hard flick travels 672 units (~0.8 screen,
+#         ~13 lines) in 1.4 s instead of 1466 units in 1.9 s. A tap that stops a fling no longer opens a
+#         surah. Screen changes use a smooth in-and-out curve over 0.34 s and the draw loop is paced to
+#         60 frames a second instead of free-running.
+# v1.0.2
 # v1.0.2: Quran text drawn in a plain, comfortable reading font (Noto Naskh Arabic Regular) instead of
 #         Amiri Quran, which the user said hurt his eyes; the text itself is untouched.
 #         Light and dark mode, switched by the sun/moon control on the home screen and in the reader

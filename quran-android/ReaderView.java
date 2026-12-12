@@ -8,6 +8,7 @@ import android.view.SurfaceView;
 
 public class ReaderView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
     final Ui ui;
+    static final long FRAME_NS = 16666667L;   // 60 frames a second
     volatile boolean running;
     Thread thread;
 
@@ -44,7 +45,7 @@ public class ReaderView extends SurfaceView implements SurfaceHolder.Callback, R
 
     @Override
     public void run() {
-        long last = System.nanoTime();
+        long last = System.nanoTime(), next = last + FRAME_NS;
         while (running) {
             long now = System.nanoTime();
             float dt = (now - last) / 1e9f;
@@ -66,7 +67,13 @@ public class ReaderView extends SurfaceView implements SurfaceHolder.Callback, R
                     try { getHolder().unlockCanvasAndPost(c); } catch (Exception ignored) {}
                 }
             }
-            if (c == null) { try { Thread.sleep(16); } catch (InterruptedException ignored) {} }
+            // keep an even frame rhythm: the drawing must not free-run faster than the screen
+            long wait = next - System.nanoTime();
+            if (wait > 1000000L) {
+                try { Thread.sleep(wait / 1000000L, (int) (wait % 1000000L)); } catch (InterruptedException ignored) {}
+            }
+            next += FRAME_NS;
+            if (next < System.nanoTime()) next = System.nanoTime() + FRAME_NS;
         }
     }
 

@@ -22,7 +22,11 @@ public class Ui {
     int tab = 0;                                  // 0 surahs, 1 juz
     int cur = 0, fontIdx = 2;
     float homeScroll = 0, readScroll = 0, vel = 0, checkScroll = 0;
-    float downX, downY, lastY; long lastT; boolean moved;
+    float downX, downY, lastY; long lastT; boolean moved, stopFling;
+    // finger samples over the last ~90 ms, the way Android's VelocityTracker reads a drag
+    static final float MAXV = 2200f, DECAY = 0.30f;
+    final float[] vsY = new float[10]; final long[] vsT = new long[10];
+    int vsN = 0, vsI = 0;
     float pressY = -1, pressT = 0; int pressRow = -1;
     int resumeSurah = -1, resumeAyah = 0;
     boolean dark = false;
@@ -266,10 +270,12 @@ public class Ui {
     public void touch(int action, float sx, float sy) {
         float z = g.zoom <= 0 ? 1f : g.zoom;
         float x = sx / z, y = sy / z;
-        long now = System.currentTimeMillis();
-        if (anim < 0.6f) return;
+        long now = System.nanoTime() / 1000000L;
+        if (anim < 0.55f) return;
         if (action == 0) {
+            stopFling = vel != 0;                 // a tap that stops a fling must not open anything
             downX = x; downY = lastY = y; moved = false; vel = 0; lastT = now;
+            vsN = 0; vsI = 0; sample(y, now);
         } else if (action == 1) {
             float dy = y - lastY;
             if (Math.abs(y - downY) > 7) moved = true;
@@ -277,13 +283,37 @@ public class Ui {
                 if (screen == HOME) homeScroll = clamp(homeScroll - dy, 0, maxHome());
                 else if (screen == READ) readScroll = clamp(readScroll - dy, 0, maxRead());
                 else if (screen == CHECK) checkScroll = clamp(checkScroll - dy, 0, 120);
-                float dt = Math.max(1, now - lastT) / 1000f;
-                vel = -dy / dt;
             }
             lastY = y; lastT = now;
+            sample(y, now);
         } else if (action == 2) {
-            if (!moved) tap(x, y); else if (System.currentTimeMillis() - lastT > 120) vel = 0;
+            if (!moved) { vel = 0; if (!stopFling) tap(x, y); }
+            else vel = fling();
+            stopFling = false;
         }
+    }
+
+    void sample(float y, long t) {
+        vsY[vsI] = y; vsT[vsI] = t; vsI = (vsI + 1) % vsY.length;
+        if (vsN < vsY.length) vsN++;
+    }
+
+    /** the finger's speed over the last 90 ms as a scroll velocity: up to MAXV, and 0 if it had already stopped */
+    float fling() {
+        if (vsN < 2) return 0;
+        int newest = (vsI - 1 + vsY.length) % vsY.length;
+        long tNew = vsT[newest];
+        if (System.nanoTime() / 1000000L - tNew > 100) return 0;   // held still, then lifted
+        int oldest = newest;
+        for (int k = 1; k < vsN; k++) {
+            int idx = (newest - k + vsY.length) % vsY.length;
+            if (tNew - vsT[idx] > 90) break;
+            oldest = idx;
+        }
+        long dt = tNew - vsT[oldest];
+        if (dt < 16) return 0;                                      // too short to judge
+        float v = (vsY[oldest] - vsY[newest]) / (dt / 1000f);        // finger moving up scrolls forward
+        return clamp(v, -MAXV, MAXV);
     }
 
     void tap(float x, float y) {
@@ -357,15 +387,15 @@ public class Ui {
     public void update(float dt) {
         if (dt > 0.1f) dt = 0.1f;
         t += dt;
-        if (anim < 1f) anim = Math.min(1f, anim + dt / 0.32f);
+        if (anim < 1f) anim = Math.min(1f, anim + dt / 0.34f);
         if (introT > 0) introT = Math.max(0, introT - dt);
         if (pressT > 0) pressT = Math.max(0, pressT - dt);
         checkT += dt;
         if (vel != 0) {
             if (screen == HOME) homeScroll = clamp(homeScroll + vel * dt, 0, maxHome());
             else if (screen == READ) readScroll = clamp(readScroll + vel * dt, 0, maxRead());
-            vel *= Math.pow(0.03f, dt);
-            if (Math.abs(vel) < 6) vel = 0;
+            vel *= Math.exp(-dt / DECAY);
+            if (Math.abs(vel) < 20) vel = 0;
             if (screen == HOME && (homeScroll <= 0 || homeScroll >= maxHome())) vel = 0;
             if (screen == READ && (readScroll <= 0 || readScroll >= maxRead())) vel = 0;
         }
@@ -374,6 +404,9 @@ public class Ui {
     // ---------------------------------------------------------------- render
     static float ease(float p) { float q = 1 - p; return 1 - q * q * q; }
 
+    /** smooth start and smooth stop, for the screen change */
+    static float ease2(float p) { return p * p * (3 - 2 * p); }
+
     public void render(Canvas c) {
         if (W == 0) return;
         g.begin(c, W, H);
@@ -381,16 +414,16 @@ public class Ui {
         if (anim >= 1f) {
             drawScreen(screen);
         } else {
-            float e = ease(anim);
+            float e = ease2(anim);
             float vw = Px.VW;
             if (dir > 0) {
-                c.save(); c.translate(vw * 0.22f * e, 0); drawScreen(prevScreen); c.restore();
+                c.save(); c.translate(vw * 0.15f * e, 0); drawScreen(prevScreen); c.restore();
                 g.rect(0, 0, Px.VW, Px.VH, ((int) (0x22 * (1 - e)) << 24) | 0x0E5A4F);
                 float dx = -(1 - e) * vw;
                 c.save(); c.translate(dx, 0); g.rect(0, 0, Px.VW, Px.VH, Art.WHITE); drawScreen(screen);
                 g.rect(Px.VW - 1, 0, 8, Px.VH, 0x12000000); c.restore();
             } else {
-                c.save(); c.translate(-vw * 0.22f * (1 - e), 0); drawScreen(screen); c.restore();
+                c.save(); c.translate(-vw * 0.15f * (1 - e), 0); drawScreen(screen); c.restore();
                 float dx = -e * vw;
                 c.save(); c.translate(dx, 0); drawScreen(prevScreen); g.rect(Px.VW - 1, 0, 8, Px.VH, 0x12000000); c.restore();
             }
