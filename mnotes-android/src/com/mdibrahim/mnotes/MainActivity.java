@@ -43,7 +43,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    public static final String VERSION = "1.0.6";
+    public static final String VERSION = "1.0.7";
     static final String PREFIX = "mnotes-android-v";
     static final int EXPORT = 4101, IMPORT = 4102;
 
@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
     public Lock lock;
     public Lock medLock;
     public Lock adultLock;
+    private int adultTaps = 0;
+    private long adultTapAt = 0;
     private ArrayList<Store.Item> adultWorking;
     private ArrayList<Store.Folder> adultFolderWorking;
     private ArrayList<Store.Item> medWorking;
@@ -831,11 +833,59 @@ public class MainActivity extends Activity {
         body.addView(creditBlock());
         body.addView(UI.spacer(this, 10));
         LinearLayout btns = UI.dialogButtons(this);
+        // no visible control here: three taps on the empty space left of Close reveal or hide the 18+ card
+        View hotspot = new View(this);
+        hotspot.setLayoutParams(new LinearLayout.LayoutParams(0, UI.ip(this, 44), 1f));
+        hotspot.setBackgroundColor(0x00000000);
+        hotspot.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { adultTap(); }
+        });
+        btns.addView(hotspot);
         TextView ok = UI.flatButton(this, "Close", Palette.accent());
         ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
         btns.addView(ok);
         body.addView(btns);
         showCenter(body);
+    }
+
+    /** Scroll the home list to its end, where the 18+ card sits. */
+    void scrollHomeToBottom() {
+        ArrayList<View> all = new ArrayList<View>();
+        collectViews(stack, all);
+        for (View v : all) {
+            if (v instanceof android.widget.ScrollView) {
+                android.widget.ScrollView sv = (android.widget.ScrollView) v;
+                sv.smoothScrollTo(0, Math.max(0, sv.getChildCount() > 0
+                        ? sv.getChildAt(0).getHeight() - sv.getHeight() : 0));
+            }
+        }
+    }
+
+    static void collectViews(View v, ArrayList<View> out) {
+        out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectViews(g.getChildAt(i), out);
+        }
+    }
+
+    public boolean adultVisible() { return prefs.getBoolean("adultVisible", false); }
+
+    /** Three quick taps toggle the 18+ card on the home screen. Nothing marks the spot. */
+    void adultTap() {
+        long now = System.currentTimeMillis();
+        if (now - adultTapAt > 2000) adultTaps = 0;
+        adultTaps++;
+        adultTapAt = now;
+        if (adultTaps >= 3) {
+            adultTaps = 0;
+            boolean show = !adultVisible();
+            prefs.edit().putBoolean("adultVisible", show).apply();
+            closeOverlayNow();
+            showHome(true);
+            // bring the bottom of the list into view so the change is visible straight away
+            stack.postDelayed(new Runnable() { public void run() { scrollHomeToBottom(); } }, 320);
+        }
     }
 
     // ---------------- backup ----------------

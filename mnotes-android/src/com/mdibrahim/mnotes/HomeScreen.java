@@ -118,11 +118,13 @@ public class HomeScreen {
                     a.push(new TextsScreen(a, TextsScreen.MEDICINES).build(), null);
                 } }));
 
-        body.addView(UI.spacer(a, 12));
-        body.addView(card(Icon.LOCK, "18+", "Locked · private to you", Palette.danger(), 600,
-                new Runnable() { public void run() {
-                    a.push(new AdultScreen(a).build(), null);
-                } }));
+        if (a.adultVisible()) {
+            body.addView(UI.spacer(a, 12));
+            body.addView(card(Icon.LOCK, "18+", "Locked · private to you", Palette.danger(), 600,
+                    new Runnable() { public void run() {
+                        a.push(new AdultScreen(a).build(), null);
+                    } }));
+        }
 
         body.addView(UI.spacer(a, 12));
         int tracks = a.store.music.size();

@@ -539,6 +539,72 @@ public class Flow {
         assertTrue(texts.toString().contains("Oud mix"));
     }
 
+    @Test public void adultCardIsHiddenUntilThreeTapsInTheAboutCard() throws Exception {
+        MainActivity m = start();
+        assertFalse("18+ must start hidden", m.adultVisible());
+        View home = new HomeScreen(m).build();
+        home.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        home.layout(0, 0, 1080, 2400);
+        ArrayList<String> t0 = new ArrayList<String>();
+        collectTexts(home, t0);
+        assertFalse("home must not show 18+ by default", t0.contains("18+"));
+
+        // the About card carries an invisible tap target with no text and no background
+        m.about();
+        View overlay = m.overlay;
+        assertNotNull(overlay);
+        ArrayList<View> all = new ArrayList<View>();
+        walk(overlay, all);
+        View hotspot = null;
+        for (View v : all) {
+            if (v.getClass() == View.class && v.isClickable()
+                    && (v.getBackground() == null || v.getBackground().getAlpha() == 0)) {
+                if (v.getWidth() > 0 || v.getLayoutParams() instanceof LinearLayout.LayoutParams) hotspot = v;
+            }
+        }
+        assertNotNull("no invisible tap target in the About card", hotspot);
+        ArrayList<String> at = new ArrayList<String>();
+        collectTexts(overlay, at);
+        assertTrue(at.toString().contains("Designed by Mohamed Ibrahim"));
+
+        // two taps change nothing
+        m.adultTap();
+        m.adultTap();
+        assertFalse(m.adultVisible());
+        // the third reveals it
+        m.adultTap();
+        assertTrue("three taps reveal 18+", m.adultVisible());
+        View home2 = new HomeScreen(m).build();
+        home2.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        home2.layout(0, 0, 1080, 2400);
+        ArrayList<String> t1 = new ArrayList<String>();
+        collectTexts(home2, t1);
+        assertTrue("revealed home shows the 18+ card", t1.contains("18+"));
+
+        // three more hide it again
+        m.adultTap(); m.adultTap(); m.adultTap();
+        assertFalse("three more taps hide it", m.adultVisible());
+        View home3 = new HomeScreen(m).build();
+        home3.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        home3.layout(0, 0, 1080, 2400);
+        ArrayList<String> t2 = new ArrayList<String>();
+        collectTexts(home3, t2);
+        assertFalse(t2.contains("18+"));
+
+        // and it is still password-locked when it is shown
+        m.adultTap(); m.adultTap(); m.adultTap();
+        View adult = new AdultScreen(m).build();
+        adult.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        adult.layout(0, 0, 1080, 2400);
+        ArrayList<String> ta = new ArrayList<String>();
+        collectTexts(adult, ta);
+        assertTrue(ta.toString().contains("password"));
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());

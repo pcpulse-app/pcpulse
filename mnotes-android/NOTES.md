@@ -1,4 +1,7 @@
-# M Notes - Android, v1.0.6
+# M Notes - Android, v1.0.7
+# v1.0.7: the 18+ card is hidden on the home screen until three quick taps on the empty space at the bottom
+#         left of the About card (left of Close, no visible control, no hint). Three more taps hide it again.
+#         The section itself is unchanged: still password-locked, encrypted, out of search. MainActivity.adultTap().
 # v1.0.6: adds the Music section (his request 06:57): plain free-text notes with folders, in search and backup,
 #         both modes. Same code path as Posts/Captions/Job messages (TextsScreen type MUSIC, Store.music).
 # v1.0.5: 18+ section, links and notes in one list, always locked, encrypted, out of search, ciphertext in backup.

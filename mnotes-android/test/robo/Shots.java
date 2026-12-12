@@ -42,6 +42,32 @@ public class Shots {
         System.out.println("shot " + name);
     }
 
+    static void collect(View v, ArrayList<View> out) {
+        out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    static void scrollHomeToBottom(MainActivity m) {
+        View decor = m.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, W, H);
+        ArrayList<View> all = new ArrayList<View>();
+        collect(decor, all);
+        for (View v : all) {
+            if (v instanceof android.widget.ScrollView) {
+                android.widget.ScrollView sv = (android.widget.ScrollView) v;
+                sv.fullScroll(View.FOCUS_DOWN);
+                sv.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+                sv.layout(0, 0, W, H);
+            }
+        }
+    }
+
     static void fill(MainActivity m) throws Exception {
         // folders
         Store.Folder f1 = new Store.Folder("f1", "Design programs");
@@ -206,6 +232,16 @@ public class Shots {
         fill(m);
         m.showHome(false);
         shot(m, "01-home-dark");
+        m.about();
+        shot(m, "01b-about-dark");
+        m.closeOverlayNow();
+        m.adultTap(); m.adultTap(); m.adultTap();
+        m.showHome(false);
+        shot(m, "01c-home-adult-revealed");
+        scrollHomeToBottom(m);
+        shot(m, "01d-home-adult-revealed-bottom");
+        m.adultTap(); m.adultTap(); m.adultTap();
+        m.showHome(false);
         m.setDark(false);
         shot(m, "02-home-light");
         m.setDark(true);
