@@ -10,7 +10,7 @@ public class T {
     static Ui ui() throws Exception {
         Ui u = new Ui(new Ui.Store() { public int getInt(String k, int d) { return d; } public void putInt(String k, int v) { } },
                       new Ui.Host() { public void vibrate(int ms) { } public void openUrl(String x) { } });
-        u.setFonts(new Typeface(FontLoader.load("sans_ar.ttf")), new Typeface(FontLoader.load("sans_ar_bold.ttf")), new Typeface(FontLoader.load("kufi.ttf")), new Typeface(FontLoader.load("kufi_reg.ttf")), new Typeface(FontLoader.load("amiri_bold.ttf")), new Typeface(FontLoader.load("AmiriQuran.ttf")));
+        u.setFonts(new Typeface(FontLoader.load("sans_ar.ttf")), new Typeface(FontLoader.load("sans_ar_bold.ttf")), new Typeface(FontLoader.load("kufi.ttf")), new Typeface(FontLoader.load("kufi_reg.ttf")), new Typeface(FontLoader.load("amiri_bold.ttf")), new Typeface(FontLoader.load("QuranText.ttf")));
         u.restore(); u.resize(1080, 2400); u.setInsets(96, 72);
         u.g.zoom = 3f;
         return u;

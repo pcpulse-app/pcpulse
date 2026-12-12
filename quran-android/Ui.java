@@ -6,7 +6,7 @@ import java.util.ArrayList;
 
 public class Ui {
     public interface Store { int getInt(String k, int d); void putInt(String k, int v); }
-    public interface Host { void vibrate(int ms); void openUrl(String u); }
+    public interface Host { void vibrate(int ms); void openUrl(String u); void bars(boolean dark); }
 
     static final int HOME = 0, READ = 1, CHECK = 2;
     static final float ROW = 62f, BAR = 54f, MARGIN = 18f;
@@ -25,6 +25,7 @@ public class Ui {
     float downX, downY, lastY; long lastT; boolean moved;
     float pressY = -1, pressT = 0; int pressRow = -1;
     int resumeSurah = -1, resumeAyah = 0;
+    boolean dark = false;
     Quran.Report report;
     float checkT = 0;
 
@@ -63,11 +64,23 @@ public class Ui {
     }
 
     public void restore() {
+        dark = store.getInt("dark", 0) == 1;
+        Art.apply(dark);
         fontIdx = Math.max(0, Math.min(SIZES.length - 1, store.getInt("font", 2)));
         resumeSurah = store.getInt("rs", -1);
         resumeAyah = store.getInt("ra", 0);
         if (resumeSurah < 0 || resumeSurah > 113) resumeSurah = -1;
         screen = HOME; prevScreen = HOME; anim = 1;
+    }
+
+    public boolean isDark() { return dark; }
+
+    /** light / dark: the palette changes, nothing else */
+    public void setDark(boolean d) {
+        dark = d;
+        Art.apply(d);
+        store.putInt("dark", d ? 1 : 0);
+        if (host != null) host.bars(d);
     }
 
     static String ar(int n) {
@@ -289,6 +302,7 @@ public class Ui {
         if (y < top) return;
         float yy = y + homeScroll;
         float h0 = heroH();
+        if (yy >= top + 10 && yy <= top + 46 && x >= 282 && x <= 360) { setDark(!dark); host.vibrate(6); return; }
         if (resumeSurah >= 0 && yy >= h0 + 8 && yy <= h0 + 80) { openSurah(resumeSurah, resumeAyah); return; }
         float tabY = homeTop() - 52;
         if (yy >= tabY && yy <= tabY + 40) {
@@ -316,6 +330,7 @@ public class Ui {
         float top = iT();
         if (y < top + BAR) {
             if (x > Px.VW - 64) back();
+            else if (x >= 248 && x <= 292) { setDark(!dark); host.vibrate(6); }
             else if (x < 52 && x > 6) { if (fontIdx > 0) { fontIdx--; relayout(); host.vibrate(6); } }
             else if (x >= 52 && x < 98) { if (fontIdx < SIZES.length - 1) { fontIdx++; relayout(); host.vibrate(6); } }
             return;
@@ -410,16 +425,17 @@ public class Ui {
         g.atextC("القرآن الكريم", cx, sy + top + 92, 38, Art.TEAL);
         g.textC("برواية حفص عن عاصم — الرسم العثماني", cx, sy + top + 122, 11, Art.MUTED);
         Art.divider(g, cx, sy + top + 144, 200);
+        themePill(284, sy + top + 12);
         g.rect(0, sy + hh - 1, Px.VW, 1, Art.LINE);
         float y = sy + hh;
         if (resumeSurah >= 0) {
             float cy = y + 8;
-            g.rrect(16, cy + 1.5f, Px.VW - 32, 72, 16, 0x10000000);
-            g.rrect(16, cy, Px.VW - 32, 72, 16, Art.TEAL);
+            g.rrect(16, cy + 1.5f, Px.VW - 32, 72, 16, Art.SHADOW);
+            g.rrect(16, cy, Px.VW - 32, 72, 16, Art.CARD_FILL);
             Art.pattern(g, 16, cy, 120, 72, 0x16FFFFFF, 30);
-            g.ktextR("تابع القراءة", Px.VW - 36, cy + 28, 12, Art.GOLD_L);
-            g.ktextR("سورة " + Meta.NAMES[resumeSurah], Px.VW - 36, cy + 54, 19, 0xFFFFFFFF);
-            g.textC("الآية " + ar(resumeAyah), 76, cy + 42, 12, 0xFFFFFFFF);
+            g.ktextR("تابع القراءة", Px.VW - 36, cy + 28, 12, Art.GOLD);
+            g.ktextR("سورة " + Meta.NAMES[resumeSurah], Px.VW - 36, cy + 54, 19, Art.ON_CARD);
+            g.textC("الآية " + ar(resumeAyah), 76, cy + 42, 12, Art.ON_CARD);
             g.star(40, cy + 36, 6, 8, 0.45f, Art.GOLD);
         }
         float ty = homeTop() - 52 + sy;
@@ -427,9 +443,9 @@ public class Ui {
         float tx = 16, tw = Px.VW - 32;
         g.rrect(tx, ty, tw, 40, 20, Art.CREAM);
         float half = tw / 2f;
-        g.rrect(tx + 3 + (tab == 0 ? half : 0), ty + 3, half - 3, 34, 17, Art.TEAL);
-        g.ktextC("السور", tx + half + half / 2f, ty + 25, 14, tab == 0 ? 0xFFFFFFFF : Art.TEAL);
-        g.ktextC("الأجزاء", tx + half / 2f, ty + 25, 14, tab == 1 ? 0xFFFFFFFF : Art.TEAL);
+        g.rrect(tx + 3 + (tab == 0 ? half : 0), ty + 3, half - 3, 34, 17, Art.CARD_FILL);
+        g.ktextC("السور", tx + half + half / 2f, ty + 25, 14, tab == 0 ? Art.ON_CARD : Art.TEAL);
+        g.ktextC("الأجزاء", tx + half / 2f, ty + 25, 14, tab == 1 ? Art.ON_CARD : Art.TEAL);
 
         int n = tab == 0 ? 114 : 30;
         float base = sy + homeTop();
@@ -528,18 +544,53 @@ public class Ui {
         g.line(Px.VW - 20, top + 27, Px.VW - 28, top + 35, Art.GOLD_D, 2.2f);
         fontBtn(30, top + 27, false, fontIdx > 0);
         fontBtn(76, top + 27, true, fontIdx < SIZES.length - 1);
+        themeBtn(270, top + 27);
         float prog = maxRead() > 0 ? readScroll / maxRead() : 0;
-        g.rect(0, bh - 2.5f, Px.VW, 2.5f, 0xFFEFE6CF);
+        g.rect(0, bh - 2.5f, Px.VW, 2.5f, Art.CREAM_D);
         g.rect(Px.VW * (1 - prog), bh - 2.5f, Px.VW * prog, 2.5f, Art.GOLD);
         g.rect(0, 0, Px.VW, top, Art.CREAM);
     }
 
     void fontBtn(float cx, float cy, boolean plus, boolean on) {
-        g.circle(cx, cy, 18, on ? Art.TEAL_PALE : 0xFFF4F2EC);
+        g.circle(cx, cy, 18, on ? Art.TEAL_PALE : Art.BTN);
         g.ring(cx, cy, 18, on ? Art.TEAL_L : Art.LINE, 1.2f);
         int col = on ? Art.TEAL : Art.MUTED;
         g.line(cx - 7, cy, cx + 7, cy, col, 2.2f);
         if (plus) g.line(cx, cy - 7, cx, cy + 7, col, 2.2f);
+    }
+
+    // ---------------------------------------------------------------- light / dark switch
+    void sun(float cx, float cy, float r, int col) {
+        g.circle(cx, cy, r * 0.50f, col);
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            float x1 = cx + (float) Math.cos(a) * r * 0.76f, y1 = cy + (float) Math.sin(a) * r * 0.76f;
+            float x2 = cx + (float) Math.cos(a) * r * 1.06f, y2 = cy + (float) Math.sin(a) * r * 1.06f;
+            g.line(x1, y1, x2, y2, col, Math.max(1.1f, r * 0.19f));
+        }
+    }
+
+    void moon(float cx, float cy, float r, int col, int bg) {
+        g.circle(cx, cy, r * 0.95f, col);
+        g.circle(cx + r * 0.48f, cy - r * 0.28f, r * 0.88f, bg);
+    }
+
+    /** two halves, sun and moon: the lit half is the mode in use */
+    void themePill(float x, float y) {
+        float w = 72, h = 32, half = w / 2f;
+        g.rrect(x, y, w, h, h / 2f, Art.TEAL_PALE);
+        g.frame(x, y, w, h, h / 2f, Art.LINE, 1.2f);
+        if (dark) g.rrect(x + half, y + 3, half - 3, h - 6, (h - 6) / 2f, Art.CARD_FILL);
+        else g.rrect(x + 3, y + 3, half - 3, h - 6, (h - 6) / 2f, Art.CARD_FILL);
+        sun(x + half / 2f, y + h / 2f, 7.5f, dark ? Art.MUTED : Art.ON_CARD);
+        moon(x + half + half / 2f, y + h / 2f, 7.5f, dark ? Art.ON_CARD : Art.MUTED, dark ? Art.CARD_FILL : Art.TEAL_PALE);
+    }
+
+    void themeBtn(float cx, float cy) {
+        g.circle(cx, cy, 17, Art.BTN);
+        g.ring(cx, cy, 17, Art.LINE, 1.2f);
+        if (dark) moon(cx, cy, 8f, Art.TEAL, Art.BTN);
+        else sun(cx, cy, 8f, Art.TEAL);
     }
 
     void marker(float cx, float cy, float r0, int num) {
@@ -553,7 +604,7 @@ public class Ui {
     }
 
     void pill(float x, float y, float w, float h, String label, boolean on) {
-        g.rrect(x, y, w, h, h / 2, on ? Art.TEAL_PALE : 0xFFF4F2EC);
+        g.rrect(x, y, w, h, h / 2, on ? Art.TEAL_PALE : Art.BTN);
         g.frame(x, y, w, h, h / 2, on ? Art.TEAL_L : Art.LINE, 1.2f);
         g.ktextC(label, x + w / 2, y + h / 2 + 5, 13, on ? Art.TEAL : Art.MUTED);
     }
@@ -570,13 +621,13 @@ public class Ui {
         float y = sy + 16;
         boolean ok = r != null && r.allOk();
         float e = ease(clamp(checkT / 0.6f, 0, 1));
-        g.circle(cx, y + 40, 38 * e + 0.01f, ok ? Art.TEAL_PALE : 0xFFFBE9E7);
-        g.ring(cx, y + 40, 38 * e + 0.01f, ok ? Art.TEAL_L : 0xFFC0392B, 2.2f);
+        g.circle(cx, y + 40, 38 * e + 0.01f, ok ? Art.TEAL_PALE : Art.RED_PALE);
+        g.ring(cx, y + 40, 38 * e + 0.01f, ok ? Art.TEAL_L : Art.RED, 2.2f);
         if (ok && e > 0.5f) {
             g.line(cx - 15, y + 41, cx - 4, y + 52, Art.TEAL, 5f);
             g.line(cx - 4, y + 52, cx + 17, y + 28, Art.TEAL, 5f);
         }
-        g.ktextC(ok ? "النص سليم ومطابق" : "يوجد اختلاف في النص", cx, y + 106, 20, ok ? Art.TEAL : 0xFFC0392B);
+        g.ktextC(ok ? "النص سليم ومطابق" : "يوجد اختلاف في النص", cx, y + 106, 20, ok ? Art.TEAL : Art.RED);
         float ry = y + 130;
         if (r != null) {
             ry = line(ry, "عدد الآيات", ar(r.total) + " من " + ar(Meta.TOTAL), r.totalOk);
@@ -607,7 +658,7 @@ public class Ui {
         g.rrect(16, y, Px.VW - 32, 40, 12, Art.PAPER);
         g.frame(16, y, Px.VW - 32, 40, 12, Art.LINE, 1f);
         g.ktextR(label, Px.VW - 30, y + 25, 12.5f, Art.INK);
-        g.ktextC(val, 80, y + 25, 12.5f, ok ? Art.TEAL : 0xFFC0392B);
+        g.ktextC(val, 80, y + 25, 12.5f, ok ? Art.TEAL : Art.RED);
         return y + 48;
     }
 }

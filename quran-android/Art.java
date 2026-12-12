@@ -2,10 +2,31 @@ package com.mdibrahim.quran;
 
 /** ornaments, all drawn in code: geometric pattern, medallions, dividers, prayer beads */
 public class Art {
-    public static final int WHITE = 0xFFFFFFFF, PAPER = 0xFFFFFDF7, CREAM = 0xFFF8F3E6, CREAM_D = 0xFFEFE6CF;
-    public static final int TEAL = 0xFF0E5A4F, TEAL_L = 0xFF17796A, TEAL_PALE = 0xFFE7F1EE;
-    public static final int GOLD = 0xFFC8A24A, GOLD_L = 0xFFE7CE92, GOLD_D = 0xFF9A7A2E;
-    public static final int INK = 0xFF22302E, MUTED = 0xFF7C8B87, LINE = 0xFFE9E1CC;
+    // palette: set by apply(false) for the light mode and apply(true) for the dark mode
+    public static int WHITE, PAPER, CREAM, CREAM_D;
+    public static int TEAL, TEAL_L, TEAL_PALE;
+    public static int GOLD, GOLD_L, GOLD_D;
+    public static int INK, MUTED, LINE, BTN, CARD_FILL, ON_CARD, SHADOW, RED, RED_PALE;
+
+    static { apply(false); }
+
+    public static void apply(boolean dark) {
+        if (!dark) {
+            WHITE = 0xFFFFFFFF; PAPER = 0xFFFFFDF7; CREAM = 0xFFF8F3E6; CREAM_D = 0xFFEFE6CF;
+            TEAL = 0xFF0E5A4F; TEAL_L = 0xFF17796A; TEAL_PALE = 0xFFE7F1EE;
+            GOLD = 0xFFC8A24A; GOLD_L = 0xFFE7CE92; GOLD_D = 0xFF9A7A2E;
+            INK = 0xFF22302E; MUTED = 0xFF7C8B87; LINE = 0xFFE9E1CC;
+            BTN = 0xFFF4F2EC; CARD_FILL = 0xFF0E5A4F; ON_CARD = 0xFFFFFFFF;
+            SHADOW = 0x10000000; RED = 0xFFC0392B; RED_PALE = 0xFFFBE9E7;
+        } else {
+            WHITE = 0xFF0E1211; PAPER = 0xFF171D1B; CREAM = 0xFF131917; CREAM_D = 0xFF232B28;
+            TEAL = 0xFF63C3AD; TEAL_L = 0xFF3F8D7D; TEAL_PALE = 0xFF1B2925;
+            GOLD = 0xFFD9B96A; GOLD_L = 0xFF7C6736; GOLD_D = 0xFFB99746;
+            INK = 0xFFEDE7D8; MUTED = 0xFF8E9C97; LINE = 0xFF2A322F;
+            BTN = 0xFF1E2523; CARD_FILL = 0xFF17332D; ON_CARD = 0xFFEAF4F0;
+            SHADOW = 0x60000000; RED = 0xFFE2705F; RED_PALE = 0xFF2A1C19;
+        }
+    }
 
     /** faint eight point star lattice, used behind headers */
     public static void pattern(Px g, float x, float y, float w, float h, int col, float step) {

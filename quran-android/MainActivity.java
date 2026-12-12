@@ -34,7 +34,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.0.2";
     static final String PREFIX = "quran-android-v";
     final Handler ui = new Handler(Looper.getMainLooper());
     Ui reader;
@@ -55,9 +55,6 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
         if (Build.VERSION.SDK_INT >= 28) w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
-        int fl = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        if (Build.VERSION.SDK_INT >= 26) fl |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        w.getDecorView().setSystemUiVisibility(fl);
 
         reader = new Ui(new Ui.Store() {
             public int getInt(String k, int d) { return prefs.getInt(k, d); }
@@ -67,6 +64,7 @@ public class MainActivity extends Activity {
                 try { if (vib != null) vib.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)); } catch (Exception ignored) {}
             }
             public void openUrl(String u) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception e) { } }
+            public void bars(boolean dark) { applyBars(dark); }
         });
         try { Quran.load(getAssets().open("quran.txt")); } catch (Exception e) {
             Toast.makeText(this, "تعذر قراءة ملف المصحف", Toast.LENGTH_LONG).show();
@@ -77,9 +75,10 @@ public class MainActivity extends Activity {
         try { kufi = Typeface.createFromAsset(getAssets(), "kufi.ttf"); } catch (Exception e) { kufi = Typeface.DEFAULT_BOLD; }
         try { kufiR = Typeface.createFromAsset(getAssets(), "kufi_reg.ttf"); } catch (Exception e) { kufiR = Typeface.DEFAULT; }
         try { display = Typeface.createFromAsset(getAssets(), "amiri_bold.ttf"); } catch (Exception e) { display = kufi; }
-        try { quran = Typeface.createFromAsset(getAssets(), "AmiriQuran.ttf"); } catch (Exception e) { quran = Typeface.DEFAULT; }
+        try { quran = Typeface.createFromAsset(getAssets(), "QuranText.ttf"); } catch (Exception e) { quran = Typeface.DEFAULT; }
         reader.setFonts(body, bodyB, kufi, kufiR, display, quran);
         reader.restore();
+        applyBars(reader.isDark());
 
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -101,6 +100,16 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         synchronized (reader) { reader.save(); }
+    }
+
+    /** status and navigation bar icons: dark on the light mode, light on the dark mode */
+    void applyBars(boolean dark) {
+        int fl = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        if (!dark) {
+            fl |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) fl |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(fl);
     }
 
     @Override
