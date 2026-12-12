@@ -1,0 +1,255 @@
+package com.mdibrahim.mnotes;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowDialog;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+
+import static org.junit.Assert.*;
+
+/** Walks the real flows: password lock, folders, search, share, backup round trip. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, qualifiers = "w411dp-h914dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class Flow {
+
+    static MainActivity start() {
+        UI.anim = false;
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        return c.get();
+    }
+
+    static void walk(View v, java.util.List<View> out) {
+        out.add(v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), out);
+        }
+    }
+
+    static View findClickable(View root, String contains) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        for (View v : all) {
+            if (v instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) v).getText();
+                if (t != null && t.toString().contains(contains)) return v;
+            }
+        }
+        return null;
+    }
+
+    @Test public void passwordLockProtectsEntries() throws Exception {
+        MainActivity m = start();
+        assertFalse(m.lock.hasPassword());
+        assertTrue(m.lock.create("hunter2", "my hint"));
+        assertTrue(m.lock.isUnlocked());
+
+        ArrayList<Store.Item> list = new ArrayList<Store.Item>();
+        Store.Item it = Store.Item.make();
+        it.title = "Passport";
+        it.fields.add(new Store.Field("Number", "A1234567"));
+        list.add(it);
+        JSONObject o = new JSONObject();
+        o.put("items", Store.itemsJson(list));
+        m.lock.save(o);
+
+        m.lock.lock();
+        assertFalse(m.lock.isUnlocked());
+        assertNull(m.lock.plain());
+
+        // the file on disk must not contain the plain text
+        String raw = new String(java.nio.file.Files.readAllBytes(
+                new File(m.getFilesDir(), "important.json").toPath()), "UTF-8");
+        assertFalse("plain text leaked to disk", raw.contains("A1234567"));
+        assertFalse("title leaked to disk", raw.contains("Passport"));
+
+        assertFalse(m.lock.unlock("wrong"));
+        assertTrue(m.lock.unlock("hunter2"));
+        assertTrue(m.lock.plain().toString().contains("A1234567"));
+
+        // change password: old one stops working
+        assertTrue(m.lock.changePassword("hunter2", "newpass1"));
+        m.lock.lock();
+        assertFalse(m.lock.unlock("hunter2"));
+        assertTrue(m.lock.unlock("newpass1"));
+        assertTrue(m.lock.plain().toString().contains("Passport"));
+    }
+
+    @Test public void foldersAndLinks() {
+        MainActivity m = start();
+        m.store.folders.add(new Store.Folder("fa", "Work"));
+        Store.Item l = Store.Item.make();
+        l.title = "Dribbble";
+        l.url = "https://dribbble.com";
+        l.folder = "fa";
+        m.store.links.add(l);
+        m.store.saveLinks();
+
+        // survives a reload from disk
+        Store again = new Store(m);
+        assertEquals(1, again.folders.size());
+        assertEquals("Work", again.folders.get(0).name);
+        assertEquals("https://dribbble.com", again.links.get(0).url);
+
+        again.deleteFolder("fa");
+        assertEquals(0, again.folders.size());
+        assertEquals("", again.links.get(0).folder);
+    }
+
+    @Test public void tappingALinkOpensTheBrowser() {
+        MainActivity m = start();
+        Store.Item l = Store.Item.make();
+        l.title = "Behance";
+        l.url = "https://www.behance.net";
+        m.store.links.add(l);
+        m.store.saveLinks();
+
+        View screen = new LinksScreen(m).build();
+        m.show(screen, false);
+        View title = findClickable(screen, "Behance");
+        assertNotNull(title);
+        // walk up to the card that carries the click listener
+        View card = title;
+        while (card != null && card.getId() == View.NO_ID && !(card instanceof LinearLayout)) card = (View) card.getParent();
+        View target = title;
+        for (int i = 0; i < 4 && target != null; i++) {
+            target.performClick();
+            Intent next = Shadows.shadowOf((Activity) m).getNextStartedActivity();
+            if (next != null) {
+                assertEquals(Intent.ACTION_VIEW, next.getAction());
+                assertEquals(Uri.parse("https://www.behance.net"), next.getData());
+                return;
+            }
+            target = (View) target.getParent();
+        }
+        fail("no browser intent was fired");
+    }
+
+    @Test public void shareOpensTheShareSheet() {
+        MainActivity m = start();
+        m.shareText("Hello, this is my cover message.");
+        Intent i = Shadows.shadowOf(m).getNextStartedActivity();
+        assertNotNull(i);
+        assertEquals(Intent.ACTION_CHOOSER, i.getAction());
+    }
+
+    @Test public void backupRoundTrip() throws Exception {
+        MainActivity m = start();
+        m.store.folders.add(new Store.Folder("fz", "Games"));
+        Store.Item l = Store.Item.make();
+        l.title = "itch.io";
+        l.url = "https://itch.io";
+        l.folder = "fz";
+        m.store.links.add(l);
+        m.store.saveLinks();
+        Store.Item p = Store.Item.make();
+        p.title = "A post";
+        p.body = "Long body text";
+        m.store.posts.add(p);
+        m.store.savePosts();
+        m.lock.create("pw1234", "");
+        ArrayList<Store.Item> imp = new ArrayList<Store.Item>();
+        Store.Item secret = Store.Item.make();
+        secret.title = "Secret note";
+        secret.notes = "hidden value";
+        imp.add(secret);
+        JSONObject io = new JSONObject();
+        io.put("items", Store.itemsJson(imp));
+        m.lock.save(io);
+
+        JSONObject backup = m.store.backup();
+        String json = backup.toString();
+        assertTrue(json.contains("itch.io"));
+        assertFalse("backup must not carry the plain secret", json.contains("hidden value"));
+
+        // wipe and restore
+        m.store.links.clear();
+        m.store.posts.clear();
+        m.store.saveLinks();
+        m.store.savePosts();
+        m.lock.wipe();
+        assertFalse(m.lock.hasPassword());
+
+        JSONObject fromFile = new JSONObject(json);
+        assertTrue(m.store.restore(fromFile));
+        assertEquals(1, m.store.links.size());
+        assertEquals("https://itch.io", m.store.links.get(0).url);
+        assertEquals(1, m.store.posts.size());
+
+        m.lock = new Lock(m);
+        assertTrue(m.lock.hasPassword());
+        assertTrue(m.lock.unlock("pw1234"));
+        assertTrue(m.lock.plain().toString().contains("hidden value"));
+    }
+
+    @Test public void searchFindsAcrossSections() {
+        MainActivity m = start();
+        Store.Item p = Store.Item.make();
+        p.title = "Ramadan campaign";
+        p.body = "Discount for the whole month";
+        m.store.posts.add(p);
+        Store.Item c = Store.Item.make();
+        c.title = "Caption one";
+        c.body = "ramadan kareem offer";
+        m.store.captions.add(c);
+
+        SearchScreen s = new SearchScreen(m);
+        assertTrue(s.matches(p, "discount"));
+        assertTrue(s.matches(c, "ramadan"));
+        assertFalse(s.matches(p, "nothing-like-this"));
+
+        // locked important data stays out of the search
+        assertTrue(s.importantItems().isEmpty());
+        m.lock.create("pw", "");
+        ArrayList<Store.Item> list = new ArrayList<Store.Item>();
+        Store.Item secret = Store.Item.make();
+        secret.title = "Bank password";
+        list.add(secret);
+        JSONObject o = new JSONObject();
+        try { o.put("items", Store.itemsJson(list)); } catch (Exception ignored) {}
+        m.lock.save(o);
+        m.lock.lock();
+        assertTrue(s.importantItems().isEmpty());
+    }
+
+    @Test public void everySectionRendersWithContent() throws Exception {
+        MainActivity m = start();
+        m.store.posts.add(Store.Item.make());
+        m.store.captions.add(Store.Item.make());
+        m.store.covers.add(Store.Item.make());
+        View[] screens = new View[]{
+                new HomeScreen(m).build(),
+                new LinksScreen(m).build(),
+                new ImportantScreen(m).build(),
+                new TextsScreen(m, TextsScreen.POSTS).build(),
+                new TextsScreen(m, TextsScreen.CAPTIONS).build(),
+                new TextsScreen(m, TextsScreen.COVERS).build(),
+                new SearchScreen(m).build()
+        };
+        for (View v : screens) {
+            v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+            v.layout(0, 0, 1080, 2400);
+            assertTrue(v.getWidth() > 0);
+        }
+    }
+}

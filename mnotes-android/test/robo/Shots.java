@@ -1,0 +1,187 @@
+package com.mdibrahim.mnotes;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+
+/** Renders every screen of M Notes on the real Android graphics stack (Skia) and writes PNGs. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, qualifiers = "w411dp-h914dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class Shots {
+
+    static final int W = 1080, H = 2400;
+    static final String OUT = "/tmp/shots/";
+
+    static void shot(Activity a, String name) throws Exception {
+        View decor = a.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, W, H);
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        decor.draw(c);
+        new java.io.File(OUT).mkdirs();
+        FileOutputStream out = new FileOutputStream(OUT + name + ".png");
+        b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        System.out.println("shot " + name);
+    }
+
+    static void fill(MainActivity m) throws Exception {
+        // folders
+        Store.Folder f1 = new Store.Folder("f1", "Design programs");
+        Store.Folder f2 = new Store.Folder("f2", "Learning");
+        m.store.folders.add(f1);
+        m.store.folders.add(f2);
+        m.store.links.add(link("Figma", "https://www.figma.com", f1.id));
+        m.store.links.add(link("Adobe Photoshop", "https://www.adobe.com/products/photoshop.html", f1.id));
+        m.store.links.add(link("Illustrator tutorials", "https://helpx.adobe.com/illustrator/tutorials.html", f2.id));
+        m.store.links.add(link("Coolors palette tool", "https://coolors.co", f2.id));
+        m.store.links.add(link("Behance", "https://www.behance.net", ""));
+        m.store.saveLinks();
+
+        Store.Item p = Store.Item.make();
+        p.title = "Why I stopped using filters";
+        p.body = "For three years I put a filter on every design I posted. Last month I deleted all of them and "
+                + "started posting the raw file. The reach dropped for a week, then it came back stronger, "
+                + "because people finally trusted what they were looking at.\n\nIf you are starting out, post the "
+                + "real thing. The work is better than the trick.";
+        p.updated = System.currentTimeMillis();
+        m.store.posts.add(p);
+        Store.Item p2 = Store.Item.make();
+        p2.title = "A logo is not a brand";
+        p2.body = "A logo is one asset. A brand is what people say about you when the logo is not on screen.";
+        p2.updated = System.currentTimeMillis() - 86400000L * 3;
+        m.store.posts.add(p2);
+        m.store.savePosts();
+
+        Store.Item c1 = Store.Item.make();
+        c1.title = "Ramadan offer";
+        c1.body = "رمضان كريم 🌙\nخصم 30% على كل تصاميم السوشيال ميديا هذا الأسبوع.\nاحجز مكانك قبل نهاية الأسبوع.";
+        c1.updated = System.currentTimeMillis();
+        m.store.captions.add(c1);
+        Store.Item c2 = Store.Item.make();
+        c2.title = "New logo launch";
+        c2.body = "New look, same hands behind it. Our new identity is live.";
+        c2.updated = System.currentTimeMillis() - 86400000L * 2;
+        m.store.captions.add(c2);
+        m.store.saveCaptions();
+
+        Store.Item v1 = Store.Item.make();
+        v1.title = "Graphic designer application";
+        v1.body = "Hello,\n\nI am Mohamed Ibrahim, a graphic designer with five years of experience in brand "
+                + "identity and social media design. I would like to apply for the designer position at your company.\n\n"
+                + "My portfolio: https://www.behance.net\n\nThank you for your time.";
+        v1.updated = System.currentTimeMillis();
+        m.store.covers.add(v1);
+        m.store.saveCovers();
+    }
+
+    static Store.Item link(String t, String u, String folder) {
+        Store.Item i = Store.Item.make();
+        i.title = t;
+        i.url = u;
+        i.folder = folder;
+        i.updated = System.currentTimeMillis();
+        return i;
+    }
+
+    static void important(MainActivity m, int count) throws Exception {
+        m.lock.create("test1234", "the usual one");
+        ArrayList<Store.Item> items = new ArrayList<Store.Item>();
+        Store.Item a = Store.Item.make();
+        a.title = "National ID";
+        a.fields.add(new Store.Field("Number", "29805120101234"));
+        a.fields.add(new Store.Field("Expiry", "2030-04-12"));
+        a.notes = "Scanned copy in the blue folder at home.";
+        items.add(a);
+        Store.Item b = Store.Item.make();
+        b.title = "Bank account";
+        b.fields.add(new Store.Field("Bank", "CIB"));
+        b.fields.add(new Store.Field("IBAN", "EG38 0019 0005 0000 0000 6302 143"));
+        items.add(b);
+        Store.Item c = Store.Item.make();
+        c.title = "Wi-Fi at the studio";
+        c.fields.add(new Store.Field("Network", "MD-Design-5G"));
+        c.fields.add(new Store.Field("Password", "studio-2026-pass"));
+        items.add(c);
+        JSONObject o = new JSONObject();
+        JSONArray arr = new JSONArray();
+        for (int i = 0; i < Math.min(count, items.size()); i++) arr.put(Store.itemsJson(items).get(i));
+        o.put("items", arr);
+        m.lock.save(o);
+    }
+
+    static void type(View root, String text) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        for (View v : all) {
+            if (v instanceof android.widget.EditText) {
+                ((android.widget.EditText) v).setText(text);
+                return;
+            }
+        }
+    }
+
+    static void walk(View v, ArrayList<View> out) {
+        out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), out);
+        }
+    }
+
+    @Test public void render() throws Exception {
+        UI.anim = false;
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity m = c.get();
+        fill(m);
+        m.showHome(false);
+        shot(m, "01-home-dark");
+        m.setDark(false);
+        shot(m, "02-home-light");
+        m.setDark(true);
+
+        m.push(new LinksScreen(m).build(), null);
+        shot(m, "03-links");
+        m.push(new TextsScreen(m, TextsScreen.POSTS).build(), null);
+        shot(m, "04-posts");
+        m.push(new TextsScreen(m, TextsScreen.CAPTIONS).build(), null);
+        shot(m, "05-captions");
+        m.push(new TextsScreen(m, TextsScreen.COVERS).build(), null);
+        shot(m, "06-job-messages");
+        m.push(new ImportantScreen(m).build(), null);
+        shot(m, "07-important-setup");
+        important(m, 3);
+        m.lock.lock();
+        m.push(new ImportantScreen(m).build(), null);
+        shot(m, "08-important-locked");
+        m.lock.unlock("test1234");
+        m.push(new ImportantScreen(m).build(), null);
+        shot(m, "09-important-list");
+        View search = new SearchScreen(m).build();
+        m.push(search, null);
+        type(search, "design");
+        shot(m, "10-search");
+        m.setDark(false);
+        m.push(new LinksScreen(m).build(), null);
+        shot(m, "11-links-light");
+        m.push(new ImportantScreen(m).build(), null);
+        shot(m, "12-important-light");
+    }
+}
