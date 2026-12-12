@@ -17,14 +17,27 @@ import java.util.UUID;
 /** Links, sorted into folders he names himself. */
 public class LinksScreen {
     private final MainActivity a;
+    private final boolean design;
     private String filter = "";   // folder id, "" = all
 
-    public LinksScreen(MainActivity a) { this.a = a; }
+    public LinksScreen(MainActivity a) { this(a, false); }
+
+    public LinksScreen(MainActivity a, boolean design) { this.a = a; this.design = design; }
+
+    ArrayList<Store.Folder> folders() { return a.store.linkFolders(design); }
+
+    ArrayList<Store.Item> items() { return a.store.linkItems(design); }
+
+    void save() { a.store.saveLinkSection(design); }
+
+    String folderName(String id) { return a.store.linkFolderName(design, id); }
+
+    String title() { return design ? "Design material" : "Links"; }
 
     public View build() {
         LinearLayout root = UI.col(a);
         root.setBackgroundColor(Palette.bg());
-        root.addView(a.header("Links", Icon.PLUS, new View.OnClickListener() {
+        root.addView(a.header(title(), Icon.PLUS, new View.OnClickListener() {
             public void onClick(View v) { edit(null); }
         }));
 
@@ -37,7 +50,7 @@ public class LinksScreen {
         scroll.addView(body, new FrameLayout.LayoutParams(-1, -2));
 
         ArrayList<Store.Item> list = new ArrayList<Store.Item>();
-        for (Store.Item it : a.store.links) if (filter.isEmpty() || it.folder.equals(filter)) list.add(it);
+        for (Store.Item it : items()) if (filter.isEmpty() || it.folder.equals(filter)) list.add(it);
 
         if (list.isEmpty()) {
             body.addView(emptyState());
@@ -65,7 +78,7 @@ public class LinksScreen {
         bar.addView(chip("All", filter.isEmpty(), new View.OnClickListener() {
             public void onClick(View v) { filter = ""; refresh(); }
         }));
-        for (final Store.Folder f : a.store.folders) {
+        for (final Store.Folder f : folders()) {
             View c = chip(f.name, f.id.equals(filter), new View.OnClickListener() {
                 public void onClick(View v) { filter = f.id; refresh(); }
             });
@@ -108,11 +121,12 @@ public class LinksScreen {
         badge.addView(new Icon(a, Icon.FOLDER, Palette.accent(), 34), ilp);
         c.addView(badge);
         c.addView(UI.spacer(a, 16));
-        TextView t = UI.text(a, "No links here yet", 17, Palette.ink(), UI.MED);
+        TextView t = UI.text(a, design ? "No design links yet" : "No links here yet", 17, Palette.ink(), UI.MED);
         t.setGravity(Gravity.CENTER);
         c.addView(t);
         c.addView(UI.spacer(a, 6));
-        TextView s = UI.text(a, "Save a link and put it in whatever folder you like.", 13, Palette.sub(), UI.REG);
+        TextView s = UI.text(a, design ? "Save the links you use for design work, in folders you name."
+                : "Save a link and put it in whatever folder you like.", 13, Palette.sub(), UI.REG);
         s.setGravity(Gravity.CENTER);
         c.addView(s);
         c.addView(UI.spacer(a, 18));
@@ -141,7 +155,7 @@ public class LinksScreen {
         url.setSingleLine(true);
         url.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         texts.addView(url);
-        String fn = a.store.folderName(it.folder);
+        String fn = folderName(it.folder);
         if (!fn.isEmpty()) {
             texts.addView(UI.spacer(a, 7));
             TextView tag = UI.text(a, fn, 11, Palette.gold(), UI.MED);
@@ -192,8 +206,8 @@ public class LinksScreen {
         body.addView(menuRow(d, Icon.TRASH, "Delete", new Runnable() { public void run() {
             a.confirm("Delete link", "Remove \"" + (it.title.isEmpty() ? it.url : it.title) + "\"?", "Delete",
                     new Runnable() { public void run() {
-                        a.store.links.remove(it);
-                        a.store.saveLinks();
+                        items().remove(it);
+                        save();
                         refresh();
                     } });
         } }));
@@ -236,7 +250,7 @@ public class LinksScreen {
                         String n = text.trim();
                         if (n.isEmpty()) return;
                         f.name = n;
-                        a.store.saveLinks();
+                        save();
                         refresh();
                     }
                 });
@@ -246,7 +260,7 @@ public class LinksScreen {
             public void run() {
                 a.confirm("Delete folder", "The links inside stay, they just move to All.", "Delete", new Runnable() {
                     public void run() {
-                        a.store.deleteFolder(f.id);
+                        a.store.deleteLinkFolder(design, f.id);
                         filter = "";
                         refresh();
                     }
@@ -264,8 +278,8 @@ public class LinksScreen {
             public void onText(String text) {
                 String n = text.trim();
                 if (n.isEmpty()) return;
-                a.store.folders.add(new Store.Folder(UUID.randomUUID().toString(), n));
-                a.store.saveLinks();
+                folders().add(new Store.Folder(UUID.randomUUID().toString(), n));
+                save();
                 refresh();
             }
         });
@@ -278,11 +292,11 @@ public class LinksScreen {
         body.addView(UI.text(a, "Move to", 16, Palette.ink(), UI.MED));
         body.addView(UI.spacer(a, 14));
         body.addView(menuRow(d, Icon.FOLDER, "No folder", new Runnable() {
-            public void run() { it.folder = ""; a.store.saveLinks(); refresh(); }
+            public void run() { it.folder = ""; save(); refresh(); }
         }));
-        for (final Store.Folder f : a.store.folders) {
+        for (final Store.Folder f : folders()) {
             body.addView(menuRow(d, Icon.FOLDER, f.name, new Runnable() {
-                public void run() { it.folder = f.id; a.store.saveLinks(); refresh(); }
+                public void run() { it.folder = f.id; save(); refresh(); }
             }));
         }
         body.addView(menuRow(d, Icon.PLUS, "New folder…", new Runnable() {
@@ -300,9 +314,9 @@ public class LinksScreen {
                 String n = text.trim();
                 if (n.isEmpty()) return;
                 Store.Folder f = new Store.Folder(UUID.randomUUID().toString(), n);
-                a.store.folders.add(f);
+                folders().add(f);
                 it.folder = f.id;
-                a.store.saveLinks();
+                save();
                 refresh();
             }
         });
@@ -340,7 +354,7 @@ public class LinksScreen {
                 chips.addView(chip("No folder", chosen[0].isEmpty(), new View.OnClickListener() {
                     public void onClick(View v) { chosen[0] = ""; }
                 }));
-                for (final Store.Folder f : a.store.folders) {
+                for (final Store.Folder f : folders()) {
                     View c = chip(f.name, f.id.equals(chosen[0]), new View.OnClickListener() {
                         public void onClick(View v) { chosen[0] = f.id; redraw(); }
                     });
@@ -353,7 +367,7 @@ public class LinksScreen {
                                 String n = text.trim();
                                 if (n.isEmpty()) return;
                                 Store.Folder f = new Store.Folder(UUID.randomUUID().toString(), n);
-                                a.store.folders.add(f);
+                                folders().add(f);
                                 chosen[0] = f.id;
                                 redraw();
                             }
@@ -384,8 +398,8 @@ public class LinksScreen {
                 it.url = u;
                 it.folder = chosen[0];
                 it.updated = System.currentTimeMillis();
-                if (existing == null) a.store.links.add(0, it);
-                a.store.saveLinks();
+                if (existing == null) items().add(0, it);
+                save();
                 d.dismiss();
                 refresh();
             }

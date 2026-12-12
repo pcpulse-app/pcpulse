@@ -53,6 +53,13 @@ public class Shots {
         m.store.links.add(link("Illustrator tutorials", "https://helpx.adobe.com/illustrator/tutorials.html", f2.id));
         m.store.links.add(link("Coolors palette tool", "https://coolors.co", f2.id));
         m.store.links.add(link("Behance", "https://www.behance.net", ""));
+        m.store.designFolders.add(new Store.Folder("d1", "Mockups"));
+        m.store.designFolders.add(new Store.Folder("d2", "Fonts"));
+        Store.Item d = link("Freepik mockups", "https://www.freepik.com/free-photos-vectors/mockup", "d1");
+        m.store.designLinks.add(d);
+        m.store.designLinks.add(link("Google Fonts", "https://fonts.google.com", "d2"));
+        m.store.designLinks.add(link("Unsplash textures", "https://unsplash.com/s/photos/texture", "d1"));
+        m.store.saveLinkSection(true);
         m.store.saveLinks();
 
         Store.Item p = Store.Item.make();
@@ -172,6 +179,8 @@ public class Shots {
 
         m.push(new LinksScreen(m).build(), null);
         shot(m, "03-links");
+        m.push(new LinksScreen(m, true).build(), null);
+        shot(m, "03b-design-material");
         m.push(new TextsScreen(m, TextsScreen.POSTS).build(), null);
         shot(m, "04-posts");
         m.push(new TextsScreen(m, TextsScreen.CAPTIONS).build(), null);
@@ -203,8 +212,10 @@ public class Shots {
         m.setDark(false);
         m.push(new TextsScreen(m, TextsScreen.PC).build(), null);
         shot(m, "11-pc-light");
+        m.push(new LinksScreen(m, true).build(), null);
+        shot(m, "14-design-light");
         m.push(new LinksScreen(m).build(), null);
-        shot(m, "14-links-light");
+        shot(m, "15-links-light");
         m.push(new ImportantScreen(m).build(), null);
         shot(m, "12-important-light");
     }

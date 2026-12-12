@@ -55,6 +55,7 @@ public class SearchScreen {
                 }
                 int found = 0;
                 found += section(body, "Links", a.store.links, q, 100);
+                found += section(body, "Design material", a.store.designLinks, q, 101);
                 found += section(body, "Important data", importantItems(), q, -1);
                 found += section(body, "Posts", a.store.posts, q, TextsScreen.POSTS);
                 found += section(body, "Captions", a.store.captions, q, TextsScreen.CAPTIONS);
@@ -145,6 +146,8 @@ public class SearchScreen {
                     a.push(new ImportantScreen(a).build(), null);
                 } else if (sectionType == 100) {
                     a.push(new LinksScreen(a).build(), null);
+                } else if (sectionType == 101) {
+                    a.push(new LinksScreen(a, true).build(), null);
                 } else {
                     a.push(new TextsScreen(a, sectionType).build(), null);
                 }

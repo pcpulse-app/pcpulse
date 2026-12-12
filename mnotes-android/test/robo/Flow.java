@@ -144,6 +144,41 @@ public class Flow {
         fail("no browser intent was fired");
     }
 
+    @Test public void designMaterialIsItsOwnLinkSection() {
+        MainActivity m = start();
+        Store.Item general = Store.Item.make();
+        general.title = "Behance";
+        general.url = "https://www.behance.net";
+        m.store.links.add(general);
+        m.store.saveLinkSection(false);
+
+        m.store.designFolders.add(new Store.Folder("d1", "Mockups"));
+        Store.Item d = Store.Item.make();
+        d.title = "Freepik mockups";
+        d.url = "https://www.freepik.com";
+        d.folder = "d1";
+        m.store.designLinks.add(d);
+        m.store.saveLinkSection(true);
+
+        Store again = new Store(m);
+        assertEquals(1, again.links.size());          // general links untouched
+        assertEquals(1, again.designLinks.size());    // design links separate
+        assertEquals("Mockups", again.designFolders.get(0).name);
+        assertEquals("d1", again.designLinks.get(0).folder);
+
+        // search finds it, backup carries it
+        SearchScreen s = new SearchScreen(m);
+        assertTrue(s.matches(d, "freepik"));
+        String backup = m.store.backup().toString();
+        assertTrue(backup.contains("freepik"));
+        assertTrue(backup.contains("Mockups"));
+
+        // deleting a design folder keeps the link
+        again.deleteLinkFolder(true, "d1");
+        assertEquals(1, again.designLinks.size());
+        assertEquals("", again.designLinks.get(0).folder);
+    }
+
     @Test public void shareOpensTheShareSheet() {
         MainActivity m = start();
         m.shareText("Hello, this is my cover message.");

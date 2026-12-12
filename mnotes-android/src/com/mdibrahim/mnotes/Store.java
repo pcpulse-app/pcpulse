@@ -48,6 +48,8 @@ public class Store {
 
     public final ArrayList<Folder> folders = new ArrayList<Folder>();
     public final ArrayList<Item> links = new ArrayList<Item>();
+    public final ArrayList<Folder> designFolders = new ArrayList<Folder>();
+    public final ArrayList<Item> designLinks = new ArrayList<Item>();
     public final ArrayList<Item> posts = new ArrayList<Item>();
     public final ArrayList<Item> captions = new ArrayList<Item>();
     public final ArrayList<Item> covers = new ArrayList<Item>();
@@ -149,6 +151,8 @@ public class Store {
     public void load() {
         folders.clear();
         links.clear();
+        designFolders.clear();
+        designLinks.clear();
         posts.clear();
         captions.clear();
         covers.clear();
@@ -163,6 +167,11 @@ public class Store {
                 if (o != null) folders.add(new Folder(o.optString("id"), o.optString("name")));
             }
             links.addAll(itemsFrom(l.optJSONArray("items")));
+        }
+        JSONObject dl = readJson(file("design.json"));
+        if (dl != null) {
+            designFolders.addAll(foldersFrom(dl.optJSONArray("folders")));
+            designLinks.addAll(itemsFrom(dl.optJSONArray("items")));
         }
         JSONObject p = readJson(file("posts.json"));
         if (p != null) posts.addAll(itemsFrom(p.optJSONArray("items")));
@@ -181,6 +190,32 @@ public class Store {
             JSONObject o = readJson(file(k + ".json"));
             textFolders.put(k, foldersFrom(o == null ? null : o.optJSONArray("folders")));
         }
+    }
+
+    public ArrayList<Folder> linkFolders(boolean design) { return design ? designFolders : folders; }
+
+    public ArrayList<Item> linkItems(boolean design) { return design ? designLinks : links; }
+
+    public void saveLinkSection(boolean design) {
+        if (!design) { saveLinks(); return; }
+        JSONObject o = new JSONObject();
+        try {
+            o.put("folders", foldersJson(designFolders));
+            o.put("items", itemsJson(designLinks));
+        } catch (Exception ignored) {}
+        writeJson(file("design.json"), o);
+    }
+
+    public String linkFolderName(boolean design, String id) {
+        for (Folder f : linkFolders(design)) if (f.id.equals(id)) return f.name;
+        return "";
+    }
+
+    public void deleteLinkFolder(boolean design, String id) {
+        ArrayList<Folder> fs = linkFolders(design);
+        for (int i = fs.size() - 1; i >= 0; i--) if (fs.get(i).id.equals(id)) fs.remove(i);
+        for (Item it : linkItems(design)) if (it.folder.equals(id)) it.folder = "";
+        saveLinkSection(design);
     }
 
     public void saveLinks() {
@@ -303,6 +338,10 @@ public class Store {
             l.put("folders", fa);
             l.put("items", itemsJson(links));
             o.put("links", l);
+            JSONObject d = new JSONObject();
+            d.put("folders", foldersJson(designFolders));
+            d.put("items", itemsJson(designLinks));
+            o.put("design", d);
             JSONObject p = new JSONObject(); p.put("items", itemsJson(posts)); p.put("folders", foldersJson(foldersOf("posts"))); o.put("posts", p);
             JSONObject c = new JSONObject(); c.put("items", itemsJson(captions)); c.put("folders", foldersJson(foldersOf("captions"))); o.put("captions", c);
             JSONObject v = new JSONObject(); v.put("items", itemsJson(covers)); v.put("folders", foldersJson(foldersOf("covers"))); o.put("covers", v);
@@ -324,6 +363,8 @@ public class Store {
         try {
             if (!"M Notes".equals(o.optString("app"))) return false;
             writeJson(file("links.json"), o.optJSONObject("links") != null ? o.optJSONObject("links") : new JSONObject());
+            JSONObject d = o.optJSONObject("design");
+            writeJson(file("design.json"), d != null ? d : new JSONObject());
             JSONObject p = o.optJSONObject("posts");
             writeJson(file("posts.json"), p != null ? p : new JSONObject());
             JSONObject c = o.optJSONObject("captions");

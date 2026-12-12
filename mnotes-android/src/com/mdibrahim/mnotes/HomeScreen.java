@@ -75,6 +75,11 @@ public class HomeScreen {
                 + folders + (folders == 1 ? " folder" : " folders"), Palette.accent(), 120,
                 new Runnable() { public void run() { a.push(new LinksScreen(a).build(), null); } }));
         body.addView(UI.spacer(a, 12));
+        int dLinks = a.store.designLinks.size(), dFolders = a.store.designFolders.size();
+        body.addView(card(Icon.BRUSH, "Design material", dLinks + (dLinks == 1 ? " link" : " links") + " · "
+                + dFolders + (dFolders == 1 ? " folder" : " folders"), Palette.gold(), 150,
+                new Runnable() { public void run() { a.push(new LinksScreen(a, true).build(), null); } }));
+        body.addView(UI.spacer(a, 12));
         String imp = a.lock.hasPassword()
                 ? (a.lock.isUnlocked() ? "Unlocked" : "Locked with your password") : "Not set up yet";
         body.addView(card(Icon.LOCK, "Important data", imp, Palette.gold(), 180,
