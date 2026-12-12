@@ -271,6 +271,20 @@ public class Shots {
         m.push(new AdultScreen(m).build(), null);
         shot(m, "07f-adult-open");
 
+        Store.Item song1 = Store.Item.make();
+        song1.title = "Oud for editing";
+        song1.body = "Slow oud and ney, 42 minutes.\nNo vocals, good for long design sessions.";
+        song1.updated = System.currentTimeMillis();
+        m.store.music.add(song1);
+        Store.Item song2 = Store.Item.make();
+        song2.title = "Elden Ring boss theme";
+        song2.body = "For the gaming playlist.";
+        song2.updated = System.currentTimeMillis() - 5400000L;
+        m.store.music.add(song2);
+        m.store.saveMusic();
+        m.push(new TextsScreen(m, TextsScreen.MUSIC).build(), null);
+        shot(m, "07g-music");
+
         m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
         shot(m, "07b-medicines");
         // the same section with the lock turned on
@@ -319,6 +333,8 @@ public class Shots {
         shot(m, "11b-medicines-light");
         m.push(new AdultScreen(m).build(), null);
         shot(m, "11c-adult-light");
+        m.push(new TextsScreen(m, TextsScreen.MUSIC).build(), null);
+        shot(m, "11d-music-light");
         m.push(new LinksScreen(m, true).build(), null);
         shot(m, "14-design-light");
         m.push(new LinksScreen(m).build(), null);

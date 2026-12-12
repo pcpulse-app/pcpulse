@@ -12,7 +12,7 @@ public class Icon extends View {
     public static final int BACK=0, PLUS=1, GEAR=2, SEARCH=3, SHIELD=4, FOLDER=5, LOCK=6, NOTE=7,
             TAG=8, BRIEF=9, CHEV=10, DOTS=11, TRASH=12, EDIT=13, SHARE=14, COPY=15, CLOSE=16,
             MOON=17, SUN=18, DOWNLOAD=19, UPLOAD=20, REFRESH=21, LINK=22, EYE=23, EYE_OFF=24,
-            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30, BRUSH=31, CROSS=32;
+            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30, BRUSH=31, CROSS=32, MUSIC=33;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -169,6 +169,16 @@ public class Icon extends View {
                 cv.drawLine(15.6f, 12f, 15.6f, 16.2f, p);
                 cv.drawLine(19.2f, 12f, 19.2f, 15.2f, p);
                 break;
+            case MUSIC:
+                p.setStyle(Paint.Style.FILL);
+                cv.drawOval(new RectF(4.6f, 14.6f, 9.8f, 19.4f), p);
+                cv.drawOval(new RectF(13.4f, 12.2f, 18.6f, 17f), p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.0f);
+                cv.drawLine(9.4f, 17f, 9.4f, 5.6f, p);
+                cv.drawLine(18.2f, 14.6f, 18.2f, 3.4f, p);
+                cv.drawLine(9.4f, 5.6f, 18.2f, 3.4f, p);
+                p.setStrokeWidth(1.9f); break;
             case CROSS:
                 cv.drawCircle(12, 12, 9.2f, p);
                 p.setStrokeWidth(2.6f);

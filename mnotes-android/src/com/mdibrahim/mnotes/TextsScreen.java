@@ -16,7 +16,7 @@ import java.util.UUID;
 /** The writing sections: Posts, Captions, Job messages, PC, Games.
  *  A title and free text, folders if he wants them, nothing required, nothing blocking. */
 public class TextsScreen {
-    public static final int POSTS = 0, CAPTIONS = 1, COVERS = 2, PC = 3, GAMES = 4, MEDICINES = 5;
+    public static final int POSTS = 0, CAPTIONS = 1, COVERS = 2, PC = 3, GAMES = 4, MEDICINES = 5, MUSIC = 6;
 
     private final MainActivity a;
     private final int type;
@@ -30,6 +30,7 @@ public class TextsScreen {
         if (type == PC) return a.store.pc;
         if (type == GAMES) return a.store.games;
         if (type == MEDICINES) return a.medItems();
+        if (type == MUSIC) return a.store.music;
         return a.store.covers;
     }
 
@@ -39,11 +40,13 @@ public class TextsScreen {
         if (type == PC) return "pc";
         if (type == GAMES) return "games";
         if (type == MEDICINES) return "medicines";
+        if (type == MUSIC) return "music";
         return "covers";
     }
 
     void save() {
         if (type == MEDICINES) { a.saveMed(); return; }
+        if (type == MUSIC) { a.store.saveMusic(); return; }
         if (type == PC || type == GAMES) a.store.savePc();
         else a.store.saveText(key(), list());
     }
@@ -59,6 +62,7 @@ public class TextsScreen {
         if (type == PC) return "PC";
         if (type == GAMES) return "Games";
         if (type == MEDICINES) return "Medicines & treatment";
+        if (type == MUSIC) return "Music";
         return "Job messages";
     }
 
@@ -67,7 +71,7 @@ public class TextsScreen {
         if (type == CAPTIONS) return "caption";
         if (type == PC) return "note";
         if (type == GAMES) return "game";
-        if (type == MEDICINES) return "note";
+        if (type == MEDICINES || type == MUSIC) return "note";
         return "message";
     }
 
@@ -77,11 +81,12 @@ public class TextsScreen {
         if (type == PC) return "Your machine, whatever you want to write about it";
         if (type == GAMES) return "The game, its size, requirements, your notes";
         if (type == MEDICINES) return "The medicine, the dose, what it is for, anything";
+        if (type == MUSIC) return "A song, an artist, a mix, a lyric, anything";
         return "Write anything you like";
     }
 
     int tint() {
-        return (type == CAPTIONS || type == PC || type == GAMES || type == MEDICINES)
+        return (type == CAPTIONS || type == PC || type == GAMES || type == MEDICINES || type == MUSIC)
                 ? Palette.gold() : Palette.accent();
     }
 
@@ -91,6 +96,7 @@ public class TextsScreen {
         if (type == PC) return Icon.MONITOR;
         if (type == GAMES) return Icon.GAMEPAD;
         if (type == MEDICINES) return Icon.CROSS;
+        if (type == MUSIC) return Icon.MUSIC;
         return Icon.BRIEF;
     }
 

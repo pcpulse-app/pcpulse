@@ -63,6 +63,7 @@ public class SearchScreen {
                 found += section(body, "PC", a.store.pc, q, TextsScreen.PC);
                 found += section(body, "Games", a.store.games, q, TextsScreen.GAMES);
                 found += section(body, "Medicines & treatment", a.medItems(), q, TextsScreen.MEDICINES);
+                found += section(body, "Music", a.store.music, q, TextsScreen.MUSIC);
                 if (found == 0) body.addView(noResults());
             }
         };

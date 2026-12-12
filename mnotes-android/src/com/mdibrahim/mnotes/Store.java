@@ -57,6 +57,7 @@ public class Store {
     public final ArrayList<Item> pc = new ArrayList<Item>();
     public final ArrayList<Item> games = new ArrayList<Item>();
     public final ArrayList<Item> medicines = new ArrayList<Item>();
+    public final ArrayList<Item> music = new ArrayList<Item>();
     public final java.util.HashMap<String, ArrayList<Folder>> textFolders = new java.util.HashMap<String, ArrayList<Folder>>();
 
     public boolean medLocked = false;   // set by MainActivity: medicines only exist encrypted
@@ -165,6 +166,7 @@ public class Store {
         pc.clear();
         games.clear();
         medicines.clear();
+        music.clear();
         textFolders.clear();
         JSONObject l = readJson(file("links.json"));
         if (l != null) {
@@ -197,6 +199,11 @@ public class Store {
         if (med != null) {
             medicines.addAll(itemsFrom(med.optJSONArray("items")));
             textFolders.put("medicines", foldersFrom(med.optJSONArray("folders")));
+        }
+        JSONObject mus = readJson(file("music.json"));
+        if (mus != null) {
+            music.addAll(itemsFrom(mus.optJSONArray("items")));
+            textFolders.put("music", foldersFrom(mus.optJSONArray("folders")));
         }
         for (String k : new String[]{"posts", "captions", "covers"}) {
             JSONObject o = readJson(file(k + ".json"));
@@ -307,6 +314,8 @@ public class Store {
 
     public void saveMedicines() { saveText("medicines", medicines); }
 
+    public void saveMusic() { saveText("music", music); }
+
     public void savePc() {
         JSONObject o = new JSONObject();
         try {
@@ -357,6 +366,7 @@ public class Store {
             d.put("items", itemsJson(designLinks));
             o.put("design", d);
             JSONObject p = new JSONObject(); p.put("items", itemsJson(posts)); p.put("folders", foldersJson(foldersOf("posts"))); o.put("posts", p);
+            JSONObject mu = new JSONObject(); mu.put("items", itemsJson(music)); mu.put("folders", foldersJson(foldersOf("music"))); o.put("music", mu);
             JSONObject c = new JSONObject(); c.put("items", itemsJson(captions)); c.put("folders", foldersJson(foldersOf("captions"))); o.put("captions", c);
             JSONObject v = new JSONObject(); v.put("items", itemsJson(covers)); v.put("folders", foldersJson(foldersOf("covers"))); o.put("covers", v);
             JSONObject pcj = new JSONObject();
@@ -393,6 +403,8 @@ public class Store {
             writeJson(file("design.json"), d != null ? d : new JSONObject());
             JSONObject p = o.optJSONObject("posts");
             writeJson(file("posts.json"), p != null ? p : new JSONObject());
+            JSONObject mu = o.optJSONObject("music");
+            writeJson(file("music.json"), mu != null ? mu : new JSONObject());
             JSONObject c = o.optJSONObject("captions");
             writeJson(file("captions.json"), c != null ? c : new JSONObject());
             JSONObject v = o.optJSONObject("covers");

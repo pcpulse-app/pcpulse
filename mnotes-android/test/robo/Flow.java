@@ -510,6 +510,35 @@ public class Flow {
         assertTrue(all.contains("Private note"));
     }
 
+    @Test public void musicSectionSavesSearchesAndBacksUp() throws Exception {
+        MainActivity m = start();
+        Store.Item t = Store.Item.make();
+        t.title = "Oud mix";
+        t.body = "Old Cairo oud, 40 minutes, for editing sessions";
+        m.store.music.add(t);
+        m.store.foldersOf("music").add(new Store.Folder("m1", "Mixes"));
+        t.folder = "m1";
+        m.store.saveMusic();
+
+        Store again = new Store(m);
+        assertEquals(1, again.music.size());
+        assertTrue(again.music.get(0).body.toLowerCase().contains("oud"));
+        assertEquals("Mixes", again.foldersOf("music").get(0).name);
+
+        assertTrue(new SearchScreen(m).matches(t, "oud"));
+        String backup = m.store.backup().toString();
+        assertTrue(backup.contains("Oud mix"));
+        assertTrue(backup.contains("Mixes"));
+
+        View v = new TextsScreen(m, TextsScreen.MUSIC).build();
+        v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, 1080, 2400);
+        ArrayList<String> texts = new ArrayList<String>();
+        collectTexts(v, texts);
+        assertTrue(texts.toString().contains("Oud mix"));
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());
@@ -527,6 +556,7 @@ public class Flow {
                 new TextsScreen(m, TextsScreen.GAMES).build(),
                 new TextsScreen(m, TextsScreen.MEDICINES).build(),
                 new AdultScreen(m).build(),
+                new TextsScreen(m, TextsScreen.MUSIC).build(),
                 new SearchScreen(m).build()
         };
         for (View v : screens) {

@@ -124,10 +124,18 @@ public class HomeScreen {
                     a.push(new AdultScreen(a).build(), null);
                 } }));
 
+        body.addView(UI.spacer(a, 12));
+        int tracks = a.store.music.size();
+        body.addView(card(Icon.MUSIC, "Music", tracks + (tracks == 1 ? " note" : " notes"),
+                Palette.gold(), 630,
+                new Runnable() { public void run() {
+                    a.push(new TextsScreen(a, TextsScreen.MUSIC).build(), null);
+                } }));
+
         body.addView(UI.spacer(a, 26));
         LinearLayout credit = a.creditBlock();
         body.addView(credit);
-        UI.fadeUp(credit, 660, 8);
+        UI.fadeUp(credit, 690, 8);
 
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         return root;
