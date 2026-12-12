@@ -72,6 +72,8 @@ public class ImportantScreen {
         body.addView(pw2);
         body.addView(UI.spacer(a, 10));
         final android.widget.EditText hint = UI.input(a, "Hint (optional, shown on the lock screen)", false, false);
+        body.addView(Pad.forPassword(a, pw, pw2));
+        body.addView(UI.spacer(a, 14));
         body.addView(hint);
         body.addView(UI.spacer(a, 22));
 
@@ -130,6 +132,7 @@ public class ImportantScreen {
             h.setGravity(Gravity.CENTER_HORIZONTAL);
             body.addView(h);
         }
+        body.addView(Pad.forPassword(a, pw));
         body.addView(UI.spacer(a, 20));
 
         LinearLayout unlock = UI.buttonRow(a, "Unlock", Palette.accent(),

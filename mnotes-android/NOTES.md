@@ -1,4 +1,8 @@
-# M Notes - Android, v1.0.7
+# M Notes - Android, v1.0.8
+# v1.0.8: every password is typed on an in-app number pad (Pad.java) instead of the phone keyboard:
+#         round keys 1-9, then ABC / 0 / backspace. ABC brings the phone keyboard back for a password that
+#         holds letters (needed for a password set before this version). Two-field screens (password + repeat)
+#         take the digits in whichever field was tapped last. Tall centre panels now scroll instead of clipping.
 # v1.0.7: the 18+ card is hidden on the home screen until three quick taps on the empty space at the bottom
 #         left of the About card (left of Close, no visible control, no hint). Three more taps hide it again.
 #         The section itself is unchanged: still password-locked, encrypted, out of search. MainActivity.adultTap().

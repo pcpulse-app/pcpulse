@@ -154,6 +154,7 @@ public class AdultScreen {
         body.addView(UI.spacer(a, 22));
         final EditText pw = UI.input(a, "Password", false, true);
         body.addView(pw);
+        body.addView(Pad.forPassword(a, pw));
         body.addView(UI.spacer(a, 16));
         LinearLayout unlock = UI.buttonRow(a, "Unlock", Palette.accent(),
                 Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.KEY);

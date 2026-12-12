@@ -245,6 +245,9 @@ public class Shots {
         m.setDark(false);
         shot(m, "02-home-light");
         m.setDark(true);
+        m.push(new ImportantScreen(m).build(), null);
+        shot(m, "00-important-setup-pad");
+        m.showHome(false);
 
         View linksScreen = new LinksScreen(m).build();
         m.push(linksScreen, null);
@@ -342,6 +345,9 @@ public class Shots {
         m.lock.lock();
         m.push(new ImportantScreen(m).build(), null);
         shot(m, "08-important-locked");
+        m.unlockMed();
+        shot(m, "07i-medicines-pad-dialog");
+        m.closeOverlayNow();
         m.lock.unlock("test1234");
         m.push(new ImportantScreen(m).build(), null);
         shot(m, "09-important-list");
@@ -371,6 +377,9 @@ public class Shots {
         shot(m, "11c-adult-light");
         m.push(new TextsScreen(m, TextsScreen.MUSIC).build(), null);
         shot(m, "11d-music-light");
+        m.unlockAdult(null);
+        shot(m, "11e-adult-pad-dialog-light");
+        m.closeOverlayNow();
         m.push(new LinksScreen(m, true).build(), null);
         shot(m, "14-design-light");
         m.push(new LinksScreen(m).build(), null);

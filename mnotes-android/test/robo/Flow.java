@@ -605,6 +605,119 @@ public class Flow {
         assertTrue(ta.toString().contains("password"));
     }
 
+
+    static void tapKey(View pad, String label) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(pad, all);
+        for (View v : all) {
+            if (v instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) v).getText();
+                if (t != null && t.toString().equals(label)) { v.performClick(); return; }
+            }
+        }
+        fail("no key " + label);
+    }
+
+    static void tapBackspace(View pad) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(pad, all);
+        for (View v : all) {
+            if (v instanceof Pad.FrameHolder) { v.performClick(); return; }
+        }
+        fail("no backspace key");
+    }
+
+    static Pad findPad(View root) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        for (View v : all) if (v instanceof Pad) return (Pad) v;
+        return null;
+    }
+
+    static ArrayList<android.widget.EditText> findFields(View root) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        ArrayList<android.widget.EditText> out = new ArrayList<android.widget.EditText>();
+        for (View v : all) if (v instanceof android.widget.EditText) out.add((android.widget.EditText) v);
+        return out;
+    }
+
+    @Test public void theNumberPadReplacesThePhoneKeyboard() throws Exception {
+        MainActivity m = start();
+        android.widget.EditText f = UI.input(m, "Password", false, true);
+        android.widget.EditText g = UI.input(m, "Repeat password", false, true);
+        Pad pad = Pad.forPassword(m, f, g);
+
+        // the phone keyboard never comes up on these fields
+        assertFalse("the password field must not take the phone keyboard", f.isFocusable());
+        assertFalse(f.getShowSoftInputOnFocus());
+        assertFalse(g.isFocusable());
+
+        tapKey(pad, "1"); tapKey(pad, "2"); tapKey(pad, "3"); tapKey(pad, "4");
+        assertEquals("1234", f.getText().toString());
+        assertEquals("", g.getText().toString());
+
+        // tapping the other field sends the next digits there
+        g.performClick();
+        tapKey(pad, "9"); tapKey(pad, "8");
+        assertEquals("98", g.getText().toString());
+        assertEquals("1234", f.getText().toString());
+
+        tapBackspace(pad);
+        assertEquals("9", g.getText().toString());
+        tapBackspace(pad);
+        assertEquals("", g.getText().toString());
+    }
+
+    @Test public void everyLockScreenAsksWithThePad() throws Exception {
+        MainActivity m = start();
+
+        // Important data: set the password from the pad
+        View setup = new ImportantScreen(m).build();
+        setup.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        setup.layout(0, 0, 1080, 2400);
+        Pad setupPad = findPad(setup);
+        assertNotNull("the setup screen has no pad", setupPad);
+        ArrayList<android.widget.EditText> sf = findFields(setup);
+        assertTrue(sf.size() >= 2);
+        tapKey(setupPad, "1"); tapKey(setupPad, "2"); tapKey(setupPad, "3"); tapKey(setupPad, "4");
+        assertEquals("1234", sf.get(0).getText().toString());
+        sf.get(1).performClick();
+        tapKey(setupPad, "1"); tapKey(setupPad, "2"); tapKey(setupPad, "3"); tapKey(setupPad, "4");
+        assertEquals("1234", sf.get(1).getText().toString());
+        clickText(setup, "Save password");
+        assertTrue("the pad did not set the password", m.lock.hasPassword());
+        assertTrue(m.lock.unlock("1234"));
+        m.lock.lock();
+
+        // the Important data lock screen has one too
+        View lockView = new ImportantScreen(m).build();
+        assertNotNull("the lock screen has no pad", findPad(lockView));
+
+        // the 18+ lock screen
+        m.adultLock.create("1234", "");
+        m.adultLock.lock();
+        View adult = new AdultScreen(m).build();
+        assertNotNull("the 18+ lock screen has no pad", findPad(adult));
+
+        // the medicines lock screen
+        m.medLock.create("1234", "");
+        m.medLock.lock();
+        m.prefs.edit().putBoolean("medLocked", true).apply();
+        m.resetMed();
+        View med = new TextsScreen(m, TextsScreen.MEDICINES).build();
+        assertNotNull("the medicines lock screen has no pad", findPad(med));
+
+        // and the two dialogs
+        m.unlockMed();
+        assertNotNull("the medicines dialog has no pad", findPad(m.overlay));
+        m.closeOverlayNow();
+        m.unlockAdult(null);
+        assertNotNull("the 18+ dialog has no pad", findPad(m.overlay));
+        m.closeOverlayNow();
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());

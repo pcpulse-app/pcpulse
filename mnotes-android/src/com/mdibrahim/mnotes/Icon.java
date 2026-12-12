@@ -12,7 +12,7 @@ public class Icon extends View {
     public static final int BACK=0, PLUS=1, GEAR=2, SEARCH=3, SHIELD=4, FOLDER=5, LOCK=6, NOTE=7,
             TAG=8, BRIEF=9, CHEV=10, DOTS=11, TRASH=12, EDIT=13, SHARE=14, COPY=15, CLOSE=16,
             MOON=17, SUN=18, DOWNLOAD=19, UPLOAD=20, REFRESH=21, LINK=22, EYE=23, EYE_OFF=24,
-            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30, BRUSH=31, CROSS=32, MUSIC=33;
+            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30, BRUSH=31, CROSS=32, MUSIC=33, BACKSPACE=34;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -168,6 +168,13 @@ public class Icon extends View {
                 cv.drawLine(10.8f, 12f, 20.6f, 12f, p);
                 cv.drawLine(15.6f, 12f, 15.6f, 16.2f, p);
                 cv.drawLine(19.2f, 12f, 19.2f, 15.2f, p);
+                break;
+            case BACKSPACE:
+                path.moveTo(9.2f, 5.4f); path.lineTo(20.4f, 5.4f); path.lineTo(20.4f, 18.6f);
+                path.lineTo(9.2f, 18.6f); path.lineTo(3.6f, 12f); path.close();
+                cv.drawPath(path, p);
+                cv.drawLine(12.2f, 9.4f, 16.4f, 14.6f, p);
+                cv.drawLine(16.4f, 9.4f, 12.2f, 14.6f, p);
                 break;
             case MUSIC:
                 p.setStyle(Paint.Style.FILL);

@@ -25,6 +25,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -43,7 +44,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    public static final String VERSION = "1.0.7";
+    public static final String VERSION = "1.0.8";
     static final String PREFIX = "mnotes-android-v";
     static final int EXPORT = 4101, IMPORT = 4102;
 
@@ -236,6 +237,9 @@ public class MainActivity extends Activity {
         if (!has) {
             body.addView(UI.spacer(this, 10));
             body.addView(pw2);
+            body.addView(Pad.forPassword(this, pw, pw2));
+        } else {
+            body.addView(Pad.forPassword(this, pw));
         }
         LinearLayout btns = UI.dialogButtons(this);
         TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
@@ -275,6 +279,7 @@ public class MainActivity extends Activity {
         body.addView(UI.spacer(this, 14));
         final EditText pw = UI.input(this, "Password", false, true);
         body.addView(pw);
+        body.addView(Pad.forPassword(this, pw));
         LinearLayout btns = UI.dialogButtons(this);
         TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
         cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
@@ -352,6 +357,9 @@ public class MainActivity extends Activity {
         if (!has) {
             body.addView(UI.spacer(this, 10));
             body.addView(pw2);
+            body.addView(Pad.forPassword(this, pw, pw2));
+        } else {
+            body.addView(Pad.forPassword(this, pw));
         }
         LinearLayout btns = UI.dialogButtons(this);
         TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
@@ -404,6 +412,7 @@ public class MainActivity extends Activity {
         body.addView(UI.spacer(this, 14));
         final EditText pw = UI.input(this, "Password", false, true);
         body.addView(pw);
+        body.addView(Pad.forPassword(this, pw));
         LinearLayout btns = UI.dialogButtons(this);
         TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
         cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
@@ -596,6 +605,36 @@ public class MainActivity extends Activity {
             panel.animate().translationY(0f).alpha(1f).setDuration(220)
                     .setInterpolator(new DecelerateInterpolator(1.5f)).start();
         } else {
+            // a panel taller than the screen (the password pad makes that possible) scrolls instead of clipping
+            int avail = h - UI.ip(this, 72);
+            panel.measure(View.MeasureSpec.makeMeasureSpec(w - UI.ip(this, 44), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            if (panel.getMeasuredHeight() > avail) {
+                ScrollView sc = new ScrollView(this);
+                sc.setVerticalScrollBarEnabled(false);
+                sc.addView(panel, new FrameLayout.LayoutParams(-1, -2));
+                lp = new FrameLayout.LayoutParams(-1, avail);
+                lp.gravity = Gravity.CENTER;
+                lp.leftMargin = UI.ip(this, 22);
+                lp.rightMargin = UI.ip(this, 22);
+                panel.setScaleX(0.94f);
+                panel.setScaleY(0.94f);
+                panel.setAlpha(0f);
+                panel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200)
+                        .setInterpolator(new DecelerateInterpolator(1.7f)).start();
+                overlay.addView(sc, lp);
+                if (UI.anim) {
+                    scrim.setAlpha(0f);
+                    scrim.animate().alpha(1f).setDuration(180).start();
+                } else {
+                    scrim.setAlpha(1f);
+                    panel.setAlpha(1f);
+                    panel.setScaleX(1f);
+                    panel.setScaleY(1f);
+                }
+                panel.setElevation(UI.dp(this, 12));
+                return;
+            }
             lp = new FrameLayout.LayoutParams(-1, -2);
             lp.gravity = Gravity.CENTER;
             lp.leftMargin = UI.ip(this, 22);
