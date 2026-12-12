@@ -154,7 +154,9 @@ public class Ui {
     void layoutRead() {
         float size = sz();
         float W0 = Px.VW - 2 * MARGIN;
-        float sp = clamp(g.qwidth(" ", size), size * 0.14f, size * 0.26f);   // the font's own word space
+        float nat0 = clamp(g.qwidth(" ", size), size * 0.18f, size * 0.26f);  // the font's own word space
+        float sp = size * 0.10f;   // the space the breaker assumes; the drawn gap is whatever fills the column
+        float mg = size * 0.09f;   // between a word and a mark that belongs to it
         float mk = Math.max(22f, size * 1.02f);
         lineH = size * 2.05f;
         String[] ay = Quran.ayah[cur];
@@ -188,44 +190,70 @@ public class Ui {
         int[] tn = new int[n];
         ArrayList<int[]> lines = new ArrayList<int[]>();
         ArrayList<Integer> lAyah = new ArrayList<Integer>();
-        int i = 0;
-        while (i < n) {
-            int j = i; float used = 0; int cnt = 0;
-            while (j < n) {
-                int k = j; float uw = 0;
-                int u = unitOf.get(j);
-                while (k < n && unitOf.get(k) == u) { uw += w.get(k) + (k > j ? sp * 0.35f : 0); k++; }
-                float add = (cnt > 0 ? sp : 0) + uw;
-                if (cnt > 0 && used + add > W0) break;
-                used += add; cnt++; j = k;
-            }
-            lines.add(new int[]{i, j});
-            lAyah.add(ayOf.get(i));
-            // positions
-            boolean last = j >= n;
-            int units = cnt;
-            float gap = sp;
-            if (!last && units > 1) {
-                float extra = (W0 - used) / (units - 1);
-                gap = sp + Math.min(extra, sp * 0.35f);          // a normal stretch, never a gaping one
-            }
-            float x = 0; int c2 = 0;
-            int k = i;
-            while (k < j) {
-                int u = unitOf.get(k);
-                if (c2 > 0) x += gap;
-                boolean first = true;
-                while (k < j && unitOf.get(k) == u) {
-                    if (!first) x += sp * 0.35f;
-                    tr[k] = x; tw[k] = w.get(k); tn[k] = num.get(k); x += w.get(k); first = false; k++;
+
+        // one width per unit (a unit is a word with any mark that belongs to it, or an ayah medallion)
+        int U = unit;
+        float[] uW = new float[U];
+        int[] uS = new int[U], uE = new int[U], uA = new int[U];
+        for (int k = 0; k < n; k++) {
+            int u = unitOf.get(k);
+            if (k == 0 || unitOf.get(k - 1) != u) uS[u] = k; else uW[u] += mg;
+            uW[u] += w.get(k); uE[u] = k + 1; uA[u] = ayOf.get(k);
+        }
+        // line breaks chosen so the word space that fills the column comes out about the same on every
+        // line (and no line is left with two or three words to stretch across the whole width)
+        float[] best = new float[U + 1];
+        int[] from = new int[U + 1];
+        best[0] = 0;
+        for (int e = 1; e <= U; e++) {
+            best[e] = Float.MAX_VALUE;
+            float sum = 0;
+            for (int s = e - 1; s >= 0 && e - s <= 40; s--) {
+                if (best[s] == Float.MAX_VALUE) continue;
+                sum += uW[s];
+                int cnt = e - s;
+                float nat = sum + sp * (cnt - 1);
+                if (nat > W0 && cnt > 1) break;
+                float gap = cnt > 1 ? Math.max(0, (W0 - nat) / (cnt - 1)) : 0;
+                float cost;
+                if (e == U) cost = 0;                                  // the last line may end where the text ends
+                else if (cnt < 2) cost = 500;                          // one word cannot fill a line
+                else {
+                    float d = gap - size * 0.40f;
+                    cost = (d * d) / (sp * sp);
+                    if (cnt < 4) cost += 25f;                       // avoid a line with only two or three words
+                    if (gap > size * 1.0f) cost += 200f;            // and never leave a gaping one
                 }
-                c2++;
+                if (best[s] + cost < best[e]) { best[e] = best[s] + cost; from[e] = s; }
             }
-            // a line that cannot be filled at a normal word space simply ends short: it stays right aligned
-            i = j;
+        }
+        ArrayList<int[]> brk = new ArrayList<int[]>();
+        for (int e = U; e > 0; e = from[e]) brk.add(new int[]{from[e], e});
+        java.util.Collections.reverse(brk);
+        int L = brk.size();
+        int[] ls = new int[L], le = new int[L];
+        for (int q = 0; q < L; q++) { ls[q] = brk.get(q)[0]; le[q] = brk.get(q)[1]; }
+
+        // every line is stretched to the column, so the right and left edges line up from line to line
+        for (int q = 0; q < L; q++) {
+            float sum = 0;
+            for (int u = ls[q]; u < le[q]; u++) sum += uW[u];
+            int units = le[q] - ls[q];
+            // the last line of the surah ends where the text ends; every other line is stretched to the column
+            float gap = (q == L - 1 || units < 2) ? nat0 : Math.max(0, (W0 - sum) / (units - 1));
+            float x = 0;
+            for (int u = ls[q]; u < le[q]; u++) {
+                for (int k = uS[u]; k < uE[u]; k++) {
+                    if (k > uS[u]) x += mg;
+                    tr[k] = x; tw[k] = w.get(k); tn[k] = num.get(k);
+                    x += w.get(k);
+                }
+                if (u < le[q] - 1) x += gap;
+            }
+            lines.add(new int[]{uS[ls[q]], uE[le[q] - 1]});
+            lAyah.add(uA[ls[q]]);
         }
         tokText = txt; tokR = tr; tokW = tw; tokNum = tn;
-        int L = lines.size();
         lnStart = new int[L]; lnEnd = new int[L]; lnAyah = new int[L];
         for (int q = 0; q < L; q++) { lnStart[q] = lines.get(q)[0]; lnEnd[q] = lines.get(q)[1]; lnAyah[q] = lAyah.get(q); }
         headH = 12 + 108 + (basmHeader(cur) ? 74 : 20);

@@ -77,27 +77,104 @@ public class Motion {
         Ui u = ui();
         u.cur = 1; u.layoutRead();
         float gmin = 999, gmax = 0, gsum = 0; long gn = 0;
-        float wmin = 999, wmax = 0, wsum = 0; int lines = 0; int offRight = 0;
+        float wmin = 999, wmax = 0, wsum = 0; int lines = 0; int offRight = 0; int shortLines = 0; int tight = 0;
         for (int s2 = 0; s2 < 20; s2++) {
             u.cur = s2; u.layoutRead();
             for (int q = 0; q < u.lnStart.length; q++) {
                 int a = u.lnStart[q], b = u.lnEnd[q];
                 float w = (u.tokR[b - 1] + u.tokW[b - 1]) - u.tokR[a];
                 wsum += w; lines++; wmin = Math.min(wmin, w); wmax = Math.max(wmax, w);
+                if (q < u.lnStart.length - 1 && w < 323.5f) shortLines++;
                 if (u.tokR[a] > 0.01f) offRight++;
                 for (int k = a + 1; k < b; k++) {
                     if (u.tokNum[k] == 0) {
                         float g = u.tokR[k] - (u.tokR[k - 1] + u.tokW[k - 1]);
                         gsum += g; gn++; gmin = Math.min(gmin, g); gmax = Math.max(gmax, g);
+                        if (g < u.sz() * 0.20f) tight++;
                     }
                 }
             }
         }
+        System.out.println("SPACING tight lines (gap < 0.20 em): " + tight + " of " + lines);
+        System.out.println("SPACING flush lines: " + (lines - shortLines) + " of " + lines + " (short ones are last lines of a surah: " + shortLines + ")");
         System.out.println("SPACING surahs 1-20, size " + u.sz() + ": gap min " + String.format("%.2f", gmin)
             + " mean " + String.format("%.2f", gsum / gn) + " max " + String.format("%.2f", gmax) + " units"
             + " (em: " + String.format("%.2f", gmin / u.sz()) + "/" + String.format("%.2f", gsum / gn / u.sz())
             + "/" + String.format("%.2f", gmax / u.sz()) + "); line width min " + Math.round(wmin) + " mean "
             + Math.round(wsum / lines) + " max " + Math.round(wmax) + " of 324; lines not right-aligned: " + offRight);
+    }
+
+    @Test
+    public void worst() throws Exception {
+        loadText();
+        Ui u = ui();
+        for (int s2 = 0; s2 < 20; s2++) {
+            u.cur = s2; u.layoutRead();
+            for (int q = 0; q < u.lnStart.length; q++) {
+                int a = u.lnStart[q], b = u.lnEnd[q];
+                for (int k = a + 1; k < b; k++) {
+                    if (u.tokNum[k] == 0) {
+                        float g = u.tokR[k] - (u.tokR[k - 1] + u.tokW[k - 1]);
+                        if (g > u.sz() * 1.0f) {
+                            float w = (u.tokR[b - 1] + u.tokW[b - 1]) - u.tokR[a];
+                            System.out.println("WORST surah " + (s2+1) + " line " + q + "/" + u.lnStart.length
+                                + " tokens " + (b - a) + " gap " + Math.round(g) + " width " + Math.round(w) + " last=" + (q == u.lnStart.length - 1));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void lines() throws Exception {
+        loadText();
+        Ui u = ui();
+        u.cur = 1; u.layoutRead();
+        System.out.println("LINES count=" + u.lnStart.length + " W0=" + (Px.VW - 2 * 18f));
+        for (int q = 0; q < u.lnStart.length && q < 6; q++) {
+            int a = u.lnStart[q], b = u.lnEnd[q];
+            float w = (u.tokR[b - 1] + u.tokW[b - 1]) - u.tokR[a];
+            System.out.println("LINES " + q + " tokens=" + (b - a) + " width=" + Math.round(w) + " lastGap=" + String.format("%.2f", u.tokR[b-1] - (u.tokR[b-2] + u.tokW[b-2])));
+        }
+    }
+
+    @Test
+    public void sizes() throws Exception {
+        loadText();
+        Ui u = ui();
+        for (int fi = 0; fi < 6; fi++) {
+            u.fontIdx = fi;
+            float gsum = 0; long gn = 0; float gmax = 0; int lines = 0;
+            for (int s2 = 0; s2 < 10; s2++) {
+                u.cur = s2; u.layoutRead();
+                lines += u.lnStart.length;
+                for (int q = 0; q < u.lnStart.length; q++) {
+                    int a = u.lnStart[q], b = u.lnEnd[q];
+                    for (int k = a + 1; k < b; k++) {
+                        if (u.tokNum[k] == 0) {
+                            float g = u.tokR[k] - (u.tokR[k - 1] + u.tokW[k - 1]);
+                            gsum += g; gn++; gmax = Math.max(gmax, g);
+                        }
+                    }
+                }
+            }
+            System.out.println("SIZES " + u.sz() + " units (" + Math.round(u.sz() * 3) + " px): mean gap "
+                + String.format("%.2f", gsum / gn / u.sz()) + " em, max " + String.format("%.2f", gmax / u.sz())
+                + " em, lines in surahs 1-10: " + lines);
+        }
+    }
+
+    @Test
+    public void layoutTime() throws Exception {
+        loadText();
+        Ui u = ui();
+        long t0 = System.nanoTime();
+        for (int rep = 0; rep < 5; rep++) { u.cur = 1; u.layoutRead(); }
+        System.out.println("TIME layout Al-Baqara: " + Math.round((System.nanoTime() - t0) / 5000000.0) + " ms per layout");
+        t0 = System.nanoTime();
+        for (int rep = 0; rep < 5; rep++) { u.cur = 113; u.layoutRead(); }
+        System.out.println("TIME layout An-Nas: " + Math.round((System.nanoTime() - t0) / 5000000.0) + " ms per layout");
     }
 
     @Test

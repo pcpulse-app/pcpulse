@@ -34,7 +34,7 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
-    static final String VERSION = "1.0.5";
+    static final String VERSION = "1.0.6";
     static final String PREFIX = "quran-android-v";
     final Handler ui = new Handler(Looper.getMainLooper());
     Ui reader;
