@@ -1,4 +1,8 @@
-# M Notes - Android, v1.0.8
+# M Notes - Android, v1.0.9
+# v1.0.9: the pad keys are a fixed 58dp square each, laid out with explicit params at add time, and every
+#         ripple in the app is now bounded by its own rounded shape (UI.ripple mask). Without the mask the
+#         press ripple on a key was unbounded and painted a big circle across the pad and the key above it.
+#         A test at the phone's own size checks all twelve keys are equal, aligned and inside the screen.
 # v1.0.8: every password is typed on an in-app number pad (Pad.java) instead of the phone keyboard:
 #         round keys 1-9, then ABC / 0 / backspace. ABC brings the phone keyboard back for a password that
 #         holds letters (needed for a password set before this version). Two-field screens (password + repeat)

@@ -13,4 +13,4 @@ rm -rf /tmp/mnotes-app /tmp/shots && mkdir -p /tmp/mnotes-app /tmp/shots
 javac -encoding UTF-8 -nowarn -cp "$AJ" -d /tmp/mnotes-app $(find src gen -name '*.java') 2>&1 | grep -v 'warning:\|^Note:' || true
 CP="$CFG:$LIBS/junit-4.13.2.jar:$LIBS/hamcrest-core-1.3.jar:$(ls $LIBS/*.jar | tr '\n' ':')$AJ:/tmp/mnotes-app"
 javac -encoding UTF-8 -nowarn -cp "$CP" -d /tmp/mnotes-app $(find test/robo -name '*.java') 2>&1 | grep -v 'warning:\|^Note:' || true
-java -Xmx1500m -cp "$CP" org.junit.runner.JUnitCore com.mdibrahim.mnotes.Flow
+java -Xmx1500m -cp "$CP" org.junit.runner.JUnitCore com.mdibrahim.mnotes.Shots

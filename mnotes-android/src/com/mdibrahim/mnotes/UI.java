@@ -49,8 +49,11 @@ public class UI {
         return g;
     }
 
+    /** A ripple that stays inside the view's own rounded shape. Without a mask the ripple is
+     *  unbounded and paints a big circle across its neighbours, which is glaring on small keys. */
     public static Drawable ripple(int fill, float radius, int rippleColor) {
-        return new RippleDrawable(ColorStateList.valueOf(rippleColor), round(fill, radius), null);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), round(fill, radius),
+                round(0xFFFFFFFF, radius));
     }
 
     public static TextView text(Context c, CharSequence s, float sp, int color, Typeface tf) {

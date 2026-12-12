@@ -68,7 +68,9 @@ public class Pad extends LinearLayout {
                 gap.setLayoutParams(new LinearLayout.LayoutParams(UI.ip(a, GAP), 1));
                 r.addView(gap);
             }
-            r.addView(key(labels[i], kinds[i]));
+            View k = key(labels[i], kinds[i]);
+            k.setLayoutParams(new LinearLayout.LayoutParams(UI.ip(a, KEY), UI.ip(a, KEY)));
+            r.addView(k);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = UI.ip(a, GAP);
@@ -111,6 +113,7 @@ public class Pad extends LinearLayout {
             super(c);
             setLayoutParams(new LinearLayout.LayoutParams(size, size));
             setBackground(UI.ripple(Palette.surf2(), size / 2f, Palette.alpha(Palette.ink(), 0.12f)));
+            setClipChildren(true);
         }
     }
 

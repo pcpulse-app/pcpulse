@@ -386,5 +386,9 @@ public class Shots {
         shot(m, "15-links-light");
         m.push(new ImportantScreen(m).build(), null);
         shot(m, "12-important-light");
+        m.lock.lock();
+        m.push(new ImportantScreen(m).build(), null);
+        shot(m, "12b-important-lock-light");
+        m.lock.unlock("test1234");
     }
 }

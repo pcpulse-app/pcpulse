@@ -718,6 +718,74 @@ public class Flow {
         m.closeOverlayNow();
     }
 
+
+    @Test
+    @Config(sdk = 33, qualifiers = "w393dp-h873dp-440dpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void everyPadKeyIsTheSameSizeAndInsideTheScreen() throws Exception {
+        MainActivity m = start();
+        m.lock.create("1234", "");
+        m.lock.lock();
+        View lock = new ImportantScreen(m).build();
+
+        int w = m.getResources().getDisplayMetrics().widthPixels;
+        int h = m.getResources().getDisplayMetrics().heightPixels;
+        lock.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        lock.layout(0, 0, w, h);
+
+        Pad pad = findPad(lock);
+        assertNotNull(pad);
+        int[] loc = new int[2];
+        pad.getLocationInWindow(loc);
+
+        int keyW = -1, keyH = -1;
+        int checked = 0;
+        int[] colX = new int[3];
+        for (int r = 0; r < pad.getChildCount(); r++) {
+            View child = pad.getChildAt(r);
+            if (!(child instanceof LinearLayout)) continue;
+            LinearLayout row = (LinearLayout) child;
+            int col = 0;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                if (i % 2 == 1) continue;             // the gap between keys
+                View k = row.getChildAt(i);
+                if (keyW < 0) { keyW = k.getWidth(); keyH = k.getHeight(); }
+                assertEquals("a key is a different width", keyW, k.getWidth());
+                assertEquals("a key is a different height", keyH, k.getHeight());
+                int[] kl = new int[2];
+                k.getLocationInWindow(kl);
+                if (col < 3) colX[col] = kl[0];
+                assertTrue("a key runs past the left edge", kl[0] >= 0);
+                assertTrue("a key runs past the right edge", kl[0] + k.getWidth() <= w);
+                // the press ripple must be bounded to the key, or it paints a big circle over its neighbours
+                android.graphics.drawable.Drawable bg = k.getBackground();
+                assertTrue("a key has no ripple", bg instanceof android.graphics.drawable.RippleDrawable);
+                try {
+                    java.lang.reflect.Field mf = android.graphics.drawable.RippleDrawable.class.getDeclaredField("mMask");
+                    mf.setAccessible(true);
+                    assertNotNull("a key's ripple is unbounded", mf.get(bg));
+                } catch (NoSuchFieldException e) {
+                    // field renamed in another platform version; the size checks above still hold
+                }
+                col++;
+                checked++;
+            }
+            // the three keys of a row line up with the rows above
+            int c = 0;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                if (i % 2 == 1) continue;
+                View k = row.getChildAt(i);
+                int[] kl = new int[2];
+                k.getLocationInWindow(kl);
+                if (r > 0) assertEquals("column " + c + " is not aligned", colX[c], kl[0]);
+                c++;
+            }
+        }
+        assertEquals("the pad must hold twelve keys", 12, checked);
+        assertTrue("the pad is wider than the screen", pad.getWidth() <= w);
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());
