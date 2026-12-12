@@ -81,7 +81,10 @@ public class Pad extends LinearLayout {
         int size = UI.ip(a, KEY);
         if ("back".equals(kind)) {
             FrameHolder f = new FrameHolder(a, size);
-            f.addView(new Icon(a, Icon.BACKSPACE, Palette.ink(), 23));
+            // centred in the circle with the same optical size as a digit, not pinned to the top left
+            int glyph = UI.ip(a, 22);
+            f.addView(new Icon(a, Icon.BACKSPACE, Palette.ink(), 22),
+                    new android.widget.FrameLayout.LayoutParams(glyph, glyph, Gravity.CENTER));
             f.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { back(); }
             });

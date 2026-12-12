@@ -1,4 +1,9 @@
-# M Notes - Android, v1.0.9
+# M Notes - Android, v1.0.10
+# v1.0.10: two fixes. (1) In 18+ a note card opened the link sheet because the card's tap called edit() for
+#          every non-link; it now calls noteEditor(item), so a note opens as a note and a link opens in the
+#          browser. A test taps both cards and checks which editor opens and that the kind survives a save.
+#          (2) The backspace glyph was pinned to the top left of its round key (FrameLayout default gravity);
+#          it is now added with Gravity.CENTER in a 22dp box, same optical size as the digits.
 # v1.0.9: the pad keys are a fixed 58dp square each, laid out with explicit params at add time, and every
 #         ripple in the app is now bounded by its own rounded shape (UI.ripple mask). Without the mask the
 #         press ripple on a key was unbounded and painted a big circle across the pad and the key above it.

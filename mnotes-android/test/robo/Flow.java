@@ -786,6 +786,96 @@ public class Flow {
         assertTrue("the pad is wider than the screen", pad.getWidth() <= w);
     }
 
+
+    /** The card (clickable ancestor) that holds the given text. */
+    static View cardWith(View root, String text) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        for (View v : all) {
+            if (v instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) v).getText();
+                if (t != null && t.toString().contains(text)) {
+                    View p = v;
+                    while (p != null) {
+                        if (p.isClickable()) return p;
+                        if (!(p.getParent() instanceof View)) break;
+                        p = (View) p.getParent();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    static String overlayText(MainActivity m) {
+        if (!m.overlayOpen()) return "";
+        ArrayList<String> out = new ArrayList<String>();
+        collectTexts(m.overlay, out);
+        return out.toString();
+    }
+
+    @Test public void aNoteIn18PlusOpensTheNoteEditorAndALinkOpensTheLink() throws Exception {
+        MainActivity m = start();
+        m.lock.create("1234", "");
+        m.adultLock.create("1234", "");
+
+        Store.Item link = Store.Item.make();
+        link.kind = "link";
+        link.title = "vt.tiktok.com";
+        link.url = "https://vt.tiktok.com/ZSSyHoRU3/";
+        Store.Item note = Store.Item.make();
+        note.kind = "note";
+        note.title = "Note for Huda";
+        note.body = "A long private note he wrote himself";
+        m.adultItems().add(link);
+        m.adultItems().add(note);
+        m.saveAdult();
+        m.resetAdult();
+
+        View screen = new AdultScreen(m).build();
+        screen.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        screen.layout(0, 0, 1080, 2400);
+
+        // the note card opens the note editor, with its text in it and no URL field
+        View noteCard = cardWith(screen, "Note for Huda");
+        assertNotNull("no card for the note", noteCard);
+        noteCard.performClick();
+        String t = overlayText(m);
+        assertTrue("the note opened the wrong editor: " + t, t.contains("Edit note"));
+        assertFalse("the note opened the link sheet: " + t, t.contains("Edit link"));
+        ArrayList<android.widget.EditText> fields = findFields(m.overlay);
+        boolean carriesBody = false, hasUrlField = false;
+        for (android.widget.EditText f : fields) {
+            if (f.getText().toString().contains("long private note")) carriesBody = true;
+            CharSequence hint = f.getHint();
+            if (hint != null && hint.toString().contains("https://")) hasUrlField = true;
+        }
+        assertTrue("the note editor did not carry the note's text", carriesBody);
+        assertFalse("the note opened a sheet with a URL field", hasUrlField);
+        m.closeOverlayNow();
+
+        // the link card still opens the browser and no editor
+        View linkCard = cardWith(screen, "vt.tiktok.com");
+        assertNotNull("no card for the link", linkCard);
+        linkCard.performClick();
+        android.content.Intent next = org.robolectric.Shadows.shadowOf(m).getNextStartedActivity();
+        assertNotNull("the link did not open the browser", next);
+        assertTrue(next.getDataString().contains("tiktok"));
+        assertFalse("the link opened an editor", m.overlayOpen());
+
+        // editing the note keeps it a note and leaves the link alone
+        noteCard.performClick();
+        clickText(m.overlay, "Save");
+        assertEquals(2, m.adultItems().size());
+        for (Store.Item it : m.adultItems()) {
+            if (it.title.equals("Note for Huda")) {
+                assertEquals("note", it.kind);
+                assertTrue(it.body.contains("long private note"));
+            }
+        }
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());

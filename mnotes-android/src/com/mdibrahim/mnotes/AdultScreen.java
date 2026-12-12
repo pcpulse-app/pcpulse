@@ -304,7 +304,7 @@ public class AdultScreen {
         card.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (isLink(it)) a.openUrl(it.url);
-                else edit(it);
+                else noteEditor(it);   // a note opens the note editor, never the link sheet
             }
         });
         card.setOnLongClickListener(new View.OnLongClickListener() {
