@@ -48,6 +48,9 @@ public class Shots {
         Store.Folder f2 = new Store.Folder("f2", "Learning");
         m.store.folders.add(f1);
         m.store.folders.add(f2);
+        m.store.links.add(link("موقعي الخاص بالبورتفوليو", "https://m0h2mm2debrahlm-lab.github.io/", f1.id));
+        m.store.links.add(link("موقعي : MD Tech", "https://m0h2mm2debrahlm-lab.github.io/mdscripts-lab.github.io/", f1.id));
+        m.store.links.add(link("موقع افلام", "https://a.qfilm.tv/category.php?cat=arabic-movies", f2.id));
         m.store.links.add(link("Figma", "https://www.figma.com", f1.id));
         m.store.links.add(link("Adobe Photoshop", "https://www.adobe.com/products/photoshop.html", f1.id));
         m.store.links.add(link("Illustrator tutorials", "https://helpx.adobe.com/illustrator/tutorials.html", f2.id));
@@ -147,6 +150,24 @@ public class Shots {
         m.lock.save(o);
     }
 
+    static boolean clickLabel(View root, String label) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        for (View v : all) {
+            if (v instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) v).getText();
+                if (t != null && t.toString().equals(label)) {
+                    View click = v;
+                    for (int i = 0; i < 4 && click != null; i++) {
+                        if (click.performClick()) return true;
+                        click = click.getParent() instanceof View ? (View) click.getParent() : null;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     static void type(View root, String text) {
         ArrayList<View> all = new ArrayList<View>();
         walk(root, all);
@@ -177,8 +198,21 @@ public class Shots {
         shot(m, "02-home-light");
         m.setDark(true);
 
-        m.push(new LinksScreen(m).build(), null);
+        View linksScreen = new LinksScreen(m).build();
+        m.push(linksScreen, null);
         shot(m, "03-links");
+        ArrayList<Icon> dots = new ArrayList<Icon>();
+        ArrayList<View> all = new ArrayList<View>();
+        walk(linksScreen, all);
+        for (View v : all) if (v instanceof Icon && ((Icon) v).kind() == Icon.DOTS) dots.add((Icon) v);
+        if (dots.size() > 1) {
+            ((View) dots.get(1).getParent()).performClick();
+            m.ui.postDelayed(new Runnable() { public void run() { } }, 250);
+            shot(m, "03a-link-menu");
+            clickLabel(m.overlay, "Delete");
+            shot(m, "03b-delete-dialog");
+            m.closeOverlayNow();
+        }
         m.push(new LinksScreen(m, true).build(), null);
         shot(m, "03b-design-material");
         m.push(new TextsScreen(m, TextsScreen.POSTS).build(), null);
@@ -210,6 +244,19 @@ public class Shots {
         type(search, "design");
         shot(m, "10-search");
         m.setDark(false);
+        View lightLinks = new LinksScreen(m).build();
+        m.push(lightLinks, null);
+        shot(m, "16-links-light-dialog");
+        ArrayList<View> la = new ArrayList<View>();
+        walk(lightLinks, la);
+        ArrayList<Icon> ld = new ArrayList<Icon>();
+        for (View v : la) if (v instanceof Icon && ((Icon) v).kind() == Icon.DOTS) ld.add((Icon) v);
+        if (ld.size() > 1) {
+            ((View) ld.get(1).getParent()).performClick();
+            clickLabel(m.overlay, "Delete");
+            shot(m, "17-delete-light");
+            m.closeOverlayNow();
+        }
         m.push(new TextsScreen(m, TextsScreen.PC).build(), null);
         shot(m, "11-pc-light");
         m.push(new LinksScreen(m, true).build(), null);

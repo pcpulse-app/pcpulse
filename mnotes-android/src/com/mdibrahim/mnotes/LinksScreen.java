@@ -149,12 +149,13 @@ public class LinksScreen {
         LinearLayout top = UI.row(a);
         LinearLayout texts = UI.col(a);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        texts.addView(UI.text(a, it.title.isEmpty() ? it.url : it.title, 15.5f, Palette.ink(), UI.MED));
+        TextView name = UI.text(a, it.title.isEmpty() ? it.url : it.title, 15.5f, Palette.ink(), UI.MED);
+        name.setTextDirection(android.view.View.TEXT_DIRECTION_FIRST_STRONG);
+        name.setMaxLines(3);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        texts.addView(name);
         texts.addView(UI.spacer(a, 5));
-        TextView url = UI.text(a, it.url, 12.5f, Palette.accent(), UI.REG);
-        url.setSingleLine(true);
-        url.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        texts.addView(url);
+        texts.addView(UI.ltrLine(a, it.url, 12.5f, Palette.accent()));
         String fn = folderName(it.folder);
         if (!fn.isEmpty()) {
             texts.addView(UI.spacer(a, 7));
@@ -175,7 +176,7 @@ public class LinksScreen {
         dots.setBackground(UI.ripple(android.graphics.Color.TRANSPARENT, UI.ip(a, 14), Palette.alpha(Palette.ink(), 0.08f)));
         dots.addView(new Icon(a, Icon.DOTS, Palette.sub(), 18));
         dots.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { itemMenu(it); }
+            public void onClick(View v) { itemMenu(it, v); }
         });
         UI.press(dots);
         top.addView(dots);
@@ -191,59 +192,71 @@ public class LinksScreen {
 
     // ---------- actions ----------
 
-    void itemMenu(final Store.Item it) {
-        final Dialog d = UI.sheet(a, new FrameLayout(a));
-        LinearLayout body = UI.col(a);
-        UI.pad(body, 20, 16, 20, 26);
-        TextView title = UI.text(a, it.title.isEmpty() ? it.url : it.title, 16, Palette.ink(), UI.MED);
-        title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        body.addView(title);
-        body.addView(UI.spacer(a, 14));
-        body.addView(menuRow(d, Icon.EDIT, "Edit link", new Runnable() { public void run() { edit(it); } }));
-        body.addView(menuRow(d, Icon.FOLDER, "Move to folder", new Runnable() { public void run() { moveDialog(it); } }));
-        body.addView(menuRow(d, Icon.COPY, "Copy link", new Runnable() { public void run() { a.copyText("link", it.url); } }));
-        body.addView(menuRow(d, Icon.TRASH, "Delete", new Runnable() { public void run() {
-            a.confirm("Delete link", "Remove \"" + (it.title.isEmpty() ? it.url : it.title) + "\"?", "Delete",
-                    new Runnable() { public void run() {
-                        items().remove(it);
-                        save();
-                        refresh();
-                    } });
-        } }));
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.show();
+    void itemMenu(final Store.Item it, View anchor) {
+        final String targetId = it.id;
+        LinearLayout body = a.panel();
+        UI.pad(body, 18, 14, 18, 18);
+        TextView head = UI.titleLine(a, it.title.isEmpty() ? it.url : it.title);
+        head.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        body.addView(head);
+        body.addView(UI.spacer(a, 4));
+        body.addView(UI.ltrLine(a, it.url, 11, Palette.sub()));
+        body.addView(UI.spacer(a, 12));
+        body.addView(menuRow(Icon.EDIT, "Edit link", new Runnable() { public void run() { edit(it); } }));
+        body.addView(menuRow(Icon.FOLDER, "Move to folder", new Runnable() { public void run() { moveDialog(it); } }));
+        body.addView(menuRow(Icon.COPY, "Copy link", new Runnable() { public void run() { a.copyText("link", it.url); } }));
+        body.addView(menuRow(Icon.TRASH, "Delete", true, new Runnable() {
+            public void run() {
+                a.confirmDelete("Delete link", it.title.isEmpty() ? it.url : it.title, it.url, new Runnable() {
+                    public void run() { deleteById(targetId); }
+                });
+            }
+        }));
+        a.showMenu(body, anchor);
     }
 
-    LinearLayout menuRow(final Dialog d, int icon, String label, final Runnable action) {
+    void deleteById(String id) {
+        ArrayList<Store.Item> list = items();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).id.equals(id)) {
+                list.remove(i);
+                save();
+                refresh();
+                return;
+            }
+        }
+    }
+
+    LinearLayout menuRow(int icon, String label, final Runnable action) {
+        return menuRow(icon, label, false, action);
+    }
+
+    LinearLayout menuRow(int icon, String label, boolean danger, final Runnable action) {
         LinearLayout row = UI.row(a);
         row.setBackground(UI.ripple(Palette.surf2(), UI.ip(a, 14), Palette.alpha(Palette.accent(), 0.10f)));
         UI.pad(row, 14, 14, 14, 14);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = UI.ip(a, 8);
         row.setLayoutParams(lp);
-        row.addView(new Icon(a, icon, icon == Icon.TRASH ? Palette.danger() : Palette.gold(), 19));
-        TextView t = UI.text(a, label, 15, icon == Icon.TRASH ? Palette.danger() : Palette.ink(), UI.MED);
+        row.addView(new Icon(a, icon, danger ? Palette.danger() : Palette.gold(), 19));
+        TextView t = UI.text(a, label, 15, danger ? Palette.danger() : Palette.ink(), UI.MED);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         tlp.leftMargin = UI.ip(a, 12);
         t.setLayoutParams(tlp);
         row.addView(t);
         row.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); action.run(); }
+            public void onClick(View v) { a.closeOverlayNow(); action.run(); }
         });
         UI.press(row);
         return row;
     }
 
     void folderMenu(final Store.Folder f) {
-        final Dialog d = UI.sheet(a, new FrameLayout(a));
-        LinearLayout body = UI.col(a);
+        LinearLayout body = a.panel();
         UI.pad(body, 20, 16, 20, 26);
         body.addView(UI.text(a, "Folder: " + f.name, 16, Palette.ink(), UI.MED));
         body.addView(UI.spacer(a, 14));
-        body.addView(menuRow(d, Icon.EDIT, "Rename folder", new Runnable() {
+        body.addView(menuRow(Icon.EDIT, "Rename folder", new Runnable() {
             public void run() {
                 a.prompt("Rename folder", "Folder name", f.name, false, new MainActivity.TextCallback() {
                     public void onText(String text) {
@@ -256,21 +269,19 @@ public class LinksScreen {
                 });
             }
         }));
-        body.addView(menuRow(d, Icon.TRASH, "Delete folder", new Runnable() {
+        body.addView(menuRow(Icon.TRASH, "Delete folder", true, new Runnable() {
             public void run() {
-                a.confirm("Delete folder", "The links inside stay, they just move to All.", "Delete", new Runnable() {
-                    public void run() {
-                        a.store.deleteLinkFolder(design, f.id);
-                        filter = "";
-                        refresh();
-                    }
-                });
+                a.confirmDelete("Delete folder", f.name, "The links inside stay, they just move to All.",
+                        new Runnable() {
+                            public void run() {
+                                a.store.deleteLinkFolder(design, f.id);
+                                filter = "";
+                                refresh();
+                            }
+                        });
             }
         }));
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.show();
+        a.showSheet(body);
     }
 
     void newFolder() {
@@ -286,26 +297,22 @@ public class LinksScreen {
     }
 
     void moveDialog(final Store.Item it) {
-        final Dialog d = UI.sheet(a, new FrameLayout(a));
-        LinearLayout body = UI.col(a);
+        LinearLayout body = a.panel();
         UI.pad(body, 20, 16, 20, 26);
         body.addView(UI.text(a, "Move to", 16, Palette.ink(), UI.MED));
         body.addView(UI.spacer(a, 14));
-        body.addView(menuRow(d, Icon.FOLDER, "No folder", new Runnable() {
+        body.addView(menuRow(Icon.FOLDER, "No folder", new Runnable() {
             public void run() { it.folder = ""; save(); refresh(); }
         }));
         for (final Store.Folder f : folders()) {
-            body.addView(menuRow(d, Icon.FOLDER, f.name, new Runnable() {
+            body.addView(menuRow(Icon.FOLDER, f.name, new Runnable() {
                 public void run() { it.folder = f.id; save(); refresh(); }
             }));
         }
-        body.addView(menuRow(d, Icon.PLUS, "New folder…", new Runnable() {
+        body.addView(menuRow(Icon.PLUS, "New folder…", new Runnable() {
             public void run() { newFolderFor(it); }
         }));
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.show();
+        a.showSheet(body);
     }
 
     void newFolderFor(final Store.Item it) {
@@ -323,8 +330,7 @@ public class LinksScreen {
     }
 
     void edit(final Store.Item existing) {
-        final Dialog d = UI.sheet(a, new FrameLayout(a));
-        LinearLayout body = UI.col(a);
+        LinearLayout body = a.panel();
         UI.pad(body, 20, 18, 20, 26);
         body.addView(UI.text(a, existing == null ? "New link" : "Edit link", 18, Palette.ink(), UI.MED));
         body.addView(UI.spacer(a, 14));
@@ -384,7 +390,7 @@ public class LinksScreen {
         btns.setGravity(Gravity.END);
         TextView cancel = UI.flatButton(a, "Cancel", Palette.sub());
         cancel.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); }
+            public void onClick(View v) { a.closeOverlay(); }
         });
         TextView save = UI.flatButton(a, "Save", Palette.accent());
         save.setOnClickListener(new View.OnClickListener() {
@@ -400,7 +406,7 @@ public class LinksScreen {
                 it.updated = System.currentTimeMillis();
                 if (existing == null) items().add(0, it);
                 save();
-                d.dismiss();
+                a.closeOverlayNow();
                 refresh();
             }
         });
@@ -408,11 +414,7 @@ public class LinksScreen {
         btns.addView(save);
         body.addView(btns);
 
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-        d.show();
+        a.showSheet(body);
         title.requestFocus();
     }
 }

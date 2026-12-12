@@ -36,6 +36,8 @@ public class Icon extends View {
         return Math.round(dp * c.getResources().getDisplayMetrics().density);
     }
 
+    public int kind() { return kind; }
+
     public Icon tint(int c) { color = c; p.setColor(c); invalidate(); return this; }
     public Icon kind(int k) { kind = k; invalidate(); return this; }
 

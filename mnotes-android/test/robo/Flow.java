@@ -144,6 +144,104 @@ public class Flow {
         fail("no browser intent was fired");
     }
 
+    static void collectTexts(View v, java.util.List<String> out) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.length() > 0) out.add(t.toString());
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectTexts(g.getChildAt(i), out);
+        }
+    }
+
+    static ArrayList<Icon> dotsOf(View root) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        ArrayList<Icon> dots = new ArrayList<Icon>();
+        for (View v : all) if (v instanceof Icon && ((Icon) v).kind() == Icon.DOTS) dots.add((Icon) v);
+        return dots;
+    }
+
+    /** Clicks the nearest clickable ancestor of a label, the way a finger on the row would. */
+    static void clickText(View root, String label) {
+        ArrayList<View> all = new ArrayList<View>();
+        walk(root, all);
+        for (View v : all) {
+            if (v instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) v).getText();
+                if (t != null && t.toString().equals(label)) {
+                    View click = v;
+                    for (int i = 0; i < 4 && click != null; i++) {
+                        if (click.performClick()) return;
+                        click = click.getParent() instanceof View ? (View) click.getParent() : null;
+                    }
+                    fail("nothing clickable around " + label);
+                }
+            }
+        }
+        fail("no view with text " + label);
+    }
+
+    @Test public void menuAndDeleteTargetTheRowYouTapped() {
+        MainActivity m = start();
+        Store.Item a = Store.Item.make();
+        a.title = "موقعي الخاص بالبورتفوليو";
+        a.url = "https://first.example";
+        Store.Item b = Store.Item.make();
+        b.title = "موقعي : MD Tech";
+        b.url = "https://second.example";
+        Store.Item c = Store.Item.make();
+        c.title = "البورتفوليو في بيهانس";
+        c.url = "https://third.example";
+        m.store.links.add(a);
+        m.store.links.add(b);
+        m.store.links.add(c);
+        m.store.saveLinks();
+
+        View screen = new LinksScreen(m).build();
+        m.show(screen, false);
+        screen.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        screen.layout(0, 0, 1080, 2400);
+
+        ArrayList<Icon> dots = dotsOf(screen);
+        assertEquals("one menu button per link", 3, dots.size());
+
+        // tap the menu on the second row
+        ((View) dots.get(1).getParent()).performClick();
+        assertTrue("menu did not open", m.overlayOpen());
+        ArrayList<String> menuTexts = new ArrayList<String>();
+        collectTexts(m.overlay, menuTexts);
+        String menu = menuTexts.toString();
+        assertTrue("menu must name the row that opened it: " + menu, menu.contains("MD Tech"));
+        assertFalse("menu must not name another row: " + menu, menu.contains("موقعي الخاص بالبورتفوليو"));
+
+        // the panel must be opaque, not see-through
+        View panel = m.overlay.getChildAt(m.overlay.getChildCount() - 1);
+        android.graphics.drawable.Drawable bg = panel.getBackground();
+        assertTrue(bg instanceof android.graphics.drawable.GradientDrawable);
+        assertEquals("panel background must be fully opaque", 255,
+                ((android.graphics.drawable.GradientDrawable) bg).getColor().getDefaultColor() >>> 24);
+
+        // delete from that menu
+        clickText(m.overlay, "Delete");
+        ArrayList<String> confirmTexts = new ArrayList<String>();
+        collectTexts(m.overlay, confirmTexts);
+        String confirm = confirmTexts.toString();
+        assertTrue("delete confirmation did not open: " + confirm, confirm.contains("Delete link"));
+        assertTrue("confirmation must name the same link: " + confirm, confirm.contains("MD Tech"));
+        assertFalse("confirmation must not name another link: " + confirm,
+                confirm.contains("موقعي الخاص بالبورتفوليو"));
+        assertTrue("confirmation must show the url: " + confirm, confirm.contains("https://second.example"));
+
+        clickText(m.overlay, "Delete");
+        assertEquals("only the tapped link is deleted", 2, m.store.links.size());
+        for (Store.Item left : m.store.links) assertNotEquals("https://second.example", left.url);
+        assertEquals("https://first.example", m.store.links.get(0).url);
+        assertEquals("https://third.example", m.store.links.get(1).url);
+    }
+
     @Test public void designMaterialIsItsOwnLinkSection() {
         MainActivity m = start();
         Store.Item general = Store.Item.make();

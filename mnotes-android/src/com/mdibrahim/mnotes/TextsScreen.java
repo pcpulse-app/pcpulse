@@ -222,7 +222,11 @@ public class TextsScreen {
         card.setBackground(UI.ripple(Palette.surf(), UI.ip(a, 18), Palette.alpha(tint(), 0.09f)));
         UI.pad(card, 16, 15, 16, 15);
         card.setElevation(UI.dp(a, 1));
-        card.addView(UI.text(a, it.title.isEmpty() ? "Untitled" : it.title, 15.5f, Palette.ink(), UI.MED));
+        TextView name = UI.text(a, it.title.isEmpty() ? "Untitled" : it.title, 15.5f, Palette.ink(), UI.MED);
+        name.setTextDirection(android.view.View.TEXT_DIRECTION_FIRST_STRONG);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.addView(name);
         if (!it.body.trim().isEmpty()) {
             card.addView(UI.spacer(a, 6));
             TextView pv = UI.text(a, it.body.trim().replace("\n", " "), 12.5f, Palette.sub(), UI.REG);
@@ -262,7 +266,8 @@ public class TextsScreen {
         });
         card.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) {
-                a.confirm("Delete", "Delete \"" + (it.title.isEmpty() ? "this note" : it.title) + "\"?", "Delete",
+                a.confirmDelete("Delete " + noun(),
+                        it.title.isEmpty() ? "This " + noun() : it.title, "",
                         new Runnable() {
                             public void run() {
                                 list().remove(it);
@@ -279,8 +284,7 @@ public class TextsScreen {
     // ---------- editor ----------
 
     void editor(final Store.Item existing) {
-        final Dialog d = UI.sheet(a, new FrameLayout(a));
-        LinearLayout body = UI.col(a);
+        LinearLayout body = a.panel();
         UI.pad(body, 20, 18, 20, 26);
 
         LinearLayout top = UI.row(a);
@@ -292,14 +296,16 @@ public class TextsScreen {
             TextView del = UI.flatButton(a, "Delete", Palette.danger());
             del.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    d.dismiss();
-                    a.confirm("Delete", "Delete this " + noun() + "?", "Delete", new Runnable() {
-                        public void run() {
-                            list().remove(existing);
-                            save();
-                            a.replaceTop(build());
-                        }
-                    });
+                    a.closeOverlayNow();
+                    a.confirmDelete("Delete " + noun(),
+                            existing.title.isEmpty() ? "This " + noun() : existing.title, "",
+                            new Runnable() {
+                                public void run() {
+                                    list().remove(existing);
+                                    save();
+                                    a.replaceTop(build());
+                                }
+                            });
                 }
             });
             top.addView(del);
@@ -372,7 +378,7 @@ public class TextsScreen {
                 it.updated = System.currentTimeMillis();
                 if (existing == null) list().add(0, it);
                 save();
-                d.dismiss();
+                a.closeOverlayNow();
                 a.replaceTop(build());
             }
         });
@@ -381,10 +387,7 @@ public class TextsScreen {
         btns.addView(saveBtn);
         body.addView(btns);
 
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.show();
+        a.showSheet(body);
         if (existing == null) text.requestFocus();
     }
 

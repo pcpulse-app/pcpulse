@@ -43,7 +43,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    public static final String VERSION = "1.0.2";
+    public static final String VERSION = "1.0.3";
     static final String PREFIX = "mnotes-android-v";
     static final int EXPORT = 4101, IMPORT = 4102;
 
@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     public Vibrator vib;
     public final Handler ui = new Handler(Looper.getMainLooper());
     FrameLayout stack;
+    FrameLayout overlay;
     ArrayList<View> screens = new ArrayList<View>();
 
     @Override protected void onCreate(Bundle b) {
@@ -67,6 +68,10 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Palette.bg());
         stack = new FrameLayout(this);
         root.addView(stack, new FrameLayout.LayoutParams(-1, -1));
+        overlay = new FrameLayout(this);
+        overlay.setVisibility(View.GONE);
+        overlay.setClickable(true);
+        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         applySystemBars();
         showHome(false);
@@ -149,6 +154,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (overlayOpen()) { closeOverlay(); return; }
         if (!pop()) super.onBackPressed();
     }
 
@@ -241,31 +247,164 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    // ---------------- overlays: opaque panels, solid scrim, smooth motion ----------------
+
+    public static final int CENTER = 0, SHEET = 1, MENU = 2;
+
+    public boolean overlayOpen() { return overlay.getChildCount() > 0; }
+
+    /** Puts a panel on an opaque scrim: centred, sliding up from the bottom, or pinned to the row
+     *  that opened it. The panel is fully opaque and the list behind it only dims. */
+    public void showOverlay(final View panel, int mode, View anchor) {
+        closeOverlayNow();
+        final int scrimColor = 0xC0000000;
+        View scrim = new View(this);
+        scrim.setBackgroundColor(scrimColor);
+        scrim.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { closeOverlay(); }
+        });
+        overlay.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        overlay.setVisibility(View.VISIBLE);
+        overlay.setAlpha(1f);
+
+        int w = getResources().getDisplayMetrics().widthPixels;
+        int h = getResources().getDisplayMetrics().heightPixels;
+        FrameLayout.LayoutParams lp;
+        if (mode == MENU) {
+            int pw = Math.min(UI.ip(this, 250), w - UI.ip(this, 32));
+            panel.measure(View.MeasureSpec.makeMeasureSpec(pw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int ph = panel.getMeasuredHeight();
+            int[] loc = new int[2];
+            anchor.getLocationInWindow(loc);
+            int margin = UI.ip(this, 10);
+            int top = loc[1] + anchor.getHeight() + margin;
+            if (top + ph > h - UI.ip(this, 24)) top = Math.max(UI.ip(this, 24), loc[1] - ph - margin);
+            int right = loc[0] + anchor.getWidth();
+            int left = Math.max(UI.ip(this, 12), Math.min(right - pw, w - pw - UI.ip(this, 12)));
+            lp = new FrameLayout.LayoutParams(pw, -2);
+            lp.leftMargin = left;
+            lp.topMargin = top;
+            panel.setPivotX(pw);
+            panel.setPivotY(0f);
+            panel.setScaleX(0.90f);
+            panel.setScaleY(0.90f);
+            panel.setAlpha(0f);
+            panel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(190)
+                    .setInterpolator(new DecelerateInterpolator(1.8f)).start();
+        } else if (mode == SHEET) {
+            lp = new FrameLayout.LayoutParams(-1, -2);
+            lp.gravity = Gravity.BOTTOM;
+            panel.setTranslationY(UI.dp(this, 60));
+            panel.setAlpha(0.4f);
+            panel.animate().translationY(0f).alpha(1f).setDuration(220)
+                    .setInterpolator(new DecelerateInterpolator(1.5f)).start();
+        } else {
+            lp = new FrameLayout.LayoutParams(-1, -2);
+            lp.gravity = Gravity.CENTER;
+            lp.leftMargin = UI.ip(this, 22);
+            lp.rightMargin = UI.ip(this, 22);
+            panel.setScaleX(0.94f);
+            panel.setScaleY(0.94f);
+            panel.setAlpha(0f);
+            panel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(200)
+                    .setInterpolator(new DecelerateInterpolator(1.7f)).start();
+        }
+        overlay.addView(panel, lp);
+        if (UI.anim) {
+            scrim.setAlpha(0f);
+            scrim.animate().alpha(1f).setDuration(180).start();
+        } else {
+            scrim.setAlpha(1f);
+            panel.setAlpha(1f);
+            panel.setScaleX(1f);
+            panel.setScaleY(1f);
+            panel.setTranslationY(0f);
+        }
+        panel.setElevation(UI.dp(this, 12));
+    }
+
+    public void showSheet(View panel) { showOverlay(panel, SHEET, null); }
+
+    public void showCenter(View panel) { showOverlay(panel, CENTER, null); }
+
+    public void showMenu(View panel, View anchor) { showOverlay(panel, MENU, anchor); }
+
+    public void closeOverlay() {
+        if (!overlayOpen()) return;
+        final View panel = overlay.getChildAt(overlay.getChildCount() - 1);
+        View scrim = overlay.getChildAt(0);
+        scrim.animate().alpha(0f).setDuration(160).start();
+        panel.animate().alpha(0f).scaleX(0.97f).scaleY(0.97f).setDuration(140)
+                .setInterpolator(new DecelerateInterpolator(1.6f))
+                .withEndAction(new Runnable() {
+                    public void run() { closeOverlayNow(); }
+                }).start();
+    }
+
+    void closeOverlayNow() {
+        overlay.animate().cancel();
+        overlay.removeAllViews();
+        overlay.setVisibility(View.GONE);
+    }
+
+    /** An opaque panel with the rounded shape every overlay uses. */
+    public LinearLayout panel() {
+        LinearLayout p = UI.col(this);
+        p.setBackground(UI.round(Palette.surf(), UI.ip(this, 24)));
+        p.setElevation(UI.dp(this, 12));
+        return p;
+    }
+
     public void confirm(String title, String message, String okLabel, final Runnable onOk) {
-        final android.app.Dialog d = UI.center(this, new FrameLayout(this));
         LinearLayout body = UI.dialogBody(this);
         body.addView(UI.dialogTitle(this, title));
-        body.addView(UI.spacer(this, 8));
-        body.addView(UI.dialogText(this, message));
+        if (message != null && !message.trim().isEmpty()) {
+            body.addView(UI.spacer(this, 10));
+            body.addView(UI.dialogText(this, message));
+        }
         LinearLayout btns = UI.dialogButtons(this);
         TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
-        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
         TextView ok = UI.flatButton(this, okLabel, Palette.accent());
         ok.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); if (onOk != null) onOk.run(); }
+            public void onClick(View v) { closeOverlayNow(); if (onOk != null) onOk.run(); }
         });
         btns.addView(cancel);
         btns.addView(ok);
         body.addView(btns);
-        ((FrameLayout) d.findViewById(android.R.id.content)).removeAllViews();
-        ((FrameLayout) d.findViewById(android.R.id.content)).addView(body);
-        d.show();
+        showCenter(body);
+    }
+
+    /** Delete confirmation: names the exact item on its own line, in its own direction, with no
+     *  quote marks in a mixed sentence, so nothing can read as a different item. */
+    public void confirmDelete(String action, String title, String detail, final Runnable onOk) {
+        LinearLayout body = UI.dialogBody(this);
+        body.addView(UI.dialogTitle(this, action));
+        body.addView(UI.spacer(this, 12));
+        if (title != null && !title.trim().isEmpty()) body.addView(UI.titleLine(this, title.trim()));
+        if (detail != null && !detail.trim().isEmpty()) {
+            body.addView(UI.spacer(this, 6));
+            body.addView(UI.ltrLine(this, detail.trim(), 12, Palette.accent()));
+        }
+        body.addView(UI.spacer(this, 10));
+        body.addView(UI.dialogText(this, "This cannot be undone."));
+        LinearLayout btns = UI.dialogButtons(this);
+        TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
+        TextView ok = UI.flatButton(this, "Delete", Palette.danger());
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { closeOverlayNow(); if (onOk != null) onOk.run(); }
+        });
+        btns.addView(cancel);
+        btns.addView(ok);
+        body.addView(btns);
+        showCenter(body);
     }
 
     public interface TextCallback { void onText(String text); }
 
     public void prompt(String title, String hint, String initial, boolean multi, final TextCallback cb) {
-        final android.app.Dialog d = UI.center(this, new FrameLayout(this));
         LinearLayout body = UI.dialogBody(this);
         body.addView(UI.dialogTitle(this, title));
         body.addView(UI.spacer(this, 12));
@@ -275,31 +414,26 @@ public class MainActivity extends Activity {
         body.addView(e);
         LinearLayout btns = UI.dialogButtons(this);
         TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
-        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
         TextView ok = UI.flatButton(this, "Save", Palette.accent());
         ok.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 String s = e.getText().toString();
-                d.dismiss();
+                closeOverlayNow();
                 cb.onText(s);
             }
         });
         btns.addView(cancel);
         btns.addView(ok);
         body.addView(btns);
-        FrameLayout content = (FrameLayout) d.findViewById(android.R.id.content);
-        content.removeAllViews();
-        content.addView(body);
-        d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-        d.show();
+        showCenter(body);
         e.requestFocus();
     }
 
     // ---------------- settings ----------------
 
     public void openSettings() {
-        final android.app.Dialog d = UI.sheet(this, new FrameLayout(this));
-        LinearLayout body = UI.col(this);
+        LinearLayout body = panel();
         UI.pad(body, 20, 18, 20, 26);
 
         View grab = new View(this);
@@ -310,11 +444,9 @@ public class MainActivity extends Activity {
         body.addView(grab);
         body.addView(UI.spacer(this, 16));
 
-        TextView t = UI.text(this, "Settings", 20, Palette.ink(), UI.MED);
-        body.addView(t);
+        body.addView(UI.text(this, "Settings", 20, Palette.ink(), UI.MED));
         body.addView(UI.spacer(this, 14));
 
-        // dark mode row
         LinearLayout row = UI.row(this);
         row.setBackground(UI.ripple(Palette.surf2(), UI.ip(this, 16), Palette.alpha(Palette.accent(), 0.10f)));
         UI.pad(row, 14, 12, 14, 12);
@@ -329,35 +461,29 @@ public class MainActivity extends Activity {
         sw.setClickable(false);
         row.addView(sw);
         row.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); setDark(!Palette.dark); }
+            public void onClick(View v) { closeOverlayNow(); setDark(!Palette.dark); }
         });
         body.addView(row);
         body.addView(UI.spacer(this, 8));
 
-        body.addView(settingsRow(d, Icon.DOWNLOAD, "Export backup", "One file with everything, to keep or move to a new phone",
+        body.addView(settingsRow(Icon.DOWNLOAD, "Export backup", "One file with everything, to keep or move to a new phone",
                 new Runnable() { public void run() { exportBackup(); } }));
         body.addView(UI.spacer(this, 8));
-        body.addView(settingsRow(d, Icon.UPLOAD, "Import backup", "Restore from a backup file",
+        body.addView(settingsRow(Icon.UPLOAD, "Import backup", "Restore from a backup file",
                 new Runnable() { public void run() { importBackup(); } }));
         body.addView(UI.spacer(this, 8));
-        body.addView(settingsRow(d, Icon.REFRESH, "Check for updates", "Version " + VERSION,
+        body.addView(settingsRow(Icon.REFRESH, "Check for updates", "Version " + VERSION,
                 new Runnable() { public void run() { checkUpdate(true); } }));
         body.addView(UI.spacer(this, 8));
-        body.addView(settingsRow(d, Icon.INFO, "About M Notes", "Offline. No account, no tracking.",
+        body.addView(settingsRow(Icon.INFO, "About M Notes", "Offline. No account, no tracking.",
                 new Runnable() { public void run() { about(); } }));
 
         body.addView(UI.spacer(this, 18));
-        LinearLayout credit = creditBlock();
-        credit.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-        body.addView(credit);
-
-        FrameLayout content = (FrameLayout) d.findViewById(android.R.id.content);
-        content.removeAllViews();
-        content.addView(body);
-        d.show();
+        body.addView(creditBlock());
+        showSheet(body);
     }
 
-    LinearLayout settingsRow(final android.app.Dialog d, int icon, String title, String sub, final Runnable action) {
+    LinearLayout settingsRow(int icon, String title, String sub, final Runnable action) {
         LinearLayout row = UI.row(this);
         row.setBackground(UI.ripple(Palette.surf2(), UI.ip(this, 16), Palette.alpha(Palette.accent(), 0.10f)));
         UI.pad(row, 14, 13, 14, 13);
@@ -372,13 +498,12 @@ public class MainActivity extends Activity {
         row.addView(col);
         row.addView(new Icon(this, Icon.CHEV, Palette.sub(), 16));
         row.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); action.run(); }
+            public void onClick(View v) { closeOverlayNow(); action.run(); }
         });
         UI.press(row);
         return row;
     }
 
-    /** His credit line. Text only: the M Recorder lockup is not this app's mark. */
     public LinearLayout creditBlock() {
         LinearLayout c = UI.col(this);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -393,27 +518,20 @@ public class MainActivity extends Activity {
     }
 
     void about() {
-        android.app.Dialog d = UI.center(this, new FrameLayout(this));
         LinearLayout body = UI.dialogBody(this);
         body.addView(UI.dialogTitle(this, "M Notes"));
         body.addView(UI.spacer(this, 8));
         body.addView(UI.dialogText(this, "Everything you write stays on this phone. No account, no ads, no tracking. "
                 + "The network is used only when you tap Check for updates."));
         body.addView(UI.spacer(this, 16));
-        LinearLayout credit = creditBlock();
-        body.addView(credit);
+        body.addView(creditBlock());
         body.addView(UI.spacer(this, 10));
         LinearLayout btns = UI.dialogButtons(this);
         TextView ok = UI.flatButton(this, "Close", Palette.accent());
-        ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { } });
-        final android.app.Dialog dd = d;
-        ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { dd.dismiss(); } });
+        ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
         btns.addView(ok);
         body.addView(btns);
-        FrameLayout content = (FrameLayout) d.findViewById(android.R.id.content);
-        content.removeAllViews();
-        content.addView(body);
-        d.show();
+        showCenter(body);
     }
 
     // ---------------- backup ----------------
@@ -500,16 +618,11 @@ public class MainActivity extends Activity {
     }
 
     public void checkUpdate(final boolean tellIfLatest) {
-        final android.app.Dialog wait = UI.center(this, new FrameLayout(this));
-        LinearLayout wb = UI.dialogBody(this);
-        wb.addView(UI.dialogTitle(this, "Checking for updates"));
-        wb.addView(UI.spacer(this, 14));
-        ProgressBar pb = new ProgressBar(this);
-        wb.addView(pb);
-        FrameLayout wc = (FrameLayout) wait.findViewById(android.R.id.content);
-        wc.removeAllViews();
-        wc.addView(wb);
-        if (tellIfLatest) wait.show();
+        final LinearLayout wait = UI.dialogBody(this);
+        wait.addView(UI.dialogTitle(this, "Checking for updates"));
+        wait.addView(UI.spacer(this, 14));
+        wait.addView(new ProgressBar(this));
+        if (tellIfLatest) showCenter(wait);
 
         new Thread(new Runnable() {
             public void run() {
@@ -551,7 +664,7 @@ public class MainActivity extends Activity {
                 final String fLatest = latest, fApk = apk;
                 ui.post(new Runnable() {
                     public void run() {
-                        wait.dismiss();
+                        if (overlayOpen()) closeOverlayNow();
                         if (fLatest == null) {
                             if (tellIfLatest) UI.toast(MainActivity.this, "Could not check. Are you online?");
                             return;
@@ -571,15 +684,11 @@ public class MainActivity extends Activity {
     }
 
     void downloadAndInstall(final String url) {
-        final android.app.Dialog d = UI.center(this, new FrameLayout(this));
         LinearLayout body = UI.dialogBody(this);
         body.addView(UI.dialogTitle(this, "Downloading update"));
         body.addView(UI.spacer(this, 14));
         body.addView(new ProgressBar(this));
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.show();
+        showCenter(body);
         new Thread(new Runnable() {
             public void run() {
                 boolean ok = false;
@@ -604,7 +713,7 @@ public class MainActivity extends Activity {
                 final boolean fok = ok;
                 ui.post(new Runnable() {
                     public void run() {
-                        d.dismiss();
+                        if (overlayOpen()) closeOverlayNow();
                         if (!fok) { UI.toast(MainActivity.this, "Download failed. Try again."); return; }
                         try {
                             if (!getPackageManager().canRequestPackageInstalls()) {

@@ -304,6 +304,7 @@ public class ImportantScreen {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         tlp.leftMargin = UI.ip(a, 10);
         title.setLayoutParams(tlp);
+        title.setTextDirection(android.view.View.TEXT_DIRECTION_FIRST_STRONG);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         top.addView(title);
@@ -339,8 +340,9 @@ public class ImportantScreen {
         });
         card.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) {
-                a.confirm("Delete entry", "Delete \"" + (it.title.isEmpty() ? "Untitled" : it.title) + "\"?",
-                        "Delete", new Runnable() {
+                a.confirmDelete("Delete entry", it.title.isEmpty() ? "Untitled" : it.title,
+                        it.fields.isEmpty() ? "" : it.fields.size() + (it.fields.size() == 1 ? " field" : " fields"),
+                        new Runnable() {
                             public void run() {
                                 ArrayList<Store.Item> list = items();
                                 for (int i = 0; i < list.size(); i++)
@@ -369,8 +371,7 @@ public class ImportantScreen {
     // ---------------- editor ----------------
 
     void editor(final Store.Item existing) {
-        final Dialog d = UI.sheet(a, new FrameLayout(a));
-        final LinearLayout body = UI.col(a);
+        final LinearLayout body = a.panel();
         UI.pad(body, 20, 18, 20, 26);
 
         ScrollView scroll = new ScrollView(a);
@@ -430,7 +431,7 @@ public class ImportantScreen {
         btns.setPadding(0, UI.ip(a, 14), 0, 0);
         TextView cancel = UI.flatButton(a, "Cancel", Palette.sub());
         cancel.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { d.dismiss(); }
+            public void onClick(View v) { a.closeOverlay(); }
         });
         TextView save = UI.flatButton(a, "Save", Palette.accent());
         save.setOnClickListener(new View.OnClickListener() {
@@ -449,7 +450,7 @@ public class ImportantScreen {
                 ArrayList<Store.Item> list = items();
                 if (existing == null) list.add(0, it);
                 persist(list);
-                d.dismiss();
+                a.closeOverlayNow();
                 a.replaceTop(build());
             }
         });
@@ -457,10 +458,7 @@ public class ImportantScreen {
         btns.addView(save);
         body.addView(btns);
 
-        FrameLayout c = (FrameLayout) d.findViewById(android.R.id.content);
-        c.removeAllViews();
-        c.addView(body);
-        d.show();
+        a.showSheet(body);
         title.requestFocus();
     }
 

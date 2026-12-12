@@ -225,7 +225,29 @@ public class UI {
     public static LinearLayout dialogBody(Context c) {
         LinearLayout l = col(c);
         pad(l, 22, 22, 22, 18);
+        l.setBackground(round(Palette.surf(), ip(c, 24)));
         return l;
+    }
+
+    /** A line that holds a title in any language: direction comes from the text itself,
+     *  so Arabic and English both read correctly and nothing reorders around it. */
+    public static TextView titleLine(Context c, String text) {
+        TextView t = text(c, text, 16, Palette.ink(), MED);
+        t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        t.setGravity(Gravity.START);
+        t.setMaxLines(3);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    /** A URL or other left-to-right value: always laid out left to right. */
+    public static TextView ltrLine(Context c, String text, float sp, int color) {
+        TextView t = text(c, text, sp, color, REG);
+        t.setTextDirection(View.TEXT_DIRECTION_LTR);
+        t.setGravity(Gravity.START);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        return t;
     }
 
     public static TextView dialogTitle(Context c, String s) {
