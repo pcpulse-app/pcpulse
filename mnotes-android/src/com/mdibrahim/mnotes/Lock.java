@@ -30,8 +30,10 @@ public class Lock {
     private JSONObject plain;     // decrypted entries, in memory only
     private boolean unlocked;
 
-    public Lock(Context c) {
-        file = new File(c.getFilesDir(), "important.json");
+    public Lock(Context c) { this(c, "important.json"); }
+
+    public Lock(Context c, String fileName) {
+        file = new File(c.getFilesDir(), fileName);
         load();
     }
 

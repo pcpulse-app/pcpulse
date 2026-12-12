@@ -108,10 +108,20 @@ public class HomeScreen {
                 Palette.accent(), 480,
                 new Runnable() { public void run() { a.push(new TextsScreen(a, TextsScreen.GAMES).build(), null); } }));
 
+        body.addView(UI.spacer(a, 12));
+        int meds = a.medLocked() ? -1 : a.store.medicines.size();
+        body.addView(card(Icon.CROSS, "Medicines & treatment",
+                a.medLocked() ? (a.medLock.isUnlocked() ? "Unlocked" : "Locked with your password")
+                        : meds + (meds == 1 ? " note" : " notes"),
+                Palette.gold(), 540,
+                new Runnable() { public void run() {
+                    a.push(new TextsScreen(a, TextsScreen.MEDICINES).build(), null);
+                } }));
+
         body.addView(UI.spacer(a, 26));
         LinearLayout credit = a.creditBlock();
         body.addView(credit);
-        UI.fadeUp(credit, 560, 8);
+        UI.fadeUp(credit, 620, 8);
 
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         return root;

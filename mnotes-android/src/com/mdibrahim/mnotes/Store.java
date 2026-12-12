@@ -55,7 +55,10 @@ public class Store {
     public final ArrayList<Item> covers = new ArrayList<Item>();
     public final ArrayList<Item> pc = new ArrayList<Item>();
     public final ArrayList<Item> games = new ArrayList<Item>();
+    public final ArrayList<Item> medicines = new ArrayList<Item>();
     public final java.util.HashMap<String, ArrayList<Folder>> textFolders = new java.util.HashMap<String, ArrayList<Folder>>();
+
+    public boolean medLocked = false;   // set by MainActivity: medicines only exist encrypted
 
     private final Context ctx;
 
@@ -158,6 +161,7 @@ public class Store {
         covers.clear();
         pc.clear();
         games.clear();
+        medicines.clear();
         textFolders.clear();
         JSONObject l = readJson(file("links.json"));
         if (l != null) {
@@ -185,6 +189,11 @@ public class Store {
             games.addAll(itemsFrom(pcj.optJSONArray("games")));
             textFolders.put("pc", foldersFrom(pcj.optJSONArray("folders")));
             textFolders.put("games", foldersFrom(pcj.optJSONArray("gameFolders")));
+        }
+        JSONObject med = readJson(file("medicines.json"));
+        if (med != null) {
+            medicines.addAll(itemsFrom(med.optJSONArray("items")));
+            textFolders.put("medicines", foldersFrom(med.optJSONArray("folders")));
         }
         for (String k : new String[]{"posts", "captions", "covers"}) {
             JSONObject o = readJson(file(k + ".json"));
@@ -293,6 +302,8 @@ public class Store {
     public void saveCaptions() { saveText("captions", captions); }
     public void saveCovers() { saveText("covers", covers); }
 
+    public void saveMedicines() { saveText("medicines", medicines); }
+
     public void savePc() {
         JSONObject o = new JSONObject();
         try {
@@ -351,6 +362,16 @@ public class Store {
             pcj.put("folders", foldersJson(foldersOf("pc")));
             pcj.put("gameFolders", foldersJson(foldersOf("games")));
             o.put("pc", pcj);
+            if (medLocked) {
+                o.put("medLocked", true);
+                JSONObject ml = readJson(file("medicines-locked.json"));
+                if (ml != null) o.put("medicinesLocked", ml);
+            } else {
+                JSONObject m = new JSONObject();
+                m.put("items", itemsJson(medicines));
+                m.put("folders", foldersJson(foldersOf("medicines")));
+                o.put("medicines", m);
+            }
             JSONObject imp = readJson(file("important.json"));
             if (imp != null) o.put("important", imp);
             JSONObject fp = readJson(file("fp.json"));
@@ -373,6 +394,11 @@ public class Store {
             writeJson(file("covers.json"), v != null ? v : new JSONObject());
             JSONObject pcj = o.optJSONObject("pc");
             if (pcj != null) writeJson(file("pc.json"), pcj);
+            JSONObject m = o.optJSONObject("medicines");
+            writeJson(file("medicines.json"), m != null ? m : new JSONObject());
+            JSONObject ml = o.optJSONObject("medicinesLocked");
+            if (ml != null) writeJson(file("medicines-locked.json"), ml);
+            medLocked = o.optBoolean("medLocked", false);
             JSONObject imp = o.optJSONObject("important");
             if (imp != null) writeJson(file("important.json"), imp);
             JSONObject fp = o.optJSONObject("fingerprint");

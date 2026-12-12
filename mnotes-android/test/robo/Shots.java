@@ -113,6 +113,18 @@ public class Shots {
         pc2.updated = System.currentTimeMillis() - 3600000L;
         m.store.games.add(pc2);
         m.store.savePc();
+
+        Store.Item med1 = Store.Item.make();
+        med1.title = "Panadol Extra";
+        med1.body = "500 mg + 65 mg caffeine\nTwo tablets every 6 hours, after food. Max 8 a day.";
+        med1.updated = System.currentTimeMillis();
+        m.store.medicines.add(med1);
+        Store.Item med2 = Store.Item.make();
+        med2.title = "Augmentin 1g";
+        med2.body = "One tablet every 12 hours for 7 days.\nFinish the whole course even if it feels better.";
+        med2.updated = System.currentTimeMillis() - 7200000L;
+        m.store.medicines.add(med2);
+        m.store.saveMedicines();
     }
 
     static Store.Item link(String t, String u, String folder) {
@@ -230,6 +242,21 @@ public class Shots {
         m.store.games.addAll(keep);
         m.push(new TextsScreen(m, TextsScreen.GAMES).build(), null);
         shot(m, "09-games");
+        m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
+        shot(m, "07b-medicines");
+        // the same section with the lock turned on
+        m.lock.create("lockpass", "");
+        m.medLock.create("lockpass", "");
+        JSONObject medPayload = new JSONObject();
+        medPayload.put("items", Store.itemsJson(new ArrayList<Store.Item>(m.store.medicines)));
+        medPayload.put("folders", Store.foldersJson(m.store.foldersOf("medicines")));
+        m.medLock.save(medPayload);
+        m.prefs.edit().putBoolean("medLocked", true).apply();
+        m.store.medLocked = true;
+        m.medLock.lock();
+        m.resetMed();
+        m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
+        shot(m, "07c-medicines-locked");
         m.push(new ImportantScreen(m).build(), null);
         shot(m, "13-important-setup");
         important(m, 3);
@@ -259,6 +286,8 @@ public class Shots {
         }
         m.push(new TextsScreen(m, TextsScreen.PC).build(), null);
         shot(m, "11-pc-light");
+        m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
+        shot(m, "11b-medicines-light");
         m.push(new LinksScreen(m, true).build(), null);
         shot(m, "14-design-light");
         m.push(new LinksScreen(m).build(), null);

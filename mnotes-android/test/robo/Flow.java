@@ -402,6 +402,58 @@ public class Flow {
         assertEquals(1, new Store(m).games.size());
     }
 
+    @Test public void medicinesArePlainUntilLockedThenEncrypted() throws Exception {
+        MainActivity m = start();
+        Store.Item med = Store.Item.make();
+        med.title = "Panadol";
+        med.body = "500 mg, twice a day after food";
+        m.store.medicines.add(med);
+        m.store.saveMedicines();
+        assertFalse(m.medLocked());
+        assertEquals(1, new Store(m).medicines.size());
+        assertTrue(m.medItems().get(0).body.contains("500 mg"));
+
+        // turn the lock on the way the settings row does
+        assertTrue(m.lock.create("medpass1", ""));
+        assertTrue(m.medLock.create("medpass1", ""));
+        JSONObject o = new JSONObject();
+        o.put("items", Store.itemsJson(new ArrayList<Store.Item>(m.store.medicines)));
+        o.put("folders", Store.foldersJson(m.store.foldersOf("medicines")));
+        m.medLock.save(o);
+        m.store.medicines.clear();
+        m.store.saveMedicines();
+        m.prefs.edit().putBoolean("medLocked", true).apply();
+        m.store.medLocked = true;
+        m.medLock.lock();      // as if he left the app
+        m.resetMed();
+
+        // nothing readable on disk any more
+        String plain = new String(java.nio.file.Files.readAllBytes(
+                new File(m.getFilesDir(), "medicines.json").toPath()), "UTF-8");
+        assertFalse(plain.contains("Panadol"));
+        String locked = new String(java.nio.file.Files.readAllBytes(
+                new File(m.getFilesDir(), "medicines-locked.json").toPath()), "UTF-8");
+        assertFalse("medicine text leaked to disk", locked.contains("Panadol"));
+        assertFalse(locked.contains("500 mg"));
+
+        // the section is gated
+        assertTrue(m.medItems().isEmpty());
+        SearchScreen s = new SearchScreen(m);
+        assertTrue(s.importantItems().isEmpty());
+        assertTrue(m.medItems().isEmpty());
+
+        // backup carries the encrypted blob, not the text
+        String backup = m.store.backup().toString();
+        assertTrue(backup.contains("medLocked"));
+        assertFalse("backup must not carry medicine text", backup.contains("Panadol"));
+
+        // unlock brings it back
+        assertTrue(m.medLock.unlock("medpass1"));
+        m.resetMed();
+        assertEquals(1, m.medItems().size());
+        assertTrue(m.medItems().get(0).title.equals("Panadol"));
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());
@@ -417,6 +469,7 @@ public class Flow {
                 new TextsScreen(m, TextsScreen.COVERS).build(),
                 new TextsScreen(m, TextsScreen.PC).build(),
                 new TextsScreen(m, TextsScreen.GAMES).build(),
+                new TextsScreen(m, TextsScreen.MEDICINES).build(),
                 new SearchScreen(m).build()
         };
         for (View v : screens) {

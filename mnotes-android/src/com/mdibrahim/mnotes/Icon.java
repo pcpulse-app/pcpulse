@@ -12,7 +12,7 @@ public class Icon extends View {
     public static final int BACK=0, PLUS=1, GEAR=2, SEARCH=3, SHIELD=4, FOLDER=5, LOCK=6, NOTE=7,
             TAG=8, BRIEF=9, CHEV=10, DOTS=11, TRASH=12, EDIT=13, SHARE=14, COPY=15, CLOSE=16,
             MOON=17, SUN=18, DOWNLOAD=19, UPLOAD=20, REFRESH=21, LINK=22, EYE=23, EYE_OFF=24,
-            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30, BRUSH=31;
+            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30, BRUSH=31, CROSS=32;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -169,6 +169,12 @@ public class Icon extends View {
                 cv.drawLine(15.6f, 12f, 15.6f, 16.2f, p);
                 cv.drawLine(19.2f, 12f, 19.2f, 15.2f, p);
                 break;
+            case CROSS:
+                cv.drawCircle(12, 12, 9.2f, p);
+                p.setStrokeWidth(2.6f);
+                cv.drawLine(12, 6.4f, 12, 17.6f, p);
+                cv.drawLine(6.4f, 12, 17.6f, 12, p);
+                p.setStrokeWidth(1.9f); break;
             case BRUSH:
                 path.moveTo(14.6f, 4.2f); path.lineTo(19.8f, 9.4f); path.lineTo(11.4f, 17.8f);
                 path.lineTo(6.2f, 12.6f); path.close(); cv.drawPath(path, p);

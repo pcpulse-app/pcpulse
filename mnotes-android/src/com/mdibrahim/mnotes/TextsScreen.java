@@ -16,7 +16,7 @@ import java.util.UUID;
 /** The writing sections: Posts, Captions, Job messages, PC, Games.
  *  A title and free text, folders if he wants them, nothing required, nothing blocking. */
 public class TextsScreen {
-    public static final int POSTS = 0, CAPTIONS = 1, COVERS = 2, PC = 3, GAMES = 4;
+    public static final int POSTS = 0, CAPTIONS = 1, COVERS = 2, PC = 3, GAMES = 4, MEDICINES = 5;
 
     private final MainActivity a;
     private final int type;
@@ -29,6 +29,7 @@ public class TextsScreen {
         if (type == CAPTIONS) return a.store.captions;
         if (type == PC) return a.store.pc;
         if (type == GAMES) return a.store.games;
+        if (type == MEDICINES) return a.medItems();
         return a.store.covers;
     }
 
@@ -37,21 +38,27 @@ public class TextsScreen {
         if (type == CAPTIONS) return "captions";
         if (type == PC) return "pc";
         if (type == GAMES) return "games";
+        if (type == MEDICINES) return "medicines";
         return "covers";
     }
 
     void save() {
+        if (type == MEDICINES) { a.saveMed(); return; }
         if (type == PC || type == GAMES) a.store.savePc();
         else a.store.saveText(key(), list());
     }
 
-    ArrayList<Store.Folder> folders() { return a.store.foldersOf(key()); }
+    ArrayList<Store.Folder> folders() {
+        if (type == MEDICINES) return a.medFolders();
+        return a.store.foldersOf(key());
+    }
 
     String title() {
         if (type == POSTS) return "Posts";
         if (type == CAPTIONS) return "Captions";
         if (type == PC) return "PC";
         if (type == GAMES) return "Games";
+        if (type == MEDICINES) return "Medicines & treatment";
         return "Job messages";
     }
 
@@ -60,6 +67,7 @@ public class TextsScreen {
         if (type == CAPTIONS) return "caption";
         if (type == PC) return "note";
         if (type == GAMES) return "game";
+        if (type == MEDICINES) return "note";
         return "message";
     }
 
@@ -68,25 +76,48 @@ public class TextsScreen {
         if (type == CAPTIONS) return "Write anything you like";
         if (type == PC) return "Your machine, whatever you want to write about it";
         if (type == GAMES) return "The game, its size, requirements, your notes";
+        if (type == MEDICINES) return "The medicine, the dose, what it is for, anything";
         return "Write anything you like";
     }
 
-    int tint() { return (type == CAPTIONS || type == PC || type == GAMES) ? Palette.gold() : Palette.accent(); }
+    int tint() {
+        return (type == CAPTIONS || type == PC || type == GAMES || type == MEDICINES)
+                ? Palette.gold() : Palette.accent();
+    }
 
     int icon() {
         if (type == POSTS) return Icon.NOTE;
         if (type == CAPTIONS) return Icon.TAG;
         if (type == PC) return Icon.MONITOR;
         if (type == GAMES) return Icon.GAMEPAD;
+        if (type == MEDICINES) return Icon.CROSS;
         return Icon.BRIEF;
     }
+
+    boolean locked() { return type == MEDICINES && a.medLocked() && !a.medLock.isUnlocked(); }
 
     public View build() {
         LinearLayout root = UI.col(a);
         root.setBackgroundColor(Palette.bg());
-        root.addView(a.header(title(), Icon.PLUS, new View.OnClickListener() {
-            public void onClick(View v) { editor(null); }
-        }));
+        if (locked()) {
+            root.addView(a.header(title(), -1, null, Icon.LOCK, null));
+            root.addView(lockScreen());
+            return root;
+        }
+        if (type == MEDICINES) {
+            root.addView(a.header(title(), Icon.PLUS, new View.OnClickListener() {
+                public void onClick(View v) { editor(null); }
+            }, a.medLocked() ? Icon.LOCK : Icon.SHIELD, new View.OnClickListener() {
+                public void onClick(View v) {
+                    if (a.medLocked()) { a.medLock.lock(); a.resetMed(); a.replaceTop(build()); }
+                    else a.setupMedLock();
+                }
+            }));
+        } else {
+            root.addView(a.header(title(), Icon.PLUS, new View.OnClickListener() {
+                public void onClick(View v) { editor(null); }
+            }));
+        }
         root.addView(folderBar());
 
         ScrollView scroll = new ScrollView(a);
@@ -121,6 +152,62 @@ public class TextsScreen {
         }
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         return root;
+    }
+
+    /** Shown when the medicines section is locked and not yet opened. */
+    View lockScreen() {
+        ScrollView scroll = new ScrollView(a);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout body = UI.col(a);
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        UI.pad(body, 22, 60, 22, 30);
+        scroll.addView(body);
+        FrameLayout badge = new FrameLayout(a);
+        badge.setBackground(UI.round(Palette.alpha(Palette.gold(), 0.13f), UI.ip(a, 26)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(UI.ip(a, 76), UI.ip(a, 76));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        badge.setLayoutParams(lp);
+        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(UI.ip(a, 36), UI.ip(a, 36));
+        ilp.gravity = Gravity.CENTER;
+        badge.addView(new Icon(a, Icon.LOCK, Palette.gold(), 36), ilp);
+        body.addView(badge);
+        body.addView(UI.spacer(a, 18));
+        TextView head = UI.text(a, "Locked", 21, Palette.ink(), UI.MED);
+        head.setGravity(Gravity.CENTER);
+        body.addView(head);
+        body.addView(UI.spacer(a, 8));
+        TextView sub = UI.text(a, "Enter your password to open your medicines and treatment notes.", 13.5f, Palette.sub(), UI.REG);
+        sub.setGravity(Gravity.CENTER);
+        body.addView(sub);
+        body.addView(UI.spacer(a, 22));
+        final android.widget.EditText pw = UI.input(a, "Password", false, true);
+        body.addView(pw);
+        body.addView(UI.spacer(a, 16));
+        LinearLayout unlock = UI.buttonRow(a, "Unlock", Palette.accent(),
+                Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.KEY);
+        unlock.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (a.medLock.unlock(pw.getText().toString())) {
+                    a.resetMed();
+                    a.buzz(16);
+                    a.replaceTop(build());
+                } else {
+                    UI.shake(pw);
+                    a.buzz(40);
+                    UI.toast(a, "Wrong password");
+                }
+            }
+        });
+        body.addView(unlock);
+        body.addView(UI.spacer(a, 18));
+        TextView off = UI.text(a, "Remove the lock", 13, Palette.danger(), UI.MED);
+        off.setGravity(Gravity.CENTER);
+        off.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { a.turnOffMedLock(); }
+        });
+        UI.press(off);
+        body.addView(off);
+        return scroll;
     }
 
     // ---------- folders ----------

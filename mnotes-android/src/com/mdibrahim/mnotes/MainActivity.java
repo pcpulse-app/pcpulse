@@ -43,12 +43,15 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    public static final String VERSION = "1.0.3";
+    public static final String VERSION = "1.0.4";
     static final String PREFIX = "mnotes-android-v";
     static final int EXPORT = 4101, IMPORT = 4102;
 
     public Store store;
     public Lock lock;
+    public Lock medLock;
+    private ArrayList<Store.Item> medWorking;
+    private ArrayList<Store.Folder> medFolderWorking;
     public SharedPreferences prefs;
     public Vibrator vib;
     public final Handler ui = new Handler(Looper.getMainLooper());
@@ -63,6 +66,8 @@ public class MainActivity extends Activity {
         vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
         store = new Store(this);
         lock = new Lock(this);
+        medLock = new Lock(this, "medicines-locked.json");
+        store.medLocked = prefs.getBoolean("medLocked", false);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Palette.bg());
@@ -160,18 +165,177 @@ public class MainActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
-        lock.lock();   // leaving the app locks the important data again
+        lock.lock();      // leaving the app locks the protected sections again
+        medLock.lock();
+        resetMed();
         Fp.cancel();
     }
 
     @Override protected void onPause() {
         super.onPause();
         if (lock.isUnlocked() && lock.plain() != null) lock.save(lock.plain());
+        if (medLock.isUnlocked() && medLock.plain() != null) saveMed();
+    }
+
+    // ---------------- medicines and treatment ----------------
+
+    public boolean medLocked() { return prefs.getBoolean("medLocked", false); }
+
+    public void resetMed() {
+        medWorking = null;
+        medFolderWorking = null;
+    }
+
+    /** Medicines are plain notes until he turns the lock on; then they only exist encrypted. */
+    public ArrayList<Store.Item> medItems() {
+        if (!medLocked()) return store.medicines;
+        if (medWorking == null) {
+            medWorking = (medLock.isUnlocked() && medLock.plain() != null)
+                    ? Store.itemsFrom(medLock.plain().optJSONArray("items")) : new ArrayList<Store.Item>();
+        }
+        return medWorking;
+    }
+
+    public ArrayList<Store.Folder> medFolders() {
+        if (!medLocked()) return store.foldersOf("medicines");
+        if (medFolderWorking == null) {
+            medFolderWorking = (medLock.isUnlocked() && medLock.plain() != null)
+                    ? Store.foldersFrom(medLock.plain().optJSONArray("folders")) : new ArrayList<Store.Folder>();
+        }
+        return medFolderWorking;
+    }
+
+    public void saveMed() {
+        if (!medLocked()) { store.saveMedicines(); return; }
+        JSONObject o = new JSONObject();
+        try {
+            o.put("items", Store.itemsJson(medItems()));
+            o.put("folders", Store.foldersJson(medFolders()));
+        } catch (Exception ignored) {}
+        medLock.save(o);
+    }
+
+    public void setupMedLock() {
+        final boolean has = lock.hasPassword();
+        final LinearLayout body = UI.dialogBody(this);
+        body.addView(UI.dialogTitle(this, "Lock medicines and treatment"));
+        body.addView(UI.spacer(this, 10));
+        body.addView(UI.dialogText(this, has
+                ? "Enter the password you use for Important data. The medicines section will only open with it."
+                : "Choose a password. It will protect this section, and Important data too."));
+        body.addView(UI.spacer(this, 14));
+        final EditText pw = UI.input(this, "Password", false, true);
+        body.addView(pw);
+        final EditText pw2 = UI.input(this, "Repeat password", false, true);
+        if (!has) {
+            body.addView(UI.spacer(this, 10));
+            body.addView(pw2);
+        }
+        LinearLayout btns = UI.dialogButtons(this);
+        TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
+        TextView ok = UI.flatButton(this, "Lock it", Palette.accent());
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String p = pw.getText().toString();
+                if (p.length() < 4) { UI.shake(pw); UI.toast(MainActivity.this, "Use at least 4 characters"); return; }
+                if (!has) {
+                    if (!p.equals(pw2.getText().toString())) {
+                        UI.shake(pw2); UI.toast(MainActivity.this, "The two passwords do not match"); return;
+                    }
+                    if (!lock.create(p, "")) { UI.toast(MainActivity.this, "Could not set the password"); return; }
+                } else if (!lock.unlock(p)) {
+                    UI.shake(pw); UI.toast(MainActivity.this, "Wrong password"); return;
+                }
+                if (!medLock.create(p, "")) { UI.toast(MainActivity.this, "Could not lock the section"); return; }
+                ArrayList<Store.Item> keep = new ArrayList<Store.Item>(store.medicines);
+                ArrayList<Store.Folder> keepF = new ArrayList<Store.Folder>(store.foldersOf("medicines"));
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("items", Store.itemsJson(keep));
+                    o.put("folders", Store.foldersJson(keepF));
+                } catch (Exception ignored) {}
+                medLock.save(o);
+                store.medicines.clear();
+                store.foldersOf("medicines").clear();
+                store.saveMedicines();
+                prefs.edit().putBoolean("medLocked", true).apply();
+                store.medLocked = true;
+                resetMed();
+                closeOverlayNow();
+                UI.toast(MainActivity.this, "Medicines are locked now");
+                buzz(20);
+                showHome(true);
+            }
+        });
+        btns.addView(cancel);
+        btns.addView(ok);
+        body.addView(btns);
+        showCenter(body);
+    }
+
+    public void unlockMed() {
+        final LinearLayout body = UI.dialogBody(this);
+        body.addView(UI.dialogTitle(this, "Medicines and treatment"));
+        body.addView(UI.spacer(this, 10));
+        body.addView(UI.dialogText(this, "This section is locked. Enter your password to open it."));
+        body.addView(UI.spacer(this, 14));
+        final EditText pw = UI.input(this, "Password", false, true);
+        body.addView(pw);
+        LinearLayout btns = UI.dialogButtons(this);
+        TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
+        TextView ok = UI.flatButton(this, "Unlock", Palette.accent());
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (medLock.unlock(pw.getText().toString())) {
+                    resetMed();
+                    closeOverlayNow();
+                    buzz(16);
+                    showHome(true);
+                } else {
+                    UI.shake(pw);
+                    buzz(40);
+                    UI.toast(MainActivity.this, "Wrong password");
+                }
+            }
+        });
+        btns.addView(cancel);
+        btns.addView(ok);
+        body.addView(btns);
+        showCenter(body);
+    }
+
+    public void turnOffMedLock() {
+        if (!medLock.isUnlocked()) { unlockMed(); return; }
+        confirm("Remove the lock", "The medicines section goes back to normal notes on this phone, unlocked.",
+                "Remove lock", new Runnable() {
+                    public void run() {
+                        ArrayList<Store.Item> items = medItems();
+                        ArrayList<Store.Folder> fs = medFolders();
+                        store.medicines.clear();
+                        store.medicines.addAll(items);
+                        store.foldersOf("medicines").clear();
+                        store.foldersOf("medicines").addAll(fs);
+                        store.saveMedicines();
+                        medLock.wipe();
+                        prefs.edit().putBoolean("medLocked", false).apply();
+                        store.medLocked = false;
+                        resetMed();
+                        UI.toast(MainActivity.this, "The lock is off");
+                        showHome(true);
+                    }
+                });
     }
 
     // ---------------- shared ui ----------------
 
     public LinearLayout header(String title, int actionIcon, View.OnClickListener action) {
+        return header(title, actionIcon, action, -1, null);
+    }
+
+    public LinearLayout header(String title, int actionIcon, View.OnClickListener action,
+                               int action2Icon, View.OnClickListener action2) {
         LinearLayout bar = UI.row(this);
         bar.setBackgroundColor(Palette.bar());
         UI.pad(bar, 6, 8, 6, 8);
@@ -191,6 +355,16 @@ public class MainActivity extends Activity {
         t.setLayoutParams(lp);
         t.setMaxLines(1);
         bar.addView(t);
+        if (action2Icon >= 0 && action2 != null) {
+            LinearLayout act2 = UI.row(this);
+            act2.setGravity(Gravity.CENTER);
+            act2.setBackground(UI.ripple(Color.TRANSPARENT, UI.ip(this, 20), Palette.alpha(0xFFFFFFFF, 0.16f)));
+            act2.setLayoutParams(new LinearLayout.LayoutParams(UI.ip(this, 44), UI.ip(this, 44)));
+            act2.addView(new Icon(this, action2Icon, Palette.onBar(), 21));
+            act2.setOnClickListener(action2);
+            UI.press(act2);
+            bar.addView(act2);
+        }
         if (actionIcon >= 0 && action != null) {
             LinearLayout act = UI.row(this);
             act.setGravity(Gravity.CENTER);
@@ -474,6 +648,16 @@ public class MainActivity extends Activity {
         body.addView(UI.spacer(this, 8));
         body.addView(settingsRow(Icon.REFRESH, "Check for updates", "Version " + VERSION,
                 new Runnable() { public void run() { checkUpdate(true); } }));
+        body.addView(UI.spacer(this, 8));
+        final boolean ml = medLocked();
+        body.addView(settingsRow(ml ? Icon.LOCK : Icon.SHIELD, "Medicines and treatment",
+                ml ? "Locked with your password" : "Not locked",
+                new Runnable() {
+                    public void run() {
+                        if (!ml) setupMedLock();
+                        else turnOffMedLock();
+                    }
+                }));
         body.addView(UI.spacer(this, 8));
         body.addView(settingsRow(Icon.INFO, "About M Notes", "Offline. No account, no tracking.",
                 new Runnable() { public void run() { about(); } }));
