@@ -454,6 +454,62 @@ public class Flow {
         assertTrue(m.medItems().get(0).title.equals("Panadol"));
     }
 
+    @Test public void adultSectionIsAlwaysLockedAndEncrypted() throws Exception {
+        MainActivity m = start();
+        assertFalse("must not exist unlocked", m.adultReady());
+        assertTrue(m.adultItems().isEmpty());
+
+        assertTrue(m.lock.create("adultpass", ""));
+        assertTrue(m.adultLock.create("adultpass", ""));
+        Store.Item link = Store.Item.make();
+        link.kind = "link";
+        link.title = "Private link";
+        link.url = "https://example.invalid/secret";
+        Store.Item note = Store.Item.make();
+        note.kind = "note";
+        note.title = "Private note";
+        note.body = "a very private thought";
+        ArrayList<Store.Item> list = new ArrayList<Store.Item>();
+        list.add(link);
+        list.add(note);
+        JSONObject o = new JSONObject();
+        o.put("items", Store.itemsJson(list));
+        o.put("folders", Store.foldersJson(new ArrayList<Store.Folder>()));
+        m.adultLock.save(o);
+        m.adultLock.lock();     // as if he left the app
+        m.resetAdult();
+
+        assertTrue("locked section must show nothing", m.adultItems().isEmpty());
+
+        String raw = new String(java.nio.file.Files.readAllBytes(
+                new File(m.getFilesDir(), "adult-locked.json").toPath()), "UTF-8");
+        assertFalse("link leaked to disk", raw.contains("example.invalid"));
+        assertFalse("note leaked to disk", raw.contains("very private thought"));
+
+        String backup = m.store.backup().toString();
+        assertTrue(backup.contains("adult"));
+        assertFalse("backup must carry only ciphertext", backup.contains("very private thought"));
+
+        assertTrue(m.adultLock.unlock("adultpass"));
+        m.resetAdult();
+        assertEquals(2, m.adultItems().size());
+        assertEquals("link", m.adultItems().get(0).kind);
+        assertEquals("note", m.adultItems().get(1).kind);
+        assertEquals("https://example.invalid/secret", m.adultItems().get(0).url);
+        assertTrue(m.adultItems().get(1).body.contains("very private"));
+
+        // both kinds render in the section
+        View v = new AdultScreen(m).build();
+        v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, 1080, 2400);
+        ArrayList<String> texts = new ArrayList<String>();
+        collectTexts(v, texts);
+        String all = texts.toString();
+        assertTrue(all.contains("Private link"));
+        assertTrue(all.contains("Private note"));
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());
@@ -470,6 +526,7 @@ public class Flow {
                 new TextsScreen(m, TextsScreen.PC).build(),
                 new TextsScreen(m, TextsScreen.GAMES).build(),
                 new TextsScreen(m, TextsScreen.MEDICINES).build(),
+                new AdultScreen(m).build(),
                 new SearchScreen(m).build()
         };
         for (View v : screens) {

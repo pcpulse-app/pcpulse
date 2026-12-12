@@ -118,10 +118,16 @@ public class HomeScreen {
                     a.push(new TextsScreen(a, TextsScreen.MEDICINES).build(), null);
                 } }));
 
+        body.addView(UI.spacer(a, 12));
+        body.addView(card(Icon.LOCK, "18+", "Locked · private to you", Palette.danger(), 600,
+                new Runnable() { public void run() {
+                    a.push(new AdultScreen(a).build(), null);
+                } }));
+
         body.addView(UI.spacer(a, 26));
         LinearLayout credit = a.creditBlock();
         body.addView(credit);
-        UI.fadeUp(credit, 620, 8);
+        UI.fadeUp(credit, 660, 8);
 
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         return root;

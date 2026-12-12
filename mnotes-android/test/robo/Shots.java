@@ -242,6 +242,35 @@ public class Shots {
         m.store.games.addAll(keep);
         m.push(new TextsScreen(m, TextsScreen.GAMES).build(), null);
         shot(m, "09-games");
+        // 18+ section: setup screen, then locked, then unlocked with a link and a note
+        m.push(new AdultScreen(m).build(), null);
+        shot(m, "07d-adult-setup");
+        m.adultLock.create("lockpass", "");
+        m.adultLock.lock();
+        m.resetAdult();
+        m.push(new AdultScreen(m).build(), null);
+        shot(m, "07e-adult-locked");
+        m.adultLock.unlock("lockpass");
+        m.resetAdult();
+        Store.Item al = Store.Item.make();
+        al.kind = "link";
+        al.title = "Private link";
+        al.url = "https://example.invalid/private";
+        Store.Item an = Store.Item.make();
+        an.kind = "note";
+        an.title = "A private note";
+        an.body = "Whatever he wants to write here stays on this phone, encrypted.";
+        ArrayList<Store.Item> adultList = new ArrayList<Store.Item>();
+        adultList.add(al);
+        adultList.add(an);
+        JSONObject adultPayload = new JSONObject();
+        adultPayload.put("items", Store.itemsJson(adultList));
+        adultPayload.put("folders", Store.foldersJson(new ArrayList<Store.Folder>()));
+        m.adultLock.save(adultPayload);
+        m.resetAdult();
+        m.push(new AdultScreen(m).build(), null);
+        shot(m, "07f-adult-open");
+
         m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
         shot(m, "07b-medicines");
         // the same section with the lock turned on
@@ -288,6 +317,8 @@ public class Shots {
         shot(m, "11-pc-light");
         m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
         shot(m, "11b-medicines-light");
+        m.push(new AdultScreen(m).build(), null);
+        shot(m, "11c-adult-light");
         m.push(new LinksScreen(m, true).build(), null);
         shot(m, "14-design-light");
         m.push(new LinksScreen(m).build(), null);

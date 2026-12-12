@@ -26,6 +26,7 @@ public class Store {
         public String title = "";
         public String url = "";
         public String folder = "";
+        public String kind = "";   // "link", "note", or "" for the plain writing sections
         public String body = "";
         public String notes = "";
         public long updated = 0;
@@ -101,6 +102,7 @@ public class Store {
             o.put("title", it.title);
             o.put("url", it.url);
             o.put("folder", it.folder);
+            o.put("kind", it.kind);
             o.put("body", it.body);
             o.put("notes", it.notes);
             o.put("updated", it.updated);
@@ -122,6 +124,7 @@ public class Store {
         it.title = o.optString("title", "");
         it.url = o.optString("url", "");
         it.folder = o.optString("folder", "");
+        it.kind = o.optString("kind", "");
         it.body = o.optString("body", "");
         it.notes = o.optString("notes", "");
         it.updated = o.optLong("updated", 0);
@@ -372,6 +375,8 @@ public class Store {
                 m.put("folders", foldersJson(foldersOf("medicines")));
                 o.put("medicines", m);
             }
+            JSONObject adult = readJson(file("adult-locked.json"));
+            if (adult != null) o.put("adult", adult);
             JSONObject imp = readJson(file("important.json"));
             if (imp != null) o.put("important", imp);
             JSONObject fp = readJson(file("fp.json"));
@@ -398,6 +403,8 @@ public class Store {
             writeJson(file("medicines.json"), m != null ? m : new JSONObject());
             JSONObject ml = o.optJSONObject("medicinesLocked");
             if (ml != null) writeJson(file("medicines-locked.json"), ml);
+            JSONObject adult = o.optJSONObject("adult");
+            if (adult != null) writeJson(file("adult-locked.json"), adult);
             medLocked = o.optBoolean("medLocked", false);
             JSONObject imp = o.optJSONObject("important");
             if (imp != null) writeJson(file("important.json"), imp);

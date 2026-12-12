@@ -43,13 +43,16 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    public static final String VERSION = "1.0.4";
+    public static final String VERSION = "1.0.5";
     static final String PREFIX = "mnotes-android-v";
     static final int EXPORT = 4101, IMPORT = 4102;
 
     public Store store;
     public Lock lock;
     public Lock medLock;
+    public Lock adultLock;
+    private ArrayList<Store.Item> adultWorking;
+    private ArrayList<Store.Folder> adultFolderWorking;
     private ArrayList<Store.Item> medWorking;
     private ArrayList<Store.Folder> medFolderWorking;
     public SharedPreferences prefs;
@@ -67,6 +70,7 @@ public class MainActivity extends Activity {
         store = new Store(this);
         lock = new Lock(this);
         medLock = new Lock(this, "medicines-locked.json");
+        adultLock = new Lock(this, "adult-locked.json");
         store.medLocked = prefs.getBoolean("medLocked", false);
 
         FrameLayout root = new FrameLayout(this);
@@ -167,7 +171,9 @@ public class MainActivity extends Activity {
         super.onStop();
         lock.lock();      // leaving the app locks the protected sections again
         medLock.lock();
+        adultLock.lock();
         resetMed();
+        resetAdult();
         Fp.cancel();
     }
 
@@ -175,6 +181,120 @@ public class MainActivity extends Activity {
         super.onPause();
         if (lock.isUnlocked() && lock.plain() != null) lock.save(lock.plain());
         if (medLock.isUnlocked() && medLock.plain() != null) saveMed();
+    }
+
+    // ---------------- the 18+ section: always locked ----------------
+
+    public void resetAdult() {
+        adultWorking = null;
+        adultFolderWorking = null;
+    }
+
+    public boolean adultReady() { return adultLock.hasPassword(); }
+
+    public ArrayList<Store.Item> adultItems() {
+        if (adultWorking == null) {
+            adultWorking = (adultLock.isUnlocked() && adultLock.plain() != null)
+                    ? Store.itemsFrom(adultLock.plain().optJSONArray("items")) : new ArrayList<Store.Item>();
+        }
+        return adultWorking;
+    }
+
+    public ArrayList<Store.Folder> adultFolders() {
+        if (adultFolderWorking == null) {
+            adultFolderWorking = (adultLock.isUnlocked() && adultLock.plain() != null)
+                    ? Store.foldersFrom(adultLock.plain().optJSONArray("folders")) : new ArrayList<Store.Folder>();
+        }
+        return adultFolderWorking;
+    }
+
+    public void saveAdult() {
+        if (!adultLock.isUnlocked()) return;
+        JSONObject o = new JSONObject();
+        try {
+            o.put("items", Store.itemsJson(adultItems()));
+            o.put("folders", Store.foldersJson(adultFolders()));
+        } catch (Exception ignored) {}
+        adultLock.save(o);
+    }
+
+    /** First use: the section cannot exist unlocked, so it starts by setting the password. */
+    public void setupAdultLock() {
+        final boolean has = lock.hasPassword();
+        final LinearLayout body = UI.dialogBody(this);
+        body.addView(UI.dialogTitle(this, "Set up the 18+ section"));
+        body.addView(UI.spacer(this, 10));
+        body.addView(UI.dialogText(this, has
+                ? "Enter the password you use for Important data. This section is locked from the start and opens only with it."
+                : "Choose a password. This section is locked from the start, and it will also protect Important data."));
+        body.addView(UI.spacer(this, 14));
+        final EditText pw = UI.input(this, "Password", false, true);
+        body.addView(pw);
+        final EditText pw2 = UI.input(this, "Repeat password", false, true);
+        if (!has) {
+            body.addView(UI.spacer(this, 10));
+            body.addView(pw2);
+        }
+        LinearLayout btns = UI.dialogButtons(this);
+        TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
+        TextView ok = UI.flatButton(this, "Turn on", Palette.accent());
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String p = pw.getText().toString();
+                if (p.length() < 4) { UI.shake(pw); UI.toast(MainActivity.this, "Use at least 4 characters"); return; }
+                if (!has) {
+                    if (!p.equals(pw2.getText().toString())) {
+                        UI.shake(pw2); UI.toast(MainActivity.this, "The two passwords do not match"); return;
+                    }
+                    if (!lock.create(p, "")) { UI.toast(MainActivity.this, "Could not set the password"); return; }
+                } else if (!lock.unlock(p)) {
+                    UI.shake(pw); UI.toast(MainActivity.this, "Wrong password"); return;
+                }
+                if (!adultLock.create(p, "")) { UI.toast(MainActivity.this, "Could not set it up"); return; }
+                resetAdult();
+                closeOverlayNow();
+                UI.toast(MainActivity.this, "The 18+ section is ready and locked");
+                buzz(20);
+                push(new AdultScreen(MainActivity.this).build(), null);
+            }
+        });
+        btns.addView(cancel);
+        btns.addView(ok);
+        body.addView(btns);
+        showCenter(body);
+    }
+
+    public void unlockAdult(final Runnable then) {
+        final LinearLayout body = UI.dialogBody(this);
+        body.addView(UI.dialogTitle(this, "18+ section"));
+        body.addView(UI.spacer(this, 10));
+        body.addView(UI.dialogText(this, "Private to you. Enter your password to open it."));
+        body.addView(UI.spacer(this, 14));
+        final EditText pw = UI.input(this, "Password", false, true);
+        body.addView(pw);
+        LinearLayout btns = UI.dialogButtons(this);
+        TextView cancel = UI.flatButton(this, "Cancel", Palette.sub());
+        cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeOverlay(); } });
+        TextView ok = UI.flatButton(this, "Unlock", Palette.accent());
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (adultLock.unlock(pw.getText().toString())) {
+                    resetAdult();
+                    closeOverlayNow();
+                    buzz(16);
+                    if (then != null) then.run();
+                } else {
+                    UI.shake(pw);
+                    buzz(40);
+                    UI.toast(MainActivity.this, "Wrong password");
+                }
+            }
+        });
+        btns.addView(cancel);
+        btns.addView(ok);
+        body.addView(btns);
+        showCenter(body);
     }
 
     // ---------------- medicines and treatment ----------------
