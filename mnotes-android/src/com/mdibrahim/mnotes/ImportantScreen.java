@@ -257,13 +257,15 @@ public class ImportantScreen {
             }
         }
 
-        body.addView(UI.spacer(a, 18));
-        LinearLayout add = UI.buttonRow(a, "New entry", Palette.accent(),
-                Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.PLUS);
-        add.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { editor(null); }
-        });
-        body.addView(add);
+        if (!list.isEmpty()) {
+            body.addView(UI.spacer(a, 18));
+            LinearLayout add = UI.buttonRow(a, "New entry", Palette.accent(),
+                    Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.PLUS);
+            add.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { editor(null); }
+            });
+            body.addView(add);
+        }
         return scroll;
     }
 
@@ -273,11 +275,21 @@ public class ImportantScreen {
         UI.pad(c, 10, 40, 10, 20);
         c.addView(badge(Icon.LOCK_OPEN, Palette.accent()));
         c.addView(UI.spacer(a, 16));
-        c.addView(UI.text(a, "Nothing saved yet", 17, Palette.ink(), UI.MED));
+        TextView head = UI.text(a, "Nothing saved yet", 17, Palette.ink(), UI.MED);
+        head.setGravity(Gravity.CENTER);
+        c.addView(head);
         c.addView(UI.spacer(a, 6));
-        TextView s = UI.text(a, "Add an entry and give it whatever fields you need.", 13, Palette.sub(), UI.REG);
+        TextView s = UI.text(a, "Write whatever you want to keep. Add as many fields as you need.", 13, Palette.sub(), UI.REG);
         s.setGravity(Gravity.CENTER);
         c.addView(s);
+        c.addView(UI.spacer(a, 18));
+        LinearLayout start = UI.buttonRow(a, "New entry", Palette.accent(),
+                Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.PLUS);
+        start.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        start.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { editor(null); }
+        });
+        c.addView(start);
         return c;
     }
 

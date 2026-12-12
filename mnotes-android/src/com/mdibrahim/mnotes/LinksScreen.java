@@ -109,11 +109,20 @@ public class LinksScreen {
         c.addView(badge);
         c.addView(UI.spacer(a, 16));
         TextView t = UI.text(a, "No links here yet", 17, Palette.ink(), UI.MED);
+        t.setGravity(Gravity.CENTER);
         c.addView(t);
         c.addView(UI.spacer(a, 6));
-        TextView s = UI.text(a, "Tap + to save a link, and make folders to keep them tidy.", 13, Palette.sub(), UI.REG);
+        TextView s = UI.text(a, "Save a link and put it in whatever folder you like.", 13, Palette.sub(), UI.REG);
         s.setGravity(Gravity.CENTER);
         c.addView(s);
+        c.addView(UI.spacer(a, 18));
+        LinearLayout start = UI.buttonRow(a, "New link", Palette.accent(),
+                Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.PLUS);
+        start.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        start.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { edit(null); }
+        });
+        c.addView(start);
         return c;
     }
 

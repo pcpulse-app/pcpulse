@@ -54,11 +54,13 @@ public class SearchScreen {
                     return;
                 }
                 int found = 0;
-                found += section(body, "Links", a.store.links, q, TextsScreen.POSTS + 3);
+                found += section(body, "Links", a.store.links, q, 100);
                 found += section(body, "Important data", importantItems(), q, -1);
                 found += section(body, "Posts", a.store.posts, q, TextsScreen.POSTS);
                 found += section(body, "Captions", a.store.captions, q, TextsScreen.CAPTIONS);
                 found += section(body, "Job messages", a.store.covers, q, TextsScreen.COVERS);
+                found += section(body, "PC", a.store.pc, q, TextsScreen.PC);
+                found += section(body, "Games", a.store.games, q, TextsScreen.GAMES);
                 if (found == 0) body.addView(noResults());
             }
         };
@@ -141,7 +143,7 @@ public class SearchScreen {
                 if (!it.url.isEmpty()) { a.openUrl(it.url); return; }
                 if (sectionType == -1) {
                     a.push(new ImportantScreen(a).build(), null);
-                } else if (sectionType == 3) {
+                } else if (sectionType == 100) {
                     a.push(new LinksScreen(a).build(), null);
                 } else {
                     a.push(new TextsScreen(a, sectionType).build(), null);

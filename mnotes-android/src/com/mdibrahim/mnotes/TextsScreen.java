@@ -5,45 +5,81 @@ import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.UUID;
 
-/** Posts, captions and job messages: the three long-text sections. */
+/** The writing sections: Posts, Captions, Job messages, PC, Games.
+ *  A title and free text, folders if he wants them, nothing required, nothing blocking. */
 public class TextsScreen {
-    public static final int POSTS = 0, CAPTIONS = 1, COVERS = 2;
+    public static final int POSTS = 0, CAPTIONS = 1, COVERS = 2, PC = 3, GAMES = 4;
 
     private final MainActivity a;
     private final int type;
+    private String filter = "";
 
     public TextsScreen(MainActivity a, int type) { this.a = a; this.type = type; }
 
     ArrayList<Store.Item> list() {
         if (type == POSTS) return a.store.posts;
         if (type == CAPTIONS) return a.store.captions;
+        if (type == PC) return a.store.pc;
+        if (type == GAMES) return a.store.games;
         return a.store.covers;
     }
 
-    void save() {
-        if (type == POSTS) a.store.savePosts();
-        else if (type == CAPTIONS) a.store.saveCaptions();
-        else a.store.saveCovers();
+    String key() {
+        if (type == POSTS) return "posts";
+        if (type == CAPTIONS) return "captions";
+        if (type == PC) return "pc";
+        if (type == GAMES) return "games";
+        return "covers";
     }
 
+    void save() {
+        if (type == PC || type == GAMES) a.store.savePc();
+        else a.store.saveText(key(), list());
+    }
+
+    ArrayList<Store.Folder> folders() { return a.store.foldersOf(key()); }
+
     String title() {
-        return type == POSTS ? "Posts" : type == CAPTIONS ? "Captions" : "Job messages";
+        if (type == POSTS) return "Posts";
+        if (type == CAPTIONS) return "Captions";
+        if (type == PC) return "PC";
+        if (type == GAMES) return "Games";
+        return "Job messages";
+    }
+
+    String noun() {
+        if (type == POSTS) return "post";
+        if (type == CAPTIONS) return "caption";
+        if (type == PC) return "note";
+        if (type == GAMES) return "game";
+        return "message";
     }
 
     String hint() {
-        return type == POSTS ? "Write anything long" : type == CAPTIONS ? "Advertising caption"
-                : "Message you send when applying for a job";
+        if (type == POSTS) return "Write anything you like";
+        if (type == CAPTIONS) return "Write anything you like";
+        if (type == PC) return "Your machine, whatever you want to write about it";
+        if (type == GAMES) return "The game, its size, requirements, your notes";
+        return "Write anything you like";
     }
 
-    int tint() { return type == CAPTIONS ? Palette.gold() : Palette.accent(); }
+    int tint() { return (type == CAPTIONS || type == PC || type == GAMES) ? Palette.gold() : Palette.accent(); }
 
-    int icon() { return type == POSTS ? Icon.NOTE : type == CAPTIONS ? Icon.TAG : Icon.BRIEF; }
+    int icon() {
+        if (type == POSTS) return Icon.NOTE;
+        if (type == CAPTIONS) return Icon.TAG;
+        if (type == PC) return Icon.MONITOR;
+        if (type == GAMES) return Icon.GAMEPAD;
+        return Icon.BRIEF;
+    }
 
     public View build() {
         LinearLayout root = UI.col(a);
@@ -51,14 +87,17 @@ public class TextsScreen {
         root.addView(a.header(title(), Icon.PLUS, new View.OnClickListener() {
             public void onClick(View v) { editor(null); }
         }));
+        root.addView(folderBar());
 
         ScrollView scroll = new ScrollView(a);
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout body = UI.col(a);
-        UI.pad(body, 16, 16, 16, 30);
+        UI.pad(body, 16, 14, 16, 30);
         scroll.addView(body);
 
-        ArrayList<Store.Item> items = list();
+        ArrayList<Store.Item> items = new ArrayList<Store.Item>();
+        for (Store.Item it : list()) if (filter.isEmpty() || it.folder.equals(filter)) items.add(it);
+
         if (items.isEmpty()) {
             body.addView(emptyState());
         } else {
@@ -71,14 +110,87 @@ public class TextsScreen {
                 i++;
             }
         }
+        if (!items.isEmpty()) {
+            body.addView(UI.spacer(a, 18));
+            LinearLayout add = UI.buttonRow(a, "New " + noun(), Palette.accent(),
+                    Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.PLUS);
+            add.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { editor(null); }
+            });
+            body.addView(add);
+        }
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         return root;
     }
 
+    // ---------- folders ----------
+
+    View folderBar() {
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout bar = UI.row(a);
+        UI.pad(bar, 14, 8, 14, 8);
+        bar.addView(chip("All", filter.isEmpty(), new View.OnClickListener() {
+            public void onClick(View v) { filter = ""; a.replaceTop(build()); }
+        }));
+        for (final Store.Folder f : folders()) {
+            View c = chip(f.name, f.id.equals(filter), new View.OnClickListener() {
+                public void onClick(View v) { filter = f.id; a.replaceTop(build()); }
+            });
+            c.setOnLongClickListener(new View.OnLongClickListener() {
+                public boolean onLongClick(View v) {
+                    a.confirm("Delete folder", "The notes inside stay, they just move to All.", "Delete",
+                            new Runnable() {
+                                public void run() {
+                                    a.store.deleteTextFolder(key(), f.id);
+                                    filter = "";
+                                    a.replaceTop(build());
+                                }
+                            });
+                    return true;
+                }
+            });
+            bar.addView(c);
+        }
+        bar.addView(chip("+ Folder", false, new View.OnClickListener() {
+            public void onClick(View v) { newFolder(); }
+        }));
+        hs.addView(bar);
+        return hs;
+    }
+
+    View chip(String label, boolean on, View.OnClickListener click) {
+        TextView t = UI.text(a, label, 13, on ? (Palette.dark ? 0xFF1A100F : 0xFFFFFFFF) : Palette.sub(), UI.MED);
+        t.setSingleLine(true);
+        t.setBackground(UI.ripple(on ? Palette.accent() : Palette.surf(), UI.ip(a, 14),
+                Palette.alpha(Palette.accent(), 0.16f)));
+        UI.pad(t, 14, 9, 14, 9);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = UI.ip(a, 8);
+        t.setLayoutParams(lp);
+        t.setOnClickListener(click);
+        UI.press(t);
+        return t;
+    }
+
+    void newFolder() {
+        a.prompt("New folder", "Folder name", "", false, new MainActivity.TextCallback() {
+            public void onText(String text) {
+                String n = text.trim();
+                if (n.isEmpty()) return;
+                folders().add(new Store.Folder(UUID.randomUUID().toString(), n));
+                save();
+                a.replaceTop(build());
+            }
+        });
+    }
+
+    // ---------- list ----------
+
     View emptyState() {
         LinearLayout c = UI.col(a);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        UI.pad(c, 10, 60, 10, 20);
+        UI.pad(c, 10, 44, 10, 16);
         FrameLayout badge = new FrameLayout(a);
         badge.setBackground(UI.round(Palette.alpha(tint(), 0.11f), UI.ip(a, 26)));
         badge.setLayoutParams(new LinearLayout.LayoutParams(UI.ip(a, 74), UI.ip(a, 74)));
@@ -87,11 +199,21 @@ public class TextsScreen {
         badge.addView(new Icon(a, icon(), tint(), 34), ilp);
         c.addView(badge);
         c.addView(UI.spacer(a, 16));
-        c.addView(UI.text(a, "Nothing here yet", 17, Palette.ink(), UI.MED));
+        TextView head = UI.text(a, "Nothing here yet", 17, Palette.ink(), UI.MED);
+        head.setGravity(Gravity.CENTER);
+        c.addView(head);
         c.addView(UI.spacer(a, 6));
-        TextView s = UI.text(a, "Tap + and start writing.", 13, Palette.sub(), UI.REG);
+        TextView s = UI.text(a, "Tap + and write whatever you want. Nothing is required.", 13, Palette.sub(), UI.REG);
         s.setGravity(Gravity.CENTER);
         c.addView(s);
+        c.addView(UI.spacer(a, 18));
+        LinearLayout start = UI.buttonRow(a, "New " + noun(), Palette.accent(),
+                Palette.dark ? 0xFF1A100F : 0xFFFFFFFF, Icon.PLUS);
+        start.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        start.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { editor(null); }
+        });
+        c.addView(start);
         return c;
     }
 
@@ -104,37 +226,57 @@ public class TextsScreen {
         if (!it.body.trim().isEmpty()) {
             card.addView(UI.spacer(a, 6));
             TextView pv = UI.text(a, it.body.trim().replace("\n", " "), 12.5f, Palette.sub(), UI.REG);
-            pv.setMaxLines(2);
+            pv.setMaxLines(3);
             pv.setEllipsize(android.text.TextUtils.TruncateAt.END);
             card.addView(pv);
         }
         card.addView(UI.spacer(a, 9));
         LinearLayout meta = UI.row(a);
-        String date = it.updated > 0
-                ? DateFormat.format("d MMM yyyy", it.updated).toString() : "";
-        TextView d = UI.text(a, date, 11, Palette.alpha(Palette.sub(), 0.85f), UI.REG);
-        meta.addView(d);
+        String date = it.updated > 0 ? DateFormat.format("d MMM yyyy", it.updated).toString() : "";
+        meta.addView(UI.text(a, date, 11, Palette.alpha(Palette.sub(), 0.85f), UI.REG));
+        String fn = a.store.folderName(key(), it.folder);
+        if (!fn.isEmpty()) {
+            TextView tag = UI.text(a, fn, 11, Palette.gold(), UI.MED);
+            tag.setBackground(UI.round(Palette.alpha(Palette.gold(), 0.12f), UI.ip(a, 8)));
+            tag.setPadding(UI.ip(a, 8), UI.ip(a, 3), UI.ip(a, 8), UI.ip(a, 3));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+            tlp.leftMargin = UI.ip(a, 8);
+            tag.setLayoutParams(tlp);
+            meta.addView(tag);
+        }
         View grow = new View(a);
         grow.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
         meta.addView(grow);
-        TextView share = UI.text(a, type == COVERS ? "Share" : "Copy", 11.5f, tint(), UI.MED);
-        share.setBackground(UI.round(Palette.alpha(tint(), 0.12f), UI.ip(a, 9)));
-        share.setPadding(UI.ip(a, 10), UI.ip(a, 4), UI.ip(a, 10), UI.ip(a, 4));
-        share.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                if (type == COVERS) a.shareText(it.body);
-                else a.copyText(it.title, it.body);
-            }
+        TextView quick = UI.text(a, "Share", 11.5f, tint(), UI.MED);
+        quick.setBackground(UI.round(Palette.alpha(tint(), 0.12f), UI.ip(a, 9)));
+        quick.setPadding(UI.ip(a, 10), UI.ip(a, 4), UI.ip(a, 10), UI.ip(a, 4));
+        quick.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { a.shareText(it.body); }
         });
-        UI.press(share);
-        meta.addView(share);
+        UI.press(quick);
+        meta.addView(quick);
         card.addView(meta);
 
         card.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { editor(it); }
         });
+        card.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View v) {
+                a.confirm("Delete", "Delete \"" + (it.title.isEmpty() ? "this note" : it.title) + "\"?", "Delete",
+                        new Runnable() {
+                            public void run() {
+                                list().remove(it);
+                                save();
+                                a.replaceTop(build());
+                            }
+                        });
+                return true;
+            }
+        });
         return card;
     }
+
+    // ---------- editor ----------
 
     void editor(final Store.Item existing) {
         final Dialog d = UI.sheet(a, new FrameLayout(a));
@@ -142,8 +284,7 @@ public class TextsScreen {
         UI.pad(body, 20, 18, 20, 26);
 
         LinearLayout top = UI.row(a);
-        top.addView(UI.text(a, existing == null ? "New " + (type == COVERS ? "message" : type == CAPTIONS ? "caption" : "post")
-                : "Edit", 18, Palette.ink(), UI.MED));
+        top.addView(UI.text(a, existing == null ? "New " + noun() : "Edit", 18, Palette.ink(), UI.MED));
         View grow = new View(a);
         grow.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
         top.addView(grow);
@@ -152,7 +293,7 @@ public class TextsScreen {
             del.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     d.dismiss();
-                    a.confirm("Delete", "Delete this item?", "Delete", new Runnable() {
+                    a.confirm("Delete", "Delete this " + noun() + "?", "Delete", new Runnable() {
                         public void run() {
                             list().remove(existing);
                             save();
@@ -166,7 +307,7 @@ public class TextsScreen {
         body.addView(top);
         body.addView(UI.spacer(a, 12));
 
-        final android.widget.EditText title = UI.input(a, "Title", false, false);
+        final android.widget.EditText title = UI.input(a, "Title (optional)", false, false);
         if (existing != null) title.setText(existing.title);
         body.addView(title);
         body.addView(UI.spacer(a, 10));
@@ -178,6 +319,17 @@ public class TextsScreen {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, 0, 1f);
         tlp.topMargin = UI.ip(a, 2);
         body.addView(text, tlp);
+
+        body.addView(UI.spacer(a, 8));
+        body.addView(UI.text(a, "Folder (optional)", 12, Palette.sub(), UI.MED));
+        body.addView(UI.spacer(a, 6));
+        final String[] chosen = new String[]{ existing == null ? filter : existing.folder };
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        final LinearLayout chips = UI.row(a);
+        hs.addView(chips);
+        body.addView(hs);
+        fillChips(chips, chosen);
 
         final TextView count = UI.text(a, "", 11, Palette.sub(), UI.REG);
         count.setGravity(Gravity.END);
@@ -199,7 +351,7 @@ public class TextsScreen {
 
         LinearLayout btns = UI.row(a);
         btns.setGravity(Gravity.END);
-        btns.setPadding(0, UI.ip(a, 12), 0, 0);
+        btns.setPadding(0, UI.ip(a, 10), 0, 0);
         TextView copy = UI.flatButton(a, "Copy", Palette.gold());
         copy.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { a.copyText("text", text.getText().toString()); }
@@ -213,10 +365,10 @@ public class TextsScreen {
             public void onClick(View v) {
                 String b = text.getText().toString();
                 String t = title.getText().toString().trim();
-                if (b.trim().isEmpty() && t.isEmpty()) { d.dismiss(); return; }
                 Store.Item it = existing == null ? Store.Item.make() : existing;
                 it.title = t.isEmpty() ? firstLine(b) : t;
                 it.body = b;
+                it.folder = chosen[0];
                 it.updated = System.currentTimeMillis();
                 if (existing == null) list().add(0, it);
                 save();
@@ -233,7 +385,34 @@ public class TextsScreen {
         c.removeAllViews();
         c.addView(body);
         d.show();
-        if (existing == null) title.requestFocus();
+        if (existing == null) text.requestFocus();
+    }
+
+    void fillChips(final LinearLayout chips, final String[] chosen) {
+        chips.removeAllViews();
+        chips.addView(chip("None", chosen[0].isEmpty(), new View.OnClickListener() {
+            public void onClick(View v) { chosen[0] = ""; fillChips(chips, chosen); }
+        }));
+        for (final Store.Folder f : folders()) {
+            chips.addView(chip(f.name, f.id.equals(chosen[0]), new View.OnClickListener() {
+                public void onClick(View v) { chosen[0] = f.id; fillChips(chips, chosen); }
+            }));
+        }
+        chips.addView(chip("+ New", false, new View.OnClickListener() {
+            public void onClick(View v) {
+                a.prompt("New folder", "Folder name", "", false, new MainActivity.TextCallback() {
+                    public void onText(String txt) {
+                        String n = txt.trim();
+                        if (n.isEmpty()) return;
+                        Store.Folder f = new Store.Folder(UUID.randomUUID().toString(), n);
+                        folders().add(f);
+                        chosen[0] = f.id;
+                        save();
+                        fillChips(chips, chosen);
+                    }
+                });
+            }
+        }));
     }
 
     static String firstLine(String s) {
@@ -241,6 +420,6 @@ public class TextsScreen {
         int nl = t.indexOf('\n');
         if (nl > 0) t = t.substring(0, nl);
         if (t.length() > 48) t = t.substring(0, 48) + "…";
-        return t;
+        return t.isEmpty() ? "" : t;
     }
 }

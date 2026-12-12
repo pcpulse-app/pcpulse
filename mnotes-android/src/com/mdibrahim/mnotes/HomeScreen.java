@@ -92,10 +92,21 @@ public class HomeScreen {
         body.addView(card(Icon.BRIEF, "Job messages", cov + (cov == 1 ? " message" : " messages"), Palette.accent(), 360,
                 new Runnable() { public void run() { a.push(new TextsScreen(a, TextsScreen.COVERS).build(), null); } }));
 
+        body.addView(UI.spacer(a, 12));
+        int pcNotes = a.store.pc.size();
+        body.addView(card(Icon.MONITOR, "PC", pcNotes + (pcNotes == 1 ? " note" : " notes"),
+                Palette.gold(), 420,
+                new Runnable() { public void run() { a.push(new TextsScreen(a, TextsScreen.PC).build(), null); } }));
+        body.addView(UI.spacer(a, 12));
+        int gameNotes = a.store.games.size();
+        body.addView(card(Icon.GAMEPAD, "Games", gameNotes + (gameNotes == 1 ? " note" : " notes"),
+                Palette.accent(), 480,
+                new Runnable() { public void run() { a.push(new TextsScreen(a, TextsScreen.GAMES).build(), null); } }));
+
         body.addView(UI.spacer(a, 26));
         LinearLayout credit = a.creditBlock();
         body.addView(credit);
-        UI.fadeUp(credit, 440, 8);
+        UI.fadeUp(credit, 560, 8);
 
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
         return root;

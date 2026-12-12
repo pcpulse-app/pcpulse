@@ -12,7 +12,7 @@ public class Icon extends View {
     public static final int BACK=0, PLUS=1, GEAR=2, SEARCH=3, SHIELD=4, FOLDER=5, LOCK=6, NOTE=7,
             TAG=8, BRIEF=9, CHEV=10, DOTS=11, TRASH=12, EDIT=13, SHARE=14, COPY=15, CLOSE=16,
             MOON=17, SUN=18, DOWNLOAD=19, UPLOAD=20, REFRESH=21, LINK=22, EYE=23, EYE_OFF=24,
-            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28;
+            KEY=25, CHECK=26, LOCK_OPEN=27, INFO=28, MONITOR=29, GAMEPAD=30;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -166,6 +166,18 @@ public class Icon extends View {
                 cv.drawLine(10.8f, 12f, 20.6f, 12f, p);
                 cv.drawLine(15.6f, 12f, 15.6f, 16.2f, p);
                 cv.drawLine(19.2f, 12f, 19.2f, 15.2f, p);
+                break;
+            case MONITOR:
+                r.set(2.8f, 4.2f, 21.2f, 16.2f); cv.drawRoundRect(r, 2.2f, 2.2f, p);
+                cv.drawLine(9.4f, 20.4f, 14.6f, 20.4f, p);
+                cv.drawLine(12f, 16.2f, 12f, 20.4f, p); break;
+            case GAMEPAD:
+                r.set(2.4f, 7.2f, 21.6f, 18.4f); cv.drawRoundRect(r, 5.4f, 5.4f, p);
+                cv.drawLine(7.4f, 11.2f, 7.4f, 14.6f, p);
+                cv.drawLine(5.6f, 12.9f, 9.2f, 12.9f, p);
+                p.setStyle(Paint.Style.FILL);
+                cv.drawCircle(16.2f, 11.6f, 1.25f, p);
+                cv.drawCircle(18.4f, 14.2f, 1.25f, p);
                 break;
             case INFO:
                 cv.drawCircle(12, 12, 9f, p);

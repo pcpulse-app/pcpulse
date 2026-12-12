@@ -231,11 +231,50 @@ public class Flow {
         assertTrue(s.importantItems().isEmpty());
     }
 
+    @Test public void pcSectionIsPlainWritingAndInBackupAndSearch() {
+        MainActivity m = start();
+        Store.Item pc = Store.Item.make();
+        pc.title = "My laptop";
+        pc.body = "Ryzen 5 5600H\nGTX 1650\n16GB RAM\n512GB SSD";
+        m.store.pc.add(pc);
+        Store.Item game = Store.Item.make();
+        game.title = "Elden Ring";
+        game.body = "Size 60 GB, needs GTX 1060 minimum";
+        m.store.games.add(game);
+        m.store.foldersOf("games").add(new Store.Folder("g1", "Finished"));
+        game.folder = "g1";
+        m.store.savePc();
+
+        Store again = new Store(m);
+        assertEquals(1, again.pc.size());
+        assertEquals(1, again.games.size());
+        assertTrue(again.pc.get(0).body.contains("Ryzen"));
+        assertEquals("Finished", again.foldersOf("games").get(0).name);
+        assertEquals("g1", again.games.get(0).folder);
+
+        // no pre-made fields: a fresh entry starts empty
+        assertTrue(pc.fields.isEmpty());
+
+        // it travels in the backup
+        assertTrue(m.store.backup().toString().contains("Elden Ring"));
+        // and the one search finds it
+        SearchScreen s = new SearchScreen(m);
+        assertTrue(s.matches(game, "gtx 1060"));
+        assertTrue(s.matches(pc, "ryzen"));
+
+        // delete works and is saved
+        again.pc.remove(0);
+        again.savePc();
+        assertEquals(0, new Store(m).pc.size());
+        assertEquals(1, new Store(m).games.size());
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());
         m.store.captions.add(Store.Item.make());
         m.store.covers.add(Store.Item.make());
+        m.store.pc.add(Store.Item.make());
         View[] screens = new View[]{
                 new HomeScreen(m).build(),
                 new LinksScreen(m).build(),
@@ -243,6 +282,8 @@ public class Flow {
                 new TextsScreen(m, TextsScreen.POSTS).build(),
                 new TextsScreen(m, TextsScreen.CAPTIONS).build(),
                 new TextsScreen(m, TextsScreen.COVERS).build(),
+                new TextsScreen(m, TextsScreen.PC).build(),
+                new TextsScreen(m, TextsScreen.GAMES).build(),
                 new SearchScreen(m).build()
         };
         for (View v : screens) {

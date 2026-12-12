@@ -90,6 +90,19 @@ public class Shots {
         v1.updated = System.currentTimeMillis();
         m.store.covers.add(v1);
         m.store.saveCovers();
+
+        Store.Item pc1 = Store.Item.make();
+        pc1.title = "My laptop";
+        pc1.body = "Lenovo IdeaPad Gaming 3\nProcessor: Ryzen 5 5600H\nGraphics: GTX 1650 4GB\nRAM: 16GB DDR4 3200\nStorage: 512GB NVMe SSD + 1TB HDD\nScreen: 15.6 inch 120Hz";
+        pc1.updated = System.currentTimeMillis();
+        m.store.pc.add(pc1);
+        Store.Item pc2 = Store.Item.make();
+        pc2.title = "Elden Ring";
+        pc2.body = "Size: 60 GB\nMinimum: i5-8400, 12GB RAM, GTX 1060 3GB\nRecommended: i7-8700K, 16GB RAM, GTX 1070 8GB\n\n"
+                + "Runs on medium around 50 fps. Cap it at 50 and it stays smooth.";
+        pc2.updated = System.currentTimeMillis() - 3600000L;
+        m.store.games.add(pc2);
+        m.store.savePc();
     }
 
     static Store.Item link(String t, String u, String folder) {
@@ -165,8 +178,17 @@ public class Shots {
         shot(m, "05-captions");
         m.push(new TextsScreen(m, TextsScreen.COVERS).build(), null);
         shot(m, "06-job-messages");
+        m.push(new TextsScreen(m, TextsScreen.PC).build(), null);
+        shot(m, "07-pc");
+        ArrayList<Store.Item> keep = new ArrayList<Store.Item>(m.store.games);
+        m.store.games.clear();
+        m.push(new TextsScreen(m, TextsScreen.GAMES).build(), null);
+        shot(m, "08-games-empty");
+        m.store.games.addAll(keep);
+        m.push(new TextsScreen(m, TextsScreen.GAMES).build(), null);
+        shot(m, "09-games");
         m.push(new ImportantScreen(m).build(), null);
-        shot(m, "07-important-setup");
+        shot(m, "13-important-setup");
         important(m, 3);
         m.lock.lock();
         m.push(new ImportantScreen(m).build(), null);
@@ -179,8 +201,10 @@ public class Shots {
         type(search, "design");
         shot(m, "10-search");
         m.setDark(false);
+        m.push(new TextsScreen(m, TextsScreen.PC).build(), null);
+        shot(m, "11-pc-light");
         m.push(new LinksScreen(m).build(), null);
-        shot(m, "11-links-light");
+        shot(m, "14-links-light");
         m.push(new ImportantScreen(m).build(), null);
         shot(m, "12-important-light");
     }

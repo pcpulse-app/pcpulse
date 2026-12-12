@@ -51,6 +51,9 @@ public class Store {
     public final ArrayList<Item> posts = new ArrayList<Item>();
     public final ArrayList<Item> captions = new ArrayList<Item>();
     public final ArrayList<Item> covers = new ArrayList<Item>();
+    public final ArrayList<Item> pc = new ArrayList<Item>();
+    public final ArrayList<Item> games = new ArrayList<Item>();
+    public final java.util.HashMap<String, ArrayList<Folder>> textFolders = new java.util.HashMap<String, ArrayList<Folder>>();
 
     private final Context ctx;
 
@@ -149,6 +152,9 @@ public class Store {
         posts.clear();
         captions.clear();
         covers.clear();
+        pc.clear();
+        games.clear();
+        textFolders.clear();
         JSONObject l = readJson(file("links.json"));
         if (l != null) {
             JSONArray fa = l.optJSONArray("folders");
@@ -164,6 +170,17 @@ public class Store {
         if (c != null) captions.addAll(itemsFrom(c.optJSONArray("items")));
         JSONObject v = readJson(file("covers.json"));
         if (v != null) covers.addAll(itemsFrom(v.optJSONArray("items")));
+        JSONObject pcj = readJson(file("pc.json"));
+        if (pcj != null) {
+            pc.addAll(itemsFrom(pcj.optJSONArray("items")));
+            games.addAll(itemsFrom(pcj.optJSONArray("games")));
+            textFolders.put("pc", foldersFrom(pcj.optJSONArray("folders")));
+            textFolders.put("games", foldersFrom(pcj.optJSONArray("gameFolders")));
+        }
+        for (String k : new String[]{"posts", "captions", "covers"}) {
+            JSONObject o = readJson(file(k + ".json"));
+            textFolders.put(k, foldersFrom(o == null ? null : o.optJSONArray("folders")));
+        }
     }
 
     public void saveLinks() {
@@ -182,17 +199,75 @@ public class Store {
         writeJson(file("links.json"), o);
     }
 
+    public static ArrayList<Folder> foldersFrom(JSONArray fa) {
+        ArrayList<Folder> out = new ArrayList<Folder>();
+        if (fa == null) return out;
+        for (int i = 0; i < fa.length(); i++) {
+            JSONObject o = fa.optJSONObject(i);
+            if (o != null) out.add(new Folder(o.optString("id"), o.optString("name")));
+        }
+        return out;
+    }
+
+    public static JSONArray foldersJson(ArrayList<Folder> list) {
+        JSONArray fa = new JSONArray();
+        for (Folder f : list) {
+            JSONObject fo = new JSONObject();
+            try {
+                fo.put("id", f.id);
+                fo.put("name", f.name);
+            } catch (Exception ignored) {}
+            fa.put(fo);
+        }
+        return fa;
+    }
+
+    public ArrayList<Folder> foldersOf(String key) {
+        ArrayList<Folder> f = textFolders.get(key);
+        if (f == null) {
+            f = new ArrayList<Folder>();
+            textFolders.put(key, f);
+        }
+        return f;
+    }
+
     public void saveText(String key, ArrayList<Item> list) {
         JSONObject o = new JSONObject();
         try {
             o.put("items", itemsJson(list));
+            o.put("folders", foldersJson(foldersOf(key)));
         } catch (Exception ignored) {}
         writeJson(file(key + ".json"), o);
+    }
+
+    public String folderName(String key, String id) {
+        for (Folder f : foldersOf(key)) if (f.id.equals(id)) return f.name;
+        return "";
+    }
+
+    public void deleteTextFolder(String key, String id) {
+        ArrayList<Folder> fs = foldersOf(key);
+        for (int i = fs.size() - 1; i >= 0; i--) if (fs.get(i).id.equals(id)) fs.remove(i);
+        ArrayList<Item> items = key.equals("pc") ? pc : key.equals("games") ? games
+                : key.equals("posts") ? posts : key.equals("captions") ? captions : covers;
+        for (Item it : items) if (it.folder.equals(id)) it.folder = "";
+        saveText(key, items);
     }
 
     public void savePosts() { saveText("posts", posts); }
     public void saveCaptions() { saveText("captions", captions); }
     public void saveCovers() { saveText("covers", covers); }
+
+    public void savePc() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("items", itemsJson(pc));
+            o.put("games", itemsJson(games));
+            o.put("folders", foldersJson(foldersOf("pc")));
+            o.put("gameFolders", foldersJson(foldersOf("games")));
+        } catch (Exception ignored) {}
+        writeJson(file("pc.json"), o);
+    }
 
     public Folder folderById(String id) {
         for (Folder f : folders) if (f.id.equals(id)) return f;
@@ -228,9 +303,15 @@ public class Store {
             l.put("folders", fa);
             l.put("items", itemsJson(links));
             o.put("links", l);
-            JSONObject p = new JSONObject(); p.put("items", itemsJson(posts)); o.put("posts", p);
-            JSONObject c = new JSONObject(); c.put("items", itemsJson(captions)); o.put("captions", c);
-            JSONObject v = new JSONObject(); v.put("items", itemsJson(covers)); o.put("covers", v);
+            JSONObject p = new JSONObject(); p.put("items", itemsJson(posts)); p.put("folders", foldersJson(foldersOf("posts"))); o.put("posts", p);
+            JSONObject c = new JSONObject(); c.put("items", itemsJson(captions)); c.put("folders", foldersJson(foldersOf("captions"))); o.put("captions", c);
+            JSONObject v = new JSONObject(); v.put("items", itemsJson(covers)); v.put("folders", foldersJson(foldersOf("covers"))); o.put("covers", v);
+            JSONObject pcj = new JSONObject();
+            pcj.put("items", itemsJson(pc));
+            pcj.put("games", itemsJson(games));
+            pcj.put("folders", foldersJson(foldersOf("pc")));
+            pcj.put("gameFolders", foldersJson(foldersOf("games")));
+            o.put("pc", pcj);
             JSONObject imp = readJson(file("important.json"));
             if (imp != null) o.put("important", imp);
             JSONObject fp = readJson(file("fp.json"));
@@ -249,6 +330,8 @@ public class Store {
             writeJson(file("captions.json"), c != null ? c : new JSONObject());
             JSONObject v = o.optJSONObject("covers");
             writeJson(file("covers.json"), v != null ? v : new JSONObject());
+            JSONObject pcj = o.optJSONObject("pc");
+            if (pcj != null) writeJson(file("pc.json"), pcj);
             JSONObject imp = o.optJSONObject("important");
             if (imp != null) writeJson(file("important.json"), imp);
             JSONObject fp = o.optJSONObject("fingerprint");
