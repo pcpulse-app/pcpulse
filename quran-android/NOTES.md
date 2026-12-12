@@ -1,4 +1,7 @@
-# القرآن الكريم - Android, v1.0.3
+# القرآن الكريم - Android, v1.0.4
+# v1.0.4: the Quran text is drawn in Noto Naskh Arabic Bold (same family, weight 700) at the user's request.
+#         Only the typeface instance changed; the text, layout rules and palette are the same.
+# v1.0.3
 # v1.0.3: touch and scroll behave like a normal Android list. The finger velocity is read over the last
 #         90 ms (was: one raw move divided by a 1 ms floor, which reported 3x the real speed), capped at
 #         2200 units/s and coasted with a 0.30 s decay, so a hard flick travels 672 units (~0.8 screen,
@@ -17,7 +20,7 @@ Designed by Mohamed Ibrahim © 2027. Offline, no ads, no tracking.
 - Tanzil Project, Uthmani script, Hafs, with pause marks, sajdah and rub el-hizb signs (tools/tanzil_uthmani.txt = assets/quran.txt, byte for byte, notice kept in its header). Source: https://tanzil.net, terms https://tanzil.net/docs/text_license. Shown on the home screen with a link.
 - Names, ayah counts and juz starts: Tanzil's own metadata (tools/quran-data.js -> Meta.java via tools/gen_data.py).
 - Tanzil puts the basmala in front of ayah 1 of surahs 2-114 except 9. The app splits those first 4 words off and shows them as the header; nothing else is touched. (In Tanzil's data the basmala prefix of surahs 95 and 97 has an extra shadda; it is not displayed.)
-- Font of the Quran text: Noto Naskh Arabic Regular (SIL OFL), assets/QuranText.ttf. It carries every code point used in the text. (Amiri Quran was used up to v1.0.1 and was replaced at the user's request.) Other faces: Noto Sans Arabic (body), Noto Kufi Arabic (headings), Amiri Bold (display).
+- Font of the Quran text: Noto Naskh Arabic Bold, weight 700 (SIL OFL), assets/QuranText.ttf. It carries every code point used in the text. (Amiri Quran was used up to v1.0.1 and was replaced at the user's request.) Other faces: Noto Sans Arabic (body), Noto Kufi Arabic (headings), Amiri Bold (display).
 
 ## Integrity
 - tools/verify_text.py: 6236 ayahs, 114 surahs, counts == Tanzil metadata, letters-skeleton equals quran.com's text_uthmani for 6236/6236 ayahs and alquran.cloud for 6234/6236 (12:39 and 12:41 differ by an extra letter in alquran.cloud, quran.com agrees with Tanzil). Not a human proofreading.
