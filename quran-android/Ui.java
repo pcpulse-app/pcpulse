@@ -154,7 +154,7 @@ public class Ui {
     void layoutRead() {
         float size = sz();
         float W0 = Px.VW - 2 * MARGIN;
-        float sp = size * 0.24f;
+        float sp = clamp(g.qwidth(" ", size), size * 0.14f, size * 0.26f);   // the font's own word space
         float mk = Math.max(22f, size * 1.02f);
         lineH = size * 2.05f;
         String[] ay = Quran.ayah[cur];
@@ -207,7 +207,7 @@ public class Ui {
             float gap = sp;
             if (!last && units > 1) {
                 float extra = (W0 - used) / (units - 1);
-                gap = sp + Math.min(extra, sp * 3.2f);
+                gap = sp + Math.min(extra, sp * 0.35f);          // a normal stretch, never a gaping one
             }
             float x = 0; int c2 = 0;
             int k = i;
@@ -221,12 +221,7 @@ public class Ui {
                 }
                 c2++;
             }
-            // centre the last line? mushaf keeps it right aligned: leave
-            if (!last && units > 1 && x < W0 - 0.5f) {
-                // capped justify left a remainder: centre the whole line
-                float off = (W0 - x) / 2f;
-                for (int q = i; q < j; q++) tr[q] += off;
-            }
+            // a line that cannot be filled at a normal word space simply ends short: it stays right aligned
             i = j;
         }
         tokText = txt; tokR = tr; tokW = tw; tokNum = tn;

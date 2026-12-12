@@ -1,4 +1,9 @@
-# القرآن الكريم - Android, v1.0.4
+# القرآن الكريم - Android, v1.0.5
+# v1.0.5: normal word spacing, at the user's request. The gap between words is now the font's own
+#         space (0.26 em) with at most a 35% stretch, so over surahs 1-20 the gaps run 0.22-0.30 em
+#         (mean 0.29) instead of 0.24-1.01 em (mean 0.48). A line that cannot be filled at that gap
+#         ends short and stays right aligned, instead of being stretched or centred.
+# v1.0.4
 # v1.0.4: the Quran text is drawn in Noto Naskh Arabic Bold (same family, weight 700) at the user's request.
 #         Only the typeface instance changed; the text, layout rules and palette are the same.
 # v1.0.3

@@ -72,6 +72,35 @@ public class Motion {
     }
 
     @Test
+    public void spacing() throws Exception {
+        loadText();
+        Ui u = ui();
+        u.cur = 1; u.layoutRead();
+        float gmin = 999, gmax = 0, gsum = 0; long gn = 0;
+        float wmin = 999, wmax = 0, wsum = 0; int lines = 0; int offRight = 0;
+        for (int s2 = 0; s2 < 20; s2++) {
+            u.cur = s2; u.layoutRead();
+            for (int q = 0; q < u.lnStart.length; q++) {
+                int a = u.lnStart[q], b = u.lnEnd[q];
+                float w = (u.tokR[b - 1] + u.tokW[b - 1]) - u.tokR[a];
+                wsum += w; lines++; wmin = Math.min(wmin, w); wmax = Math.max(wmax, w);
+                if (u.tokR[a] > 0.01f) offRight++;
+                for (int k = a + 1; k < b; k++) {
+                    if (u.tokNum[k] == 0) {
+                        float g = u.tokR[k] - (u.tokR[k - 1] + u.tokW[k - 1]);
+                        gsum += g; gn++; gmin = Math.min(gmin, g); gmax = Math.max(gmax, g);
+                    }
+                }
+            }
+        }
+        System.out.println("SPACING surahs 1-20, size " + u.sz() + ": gap min " + String.format("%.2f", gmin)
+            + " mean " + String.format("%.2f", gsum / gn) + " max " + String.format("%.2f", gmax) + " units"
+            + " (em: " + String.format("%.2f", gmin / u.sz()) + "/" + String.format("%.2f", gsum / gn / u.sz())
+            + "/" + String.format("%.2f", gmax / u.sz()) + "); line width min " + Math.round(wmin) + " mean "
+            + Math.round(wsum / lines) + " max " + Math.round(wmax) + " of 324; lines not right-aligned: " + offRight);
+    }
+
+    @Test
     public void measure() throws Exception {
         loadText();
         Ui a = ui();
