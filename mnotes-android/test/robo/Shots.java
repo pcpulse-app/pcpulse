@@ -355,6 +355,17 @@ public class Shots {
         m.push(search, null);
         type(search, "design");
         shot(m, "10-search");
+        new Bulk(m).start();
+        shot(m, "18-bulk-paste");
+        type(m.overlay, "https://vt.tiktok.com/ZSSyHoRU3/\nhttps://www.behance.net/gallery/1\n"
+                + "https://coolors.co/palettes/trending\nhttps://fonts.google.com/specimen/Cairo");
+        shot(m, "18b-bulk-ready");
+        clickLabel(m.overlay, "Next");
+        shot(m, "18c-bulk-sections");
+        clickLabel(m.overlay, "Links");
+        shot(m, "18d-bulk-folder");
+        m.closeOverlayNow();
+
         m.setDark(false);
         View lightLinks = new LinksScreen(m).build();
         m.push(lightLinks, null);
@@ -373,6 +384,11 @@ public class Shots {
         shot(m, "11-pc-light");
         m.push(new TextsScreen(m, TextsScreen.MEDICINES).build(), null);
         shot(m, "11b-medicines-light");
+        new Bulk(m).start();
+        type(m.overlay, "https://vt.tiktok.com/ZSSyHoRU3/\nhttps://www.behance.net/gallery/1\n"
+                + "https://coolors.co/palettes/trending");
+        shot(m, "18e-bulk-light");
+        m.closeOverlayNow();
         m.push(new AdultScreen(m).build(), null);
         shot(m, "11c-adult-light");
         m.push(new TextsScreen(m, TextsScreen.MUSIC).build(), null);

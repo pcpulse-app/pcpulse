@@ -876,6 +876,106 @@ public class Flow {
         }
     }
 
+
+    @Test public void bulkPasteReadsTheListAndTitlesFromTheDomain() {
+        ArrayList<String> got = Bulk.parse("https://a.example.com/x\n"
+                + "b.example.com/y\n"
+                + "\n"
+                + "   https://a.example.com/x   \n"
+                + "this is not a link\n"
+                + "www.c.example.com\n"
+                + "See this https://d.example.com/page, thanks\n");
+        assertEquals(4, got.size());
+        assertEquals("https://a.example.com/x", got.get(0));
+        assertEquals("https://b.example.com/y", got.get(1));
+        assertEquals("https://www.c.example.com", got.get(2));
+        assertEquals("https://d.example.com/page", got.get(3));
+        assertEquals("a.example.com", Bulk.domain("https://a.example.com/x"));
+        assertEquals("c.example.com", Bulk.domain("https://www.c.example.com"));
+        assertEquals("vt.tiktok.com", Bulk.domain("https://vt.tiktok.com/ZSSyHoRU3/"));
+        assertEquals(0, Bulk.parse("").size());
+        assertEquals(0, Bulk.parse(null).size());
+    }
+
+    @Test public void bulkSavesEachLinkAsItsOwnEntryInTheChosenSection() {
+        MainActivity m = start();
+        Store.Folder f = new Store.Folder("f1", "Videos");
+        m.store.folders.add(f);
+
+        Bulk b = new Bulk(m);
+        b.setBatch(Bulk.LINKS, "f1", Bulk.parse("https://a.example.com/1\nhttps://www.b.example.com/2\nhttps://c.example.com/3\n"));
+        assertEquals(3, b.saveNow());
+        assertEquals(3, m.store.links.size());
+        assertEquals("a.example.com", m.store.links.get(0).title);
+        assertEquals("b.example.com", m.store.links.get(1).title);
+        assertEquals("https://c.example.com/3", m.store.links.get(2).url);
+        assertEquals("link", m.store.links.get(0).kind);
+        assertEquals("f1", m.store.links.get(0).folder);
+
+        // it is on disk, not only in memory
+        Store again = new Store(m);
+        assertEquals(3, again.links.size());
+        assertEquals("c.example.com", again.links.get(2).title);
+
+        // a writing section keeps the link as a note
+        Bulk b2 = new Bulk(m);
+        b2.setBatch(Bulk.MUSIC, "", Bulk.parse("https://song.example.com/x"));
+        assertEquals(1, b2.saveNow());
+        assertEquals(1, m.store.music.size());
+        assertEquals("song.example.com", m.store.music.get(0).title);
+        assertEquals("https://song.example.com/x", m.store.music.get(0).body);
+        assertEquals("note", m.store.music.get(0).kind);
+    }
+
+    @Test public void bulkAsksForTheLockBeforeItWritesIntoALockedSection() {
+        MainActivity m = start();
+        m.lock.create("1234", "");
+        m.adultLock.create("1234", "");
+        m.adultLock.lock();
+
+        Bulk b = new Bulk(m);
+        b.setBatch(Bulk.ADULT, "", Bulk.parse("https://x.example.com/1\nhttps://y.example.com/2"));
+        assertEquals("a locked section must not be written to", 0, b.saveNow());
+        assertEquals(0, m.adultItems().size());
+
+        assertTrue(m.adultLock.unlock("1234"));
+        m.resetAdult();
+        assertEquals(2, b.saveNow());
+        assertEquals(2, m.adultItems().size());
+        assertEquals("link", m.adultItems().get(0).kind);
+        assertEquals("x.example.com", m.adultItems().get(0).title);
+        assertEquals("y.example.com", m.adultItems().get(1).title);
+
+        // important data takes each link as an entry with a Link field
+        assertTrue(m.lock.isUnlocked());
+        Bulk b3 = new Bulk(m);
+        b3.setBatch(Bulk.IMPORTANT, "", Bulk.parse("https://keep.example.com/z"));
+        assertEquals(1, b3.saveNow());
+        ArrayList<Store.Item> imp = m.importantItems();
+        assertEquals(1, imp.size());
+        assertEquals("keep.example.com", imp.get(0).title);
+        assertEquals("Link", imp.get(0).fields.get(0).label);
+        assertEquals("https://keep.example.com/z", imp.get(0).fields.get(0).value);
+    }
+
+    @Test public void bulkFlowPastesPicksASectionAndSaves() throws Exception {
+        MainActivity m = start();
+        new Bulk(m).start();
+        assertTrue(m.overlayOpen());
+        ArrayList<android.widget.EditText> fields = findFields(m.overlay);
+        assertFalse(fields.isEmpty());
+        fields.get(0).setText("https://one.example.com/a\nhttps://two.example.com/b\nhttps://three.example.com/c");
+        assertTrue(overlayText(m).contains("3 links ready"));
+        clickText(m.overlay, "Next");
+        assertTrue("the section list did not open", overlayText(m).contains("Job messages"));
+        assertTrue(overlayText(m).contains("Medicines & treatment"));
+        View row = cardWith(m.overlay, "Links");
+        assertNotNull(row);
+        row.performClick();
+        assertEquals(3, m.store.links.size());
+        assertFalse("the sheet should close after saving", m.overlayOpen());
+    }
+
     @Test public void everySectionRendersWithContent() throws Exception {
         MainActivity m = start();
         m.store.posts.add(Store.Item.make());

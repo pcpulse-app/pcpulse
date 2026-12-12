@@ -44,7 +44,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 public class MainActivity extends Activity {
 
-    public static final String VERSION = "1.0.10";
+    public static final String VERSION = "1.0.11";
     static final String PREFIX = "mnotes-android-v";
     static final int EXPORT = 4101, IMPORT = 4102;
 
@@ -684,6 +684,24 @@ public class MainActivity extends Activity {
     }
 
     /** An opaque panel with the rounded shape every overlay uses. */
+    /** The important data entries as they stand, a copy he can add to before saving. */
+    public ArrayList<Store.Item> importantItems() {
+        ArrayList<Store.Item> out = new ArrayList<Store.Item>();
+        try {
+            JSONObject p = lock.plain();
+            if (p != null) out.addAll(Store.itemsFrom(p.optJSONArray("items")));
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    public void saveImportant(ArrayList<Store.Item> list) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("items", Store.itemsJson(list));
+        } catch (Exception ignored) {}
+        lock.save(o);
+    }
+
     public LinearLayout panel() {
         LinearLayout p = UI.col(this);
         p.setBackground(UI.round(Palette.surf(), UI.ip(this, 24)));
@@ -801,6 +819,10 @@ public class MainActivity extends Activity {
         body.addView(row);
         body.addView(UI.spacer(this, 8));
 
+        body.addView(settingsRow(Icon.LINK, "Add many links at once",
+                "Paste a list of links, save them into any section",
+                new Runnable() { public void run() { new Bulk(MainActivity.this).start(); } }));
+        body.addView(UI.spacer(this, 8));
         body.addView(settingsRow(Icon.DOWNLOAD, "Export backup", "One file with everything, to keep or move to a new phone",
                 new Runnable() { public void run() { exportBackup(); } }));
         body.addView(UI.spacer(this, 8));

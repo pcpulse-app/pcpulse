@@ -1,4 +1,9 @@
-# M Notes - Android, v1.0.10
+# M Notes - Android, v1.0.11
+# v1.0.11: bulk link import (Bulk.java). Settings > "Add many links at once", or the upload icon in the
+#          Links / Design material headers. Paste one link per line, then pick a section and a folder;
+#          a locked section asks for the password on the pad first. Each line becomes its own entry titled
+#          with its domain (www dropped). Writing sections keep the link as a note (title = domain, body = URL);
+#          Important data keeps it as an entry with a Link field. Lines that are not links and repeats are dropped.
 # v1.0.10: two fixes. (1) In 18+ a note card opened the link sheet because the card's tap called edit() for
 #          every non-link; it now calls noteEditor(item), so a note opens as a note and a link opens in the
 #          browser. A test taps both cards and checks which editor opens and that the kind survives a save.

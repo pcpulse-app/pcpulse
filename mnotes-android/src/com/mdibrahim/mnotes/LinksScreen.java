@@ -39,6 +39,8 @@ public class LinksScreen {
         root.setBackgroundColor(Palette.bg());
         root.addView(a.header(title(), Icon.PLUS, new View.OnClickListener() {
             public void onClick(View v) { edit(null); }
+        }, Icon.UPLOAD, new View.OnClickListener() {
+            public void onClick(View v) { new Bulk(a).start(); }
         }));
 
         root.addView(folderBar());
