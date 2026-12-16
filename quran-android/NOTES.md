@@ -1,4 +1,11 @@
-# القرآن الكريم - Android, v1.0.6
+# القرآن الكريم - Android, v1.0.7
+# v1.0.7: the word gap is the font's own space again and nothing is stretched, at the user's request
+#         (1.0.6 had justified the text to both margins and the gaps came out wide). Every word gap is
+#         now 0.21 em (min = max), where 1.0.6 ran 0.10-1.17 em with a mean of 0.47 em. A line that
+#         cannot be filled at that gap ends where the text ends and stays right aligned, so the left
+#         edge is ragged: lines average 91% of the column (1.0.6: 99%). Text, font, palette, dark mode
+#         and the scroll feel are unchanged.
+# v1.0.6
 # v1.0.6: the reader text is justified to both margins, at the user's request, so every line ends on the
 #         same left edge (only the last line of a surah stops where the text stops). Line breaks are chosen
 #         with a shortest-path search that keeps the word space even (cost = (gap - 0.40 em)^2, a word
